@@ -9,3 +9,6 @@ Paths mirror where each file lived under `src`. Nothing here is built, type-chec
 | `src/hooks/useAdaptiveScale.ts` | Scale hook | Never imported |
 | `src/hooks/useStorySubscription.ts` | Story realtime subscription hook | Never imported |
 | `src/pages/Preview/components/ChapterStep.tsx`, `SummaryStep.tsx`, `WarningDialog.tsx` | Old chapter-by-chapter preview | Never imported; Preview uses `StoryViewer` and `EditStoryAccordion` |
+| `src/pages/Library/components/DemoThankYouModal.tsx` | "Thanks for trying the demo" modal | Demo mode removed; the app is production only |
+| `src/pages/Library/demoMockStory.snippet.ts` | Placeholder story for an empty library | Demo mode removed |
+| `src/locales/library.demoModal.he.json` | The modal's Hebrew strings (`library.demoModal`) | Demo mode removed |
