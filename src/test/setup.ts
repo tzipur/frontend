@@ -1,0 +1,46 @@
+import '@testing-library/jest-dom/vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { cleanup } from '@testing-library/react';
+import '../i18n';
+import { resetSupabaseMock } from './supabaseMock';
+
+vi.mock('../lib/supabase', () => import('./supabaseMock'));
+vi.mock('framer-motion', () => import('./framerMotionMock'));
+
+// jsdom lacks these browser APIs.
+if (!window.matchMedia) {
+  window.matchMedia = (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false,
+  });
+}
+
+class NoopObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+  takeRecords() { return []; }
+}
+if (!('ResizeObserver' in window)) {
+  Object.assign(window, { ResizeObserver: NoopObserver });
+}
+if (!('IntersectionObserver' in window)) {
+  Object.assign(window, { IntersectionObserver: NoopObserver });
+}
+
+beforeEach(() => {
+  resetSupabaseMock();
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.useRealTimers();
+});

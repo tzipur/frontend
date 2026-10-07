@@ -16,5 +16,15 @@
   },
   "ignorePatterns": [
     "unusedCode/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/test/**"
+      ],
+      "rules": {
+        "react/only-export-components": "off"
+      }
+    }
   ]
 }
