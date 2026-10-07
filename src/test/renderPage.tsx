@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
 import { vi } from 'vitest';
 import i18n from '../i18n';
 import { AuthContext } from '../contexts/AuthContext';
@@ -42,18 +43,26 @@ interface Options {
   url?: string;
   state?: unknown;
   auth?: Partial<AuthValue>;
+  /** Earlier history entries, so going back from the page lands on them. */
+  history?: string[];
+  /** Renders the toasts, for pages that report errors with react-hot-toast. */
+  withToaster?: boolean;
 }
 
-export function renderPage(page: ReactElement, { path = '/', url, state, auth }: Options = {}) {
+export function renderPage(
+  page: ReactElement,
+  { path = '/', url, state, auth, history = [], withToaster = false }: Options = {},
+) {
   const authValue = makeAuth(auth);
   const result = render(
     <AuthContext.Provider value={authValue}>
-      <MemoryRouter initialEntries={[{ pathname: url ?? path, state }]}>
+      <MemoryRouter initialEntries={[...history, { pathname: url ?? path, state }]}>
         <Routes>
           <Route path={path} element={page} />
           <Route path="*" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>
+      {withToaster && <Toaster />}
     </AuthContext.Provider>,
   );
   return { ...result, auth: authValue };

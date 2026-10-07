@@ -12,3 +12,6 @@ Paths mirror where each file lived under `src`. Nothing here is built, type-chec
 | `src/pages/Library/components/DemoThankYouModal.tsx` | "Thanks for trying the demo" modal | Demo mode removed; the app is production only |
 | `src/pages/Library/demoMockStory.snippet.ts` | Placeholder story for an empty library | Demo mode removed |
 | `src/locales/library.demoModal.he.json` | The modal's Hebrew strings (`library.demoModal`) | Demo mode removed |
+| `src/pages/Register/index.tsx`, `hooks/useRegisterScreen.ts` | Nickname-and-PIN registration screen | Replaced by the email registration (REG v3, screens 03a–03d) |
+| `src/api/register.snippet.ts` | `authRequests.register` and `useRegister` (POST `/users/register`) | Replaced by `registrationRequests.register` (REG 4.6) |
+| `src/locales/auth.register.json` | The old screen's strings (`auth.registerTitle`, `auth.registerError`, `auth.haveAccount`) | Replaced by `register.*` |

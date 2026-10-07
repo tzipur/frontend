@@ -1,62 +1,57 @@
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
-import { Link } from 'react-router-dom';
-import { Button } from '../../components/Button';
-import { useRegisterScreen } from './hooks/useRegisterScreen';
-import NicknameInput from '../../components/Auth/NicknameInput';
-import PinPad from '../../components/Auth/PinPad';
+import { useOnline } from '../../hooks/useOnline';
+import { useTurnstile } from '../../lib/turnstile';
+import { useRegistration } from './hooks/useRegistration';
+import OfflineBanner from './components/OfflineBanner';
+import ProgressSteps from './components/ProgressSteps';
+import Step1Email from './components/Step1Email';
+import Step2Code from './components/Step2Code';
+import Step3Password from './components/Step3Password';
+import Step4Children from './components/Step4Children';
+import VersionDialog from './components/VersionDialog';
 
-export default function RegisterScreen() {
+/** Registration, screens 03a–03d (REG 3.1). */
+export default function RegisterPage() {
   const { t } = useTranslation();
-  const { state, actions } = useRegisterScreen();
-  const { nickname, pin, error, isLoading } = state;
-  const { setNickname, handleKeyPress, handleDelete, handleAuth } = actions;
-
-  const pinTitle = error ? t('auth.registerError') : t('auth.pinLabel');
+  const online = useOnline();
+  const { containerRef, getToken } = useTurnstile();
+  const { status, step, consentOnly, email, consent, sentAt, step3Mode, versionDialog, actions } =
+    useRegistration(getToken);
 
   return (
-    <div className="flex-1 w-full flex flex-col px-4 py-2 sm:px-6 sm:py-6" dir="rtl">
-      <div className="flex-1 w-full flex flex-col justify-between">
-        <div className="flex flex-col flex-1 justify-between space-y-4 sm:space-y-6 max-w-sm mx-auto w-full">
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center pb-1"
-          >
-            <h1 className="text-xl sm:text-2xl font-bold text-tzipur-brown">
-              {t('auth.registerTitle')}
-            </h1>
-          </motion.div>
-
-          <NicknameInput nickname={nickname} onChange={setNickname} />
-
-          <PinPad 
-            pin={pin} 
-            error={error} 
-            title={pinTitle}
-            onKeyPress={handleKeyPress}
-            onDelete={handleDelete}
-          />
-
-          <div className="space-y-3">
-            <Button 
-              onClick={handleAuth}
-              disabled={pin.length < 4 || !nickname.trim() || isLoading}
-              className="w-full h-12 sm:h-14 text-lg font-semibold rounded-2xl"
-            >
-              {isLoading ? <Loader2 className="animate-spin mx-auto" /> : t('auth.submit')}
-            </Button>
-
-            <Link
-              to="/login"
-              className="block w-full text-center text-sm text-tzipur-sky font-medium hover:underline transition-all duration-200"
-            >
-              {t('auth.haveAccount')}
-            </Link>
+    <div className="flex w-full flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
+      <div className="mx-auto flex w-full max-w-sm flex-col gap-5">
+        {!online && <OfflineBanner />}
+        {status === 'resuming' ? (
+          <div role="status" className="flex justify-center py-16">
+            <Loader2 className="h-10 w-10 animate-spin text-tzipur-sky" aria-hidden="true" />
+            <span className="sr-only">{t('register.loading')}</span>
           </div>
-        </div>
+        ) : (
+          <>
+            <ProgressSteps step={step} />
+            {step === 1 && (
+              <Step1Email
+                key={consentOnly ? 'consent' : 'email'}
+                email={email}
+                consent={consent}
+                consentOnly={consentOnly}
+                online={online}
+                actions={actions}
+              />
+            )}
+            {step === 2 && <Step2Code email={email} sentAt={sentAt} online={online} actions={actions} />}
+            {step === 3 && (
+              <Step3Password key={step3Mode} email={email} mode={step3Mode} online={online} actions={actions} />
+            )}
+            {step === 4 && <Step4Children online={online} actions={actions} />}
+          </>
+        )}
+        {/* Turnstile shows a challenge here only when Cloudflare asks for one. */}
+        <div ref={containerRef} className="flex justify-center" />
       </div>
+      {versionDialog && <VersionDialog />}
     </div>
   );
 }

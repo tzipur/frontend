@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import ProfileSetupPage from '.';
 import { renderPage, t } from '../../test/renderPage';
+import { deviceStore } from '../../lib/deviceStore';
 
 interface Child {
   id: string;
@@ -195,6 +196,17 @@ describe('ProfileSetup', () => {
     expect(sessionStorage.getItem('active_user_id')).toBeNull();
     expect(authChanged).toHaveBeenCalled();
     expect(screen.getByTestId('location')).toHaveTextContent('/login');
+  });
+
+  it('log out forgets the registration consent and children draft, but not that this device registered (SEC-20)', () => {
+    deviceStore.setKnownUser();
+    deviceStore.setConsent({ terms_version: '2026-10-01', marketing_opt_in: true });
+    deviceStore.setChildrenDraft([{ nickname: 'נועה' }]);
+    renderProfile();
+    fireEvent.click(button('Log out'));
+    expect(deviceStore.getConsent()).toBeNull();
+    expect(deviceStore.getChildrenDraft()).toBeNull();
+    expect(deviceStore.isKnownUser()).toBe(true);
   });
 
   it('deleting the profile asks first, then forgets the user and goes home', () => {

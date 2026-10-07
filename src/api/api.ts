@@ -1,6 +1,13 @@
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    /** The caller handles 401 and 403 itself, so the app-wide auth_error logout is skipped. */
+    handlesAuthErrors?: boolean;
+  }
+}
+
 export const API_BASE_URL = 'https://backend-gfjm.onrender.com';
 
 export const api = axios.create({
@@ -36,6 +43,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (error.config?.handlesAuthErrors) return Promise.reject(error);
     if (error.response && (error.response.status === 401 || error.response.status === 403)) {
       window.dispatchEvent(new Event('auth_error'));
     }

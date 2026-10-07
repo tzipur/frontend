@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { act, cleanup } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import '../i18n';
 import { resetSupabaseMock } from './supabaseMock';
 
@@ -39,6 +40,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Toasts live in a module-level store, so one test's toasts would show in the next.
+  act(() => toast.remove());
   cleanup();
   localStorage.clear();
   sessionStorage.clear();

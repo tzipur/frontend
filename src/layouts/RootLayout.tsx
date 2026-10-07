@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
+import { deviceStore } from '../lib/deviceStore';
 
 /**
  * RootLayout — Mobile-first app shell.
@@ -20,6 +21,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     const handleAuthError = () => {
+      deviceStore.clearOnLogout();
       localStorage.removeItem('user_id');
       sessionStorage.removeItem('active_user_id');
       exitGuestMode();

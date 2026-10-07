@@ -21,11 +21,4 @@ export const authRequests = {
     const response = await api.post<AuthResponse>('/users/login', data);
     return response.data;
   },
-  register: async (data: AuthRequest): Promise<AuthResponse> => {
-    if (isOffline) {
-      return { user_id: getUserId() || crypto.randomUUID() };
-    }
-    const response = await api.post<AuthResponse>('/users/register', data);
-    return response.data;
-  },
 };

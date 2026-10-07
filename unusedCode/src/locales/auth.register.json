@@ -1,0 +1,15 @@
+{
+  "he": {
+    "auth": {
+      "registerTitle": "הרשמה",
+      "registerError": "שגיאה בהרשמה.",
+      "haveAccount": "יש לכם חשבון? התחברו"
+    }
+  },
+  "en": {
+    "auth": {
+      "registerError": "Registration error.",
+      "haveAccount": "Already have an account? Login"
+    }
+  }
+}
