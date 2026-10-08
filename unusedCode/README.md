@@ -15,3 +15,4 @@ Paths mirror where each file lived under `src`. Nothing here is built, type-chec
 | `src/pages/Register/index.tsx`, `hooks/useRegisterScreen.ts` | Nickname-and-PIN registration screen | Replaced by the email registration (REG v3, screens 03a–03d) |
 | `src/api/register.snippet.ts` | `authRequests.register` and `useRegister` (POST `/users/register`) | Replaced by `registrationRequests.register` (REG 4.6) |
 | `src/locales/auth.register.json` | The old screen's strings (`auth.registerTitle`, `auth.registerError`, `auth.haveAccount`) | Replaced by `register.*` |
+| `src/hooks/useAuth.snippet.ts` | `loginAsGuest`, `login` and `logout`, returned by `useAuth` | Never called; sign-in and sign-out go through Supabase and `deviceStore` |
