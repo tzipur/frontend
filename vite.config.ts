@@ -13,6 +13,8 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json}'],
+        // The password checker is downloaded only when registration reaches step 3.
+        globIgnores: ['**/zxcvbn-*.js'],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -60,4 +62,15 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // A fixed name, so the service worker can leave the password checker out of its precache.
+        chunkFileNames: (chunk) =>
+          chunk.moduleIds.some((id) => id.includes('@zxcvbn-ts'))
+            ? 'assets/zxcvbn-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
+  },
 });

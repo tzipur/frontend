@@ -240,10 +240,18 @@
       "title": "Choose a password",
       "subtitle": "Email verified ✓ Now a password for logging in",
       "password": "Password",
-      "hint": "At least 8 characters. A sentence that's easy to remember works too",
+      "hint": "At least 8 characters in English, no spaces: an uppercase and a lowercase letter, a digit and a symbol",
       "show": "Show password",
       "submit": "Create account",
-      "retryTitle": "Almost done"
+      "retryTitle": "Almost done",
+      "strength": "Password strength: {{level}}",
+      "levels": {
+        "0": "Very weak",
+        "1": "Weak",
+        "2": "Fair",
+        "3": "Strong",
+        "4": "Very strong"
+      }
     },
     "step4": {
       "title": "Tell us about your children",
@@ -296,6 +304,9 @@
       "E22": "We couldn't finish the registration. Try again",
       "E30": "The password needs at least 8 characters",
       "E31": "This password was exposed in a data leak. Choose another one",
+      "E32": "Use only English letters, digits and symbols, with no spaces",
+      "E33": "The password needs an uppercase and a lowercase English letter, a digit and a symbol",
+      "E34": "This password is too easy to guess. Try a longer, less predictable one",
       "E40": "Enter a nickname of {{min}} to {{max}} letters",
       "E41": "This name already exists, please choose another",
       "E42": "Tzipur is for ages 4 to 9 (birth years {{from}} to {{to}})",

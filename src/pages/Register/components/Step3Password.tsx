@@ -1,13 +1,25 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../../components/Button';
 import type { RegistrationActions, Step3Mode } from '../hooks/useRegistration';
 import { useCooldown } from '../hooks/useCooldown';
 import { useHeadingFocus } from '../hooks/useHeadingFocus';
-import { errorKey } from '../lib/errors';
-import { isValidPassword } from '../lib/validation';
+import { errorKey, type ErrorId } from '../lib/errors';
+import { emailInputs, MIN_SCORE, passwordScore } from '../lib/passwordStrength';
+import { hasForeignChars, passwordProblem } from '../lib/validation';
+import PasswordMeter from './PasswordMeter';
 import { fieldErrorClass, headingClass, inputClass, labelClass, subtitleClass } from './styles';
+
+/** Errors shown under the field: the rules (E-30, E-32, E-33), the meter (E-34) and Supabase (E-31). */
+type FieldError = Extract<ErrorId, 'E30' | 'E31' | 'E32' | 'E33' | 'E34'>;
+const FIELD_ERRORS = new Set<ErrorId>(['E30', 'E31', 'E32', 'E33', 'E34']);
+const isFieldError = (id: ErrorId): id is FieldError => FIELD_ERRORS.has(id);
+
+/** REG 3.1.3 for password managers. Symbols are listed, since their "special" class includes the space. */
+const PASSWORD_RULES =
+  'minlength: 8; required: upper; required: lower; required: digit; ' +
+  "required: [-!\"#$%&'()*+,./:;<=>?@[\\^_`{|}~]];";
 
 interface Props {
   /** Fills the hidden username field, so password managers save the pair. */
@@ -25,27 +37,38 @@ export default function Step3Password({ email, mode, online, actions }: Props) {
   const passwordInput = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
-  const [error, setError] = useState<'E30' | 'E31' | null>(null);
+  const [error, setError] = useState<FieldError | null>(null);
   const [busy, setBusy] = useState(false);
   const { coolingDown, start: startCooldown } = useCooldown();
+  const userInputs = useMemo(() => emailInputs(email), [email]);
 
-  const showError = (id: 'E30' | 'E31') => {
+  const showError = (id: FieldError) => {
     setError(id);
     passwordInput.current?.focus();
   };
 
   const submit = async () => {
     if (busy || coolingDown || !online) return;
-    if (mode === 'password' && !isValidPassword(password)) {
-      showError('E30');
+    const problem = mode === 'password' ? passwordProblem(password) : null;
+    if (problem) {
+      showError(problem);
       return;
     }
     setError(null);
     setBusy(true);
+    if (mode === 'password') {
+      // Null when the checker didn't load (no connection or a failure): the rules alone decide.
+      const score = await passwordScore(password, userInputs);
+      if (score !== null && score < MIN_SCORE) {
+        setBusy(false);
+        showError('E34');
+        return;
+      }
+    }
     const result = mode === 'password' ? await actions.submitPassword(password) : await actions.retryRegistration();
     setBusy(false);
     if (!result) return;
-    if (result === 'E30' || result === 'E31') {
+    if (isFieldError(result)) {
       showError(result);
       return;
     }
@@ -97,14 +120,17 @@ export default function Step3Password({ email, mode, online, actions }: Props) {
               name="password"
               type={visible ? 'text' : 'password'}
               autoComplete="new-password"
+              passwordrules={PASSWORD_RULES}
               autoCapitalize="off"
               spellCheck={false}
               dir="ltr"
               className={`${inputClass} pe-14`}
               value={password}
               onChange={(event) => {
-                setPassword(event.target.value);
-                if (error) setError(null);
+                const value = event.target.value;
+                setPassword(value);
+                // A masked field hides a Hebrew keyboard, so E-32 shows while typing, not on submit.
+                setError(hasForeignChars(value) ? 'E32' : null);
               }}
               aria-invalid={error ? true : undefined}
               aria-describedby={describedBy}
@@ -119,6 +145,7 @@ export default function Step3Password({ email, mode, online, actions }: Props) {
               {visible ? <EyeOff className="h-5 w-5" aria-hidden="true" /> : <Eye className="h-5 w-5" aria-hidden="true" />}
             </button>
           </div>
+          <PasswordMeter password={password} userInputs={userInputs} />
           <p id="reg-password-hint" className="mt-1 text-xs text-tzipur-muted">
             {t('register.step3.hint')}
           </p>

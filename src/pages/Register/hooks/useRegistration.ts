@@ -15,7 +15,7 @@ export type Step3Mode = 'password' | 'retry';
 export type RegistrationActions = ReturnType<typeof useRegistration>['actions'];
 
 /** Errors shown in place on the step; every other error is a toast (REG 9.1). */
-const IN_PLACE = new Set<ErrorId>(['E10', 'E11', 'E20', 'E21', 'E22', 'E30', 'E31', 'E40', 'E41', 'E42', 'E43', 'E44']);
+const IN_PLACE = new Set<ErrorId>(['E10', 'E11', 'E20', 'E21', 'E22', 'E30', 'E31', 'E32', 'E33', 'E34', 'E40', 'E41', 'E42', 'E43', 'E44']);
 /** Toasts that come with a נסו שוב button (REG 9). */
 const RETRYABLE = new Set<ErrorId>(['E01', 'E02', 'E45']);
 

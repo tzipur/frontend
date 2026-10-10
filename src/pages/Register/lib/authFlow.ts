@@ -212,7 +212,9 @@ export async function setPassword(password: string): Promise<ErrorId | null> {
   // A retry after a lost response sets the same password again, which Supabase refuses. It is already set.
   if (hasCode(problem, 'same_password')) return null;
   if (hasCode(problem, 'weak_password')) {
-    return problem.kind === 'api' && problem.reasons.includes('pwned') ? 'E31' : 'E30';
+    const reasons = problem.kind === 'api' ? problem.reasons : [];
+    if (reasons.includes('pwned')) return 'E31';
+    return reasons.includes('characters') ? 'E33' : 'E30';
   }
   if (hasCode(problem, 'reauthentication_needed')) return unexpected(problem);
   const common = commonError(problem);

@@ -8,6 +8,7 @@ import { defaultChildRules } from '../../lib/children';
 import { deviceStore } from '../../lib/deviceStore';
 import { TERMS_VERSION, type RegistrationResult } from '../../api/registration';
 import type * as AuthFlow from './lib/authFlow';
+import { loadScorer } from './lib/passwordStrength';
 
 const flow = vi.hoisted(() => ({
   sendCode: vi.fn<typeof AuthFlow.sendCode>(),
@@ -76,7 +77,9 @@ async function typeCode(code = '123456') {
   await act(async () => {});
 }
 
-async function typePassword(password = 'correct horse') {
+const PASSWORD = 'Bird!Tree7Lamp';
+
+async function typePassword(password = PASSWORD) {
   fireEvent.change(screen.getByLabelText(t('register.step3.password')), { target: { value: password } });
   await press('register.step3.submit');
 }
@@ -88,6 +91,8 @@ async function renderAtStep3() {
   flow.registerAccount.mockResolvedValueOnce({ ok: false, error: 'password_required' });
   const view = await renderRegister();
   expect(heading('register.step3.title')).toBeInTheDocument();
+  // The real strength checker, loaded up front so submitting needn't wait for the download.
+  await act(() => loadScorer());
   return view;
 }
 
@@ -299,6 +304,21 @@ describe('Register', () => {
       expect(flow.setPassword).not.toHaveBeenCalled();
     });
 
+    it('refuses a password that meets the rules but is easy to guess', async () => {
+      await renderAtStep3();
+      await typePassword('Password1!');
+      expect(screen.getByText(t('register.step3.strength', { level: t('register.step3.levels.1') }))).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(t('register.errors.E34'));
+      expect(flow.setPassword).not.toHaveBeenCalled();
+    });
+
+    it('refuses a password built from the email', async () => {
+      await renderAtStep3();
+      await typePassword('Dana@example.com1');
+      expect(screen.getByRole('alert')).toHaveTextContent(t('register.errors.E34'));
+      expect(flow.setPassword).not.toHaveBeenCalled();
+    });
+
     it('sets the password, records the account and moves to the children', async () => {
       localStorage.setItem('user_id', 'old-guest');
       const { auth } = await renderAtStep3();
@@ -307,7 +327,7 @@ describe('Register', () => {
       await typePassword();
       window.removeEventListener('auth_changed', changed);
 
-      expect(flow.setPassword).toHaveBeenCalledExactlyOnceWith('correct horse');
+      expect(flow.setPassword).toHaveBeenCalledExactlyOnceWith(PASSWORD);
       expect(flow.registerAccount).toHaveBeenLastCalledWith(CONSENT);
       expect(heading('register.step4.title')).toBeInTheDocument();
       expect(deviceStore.isKnownUser()).toBe(true);

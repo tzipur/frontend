@@ -13,11 +13,27 @@ export function isValidEmail(email: string): boolean {
   return value.length <= EMAIL_MAX && EMAIL_PATTERN.test(value);
 }
 
-/** Supabase is set to the same minimum (REG 3.1.3). No composition rules. */
+/** Supabase is set to the same minimum (REG 3.1.3). */
 export const PASSWORD_MIN = 8;
 
-/** Counts characters, not UTF-16 units, so an emoji is one character. */
-export const isValidPassword = (password: string) => [...password].length >= PASSWORD_MIN;
+/** English letters, digits and the 32 ASCII symbols, the same symbols Supabase counts. No spaces. */
+const PASSWORD_CHARS = /^[!-~]*$/;
+const PASSWORD_CLASSES = [/[A-Z]/, /[a-z]/, /[0-9]/, /[^A-Za-z0-9]/];
+
+/** True once the password holds a character outside the allowed set, such as Hebrew or a space. */
+export const hasForeignChars = (password: string) => !PASSWORD_CHARS.test(password);
+
+/**
+ * The rule the password breaks, or null (REG 3.1.3). Supabase checks the
+ * length and the four character kinds again; only the client can refuse
+ * other languages.
+ */
+export function passwordProblem(password: string): Extract<ErrorId, 'E30' | 'E32' | 'E33'> | null {
+  if (hasForeignChars(password)) return 'E32';
+  if (password.length < PASSWORD_MIN) return 'E30';
+  if (!PASSWORD_CLASSES.every((kind) => kind.test(password))) return 'E33';
+  return null;
+}
 
 const NICKNAME_PATTERN = /^[a-zA-Zא-ת ]+$/;
 

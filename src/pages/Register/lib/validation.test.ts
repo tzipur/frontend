@@ -4,12 +4,13 @@ import {
   birthYearOptions,
   hasErrors,
   isPristine,
+  hasForeignChars,
   isValidEmail,
-  isValidPassword,
   nicknameKey,
   normalizeEmail,
   normalizeInterest,
   normalizeNickname,
+  passwordProblem,
   validateChildren,
   type ChildDraft,
 } from './validation';
@@ -51,19 +52,67 @@ describe('email', () => {
 });
 
 describe('password', () => {
-  it('accepts 8 characters or more, with no composition rules', () => {
-    expect(isValidPassword('abcdefgh')).toBe(true);
-    expect(isValidPassword('        ')).toBe(true);
+  /** All 32 symbols Supabase counts, which are all the ASCII symbols. */
+  const SYMBOLS = '!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~';
+
+  it('lists 32 symbols', () => {
+    expect(SYMBOLS).toHaveLength(32);
   });
 
-  it('rejects fewer than 8 characters', () => {
-    expect(isValidPassword('')).toBe(false);
-    expect(isValidPassword('abcdefg')).toBe(false);
+  it.each(['Tzipur#2026', 'aB3$efgh', 'Zz9~Zz9~Zz9~Zz9~', `Aa1${SYMBOLS}`])(
+    'accepts %s: English letters of both cases, a digit and a symbol',
+    (password) => {
+      expect(passwordProblem(password)).toBeNull();
+    },
+  );
+
+  it.each([...SYMBOLS])('counts %s as a symbol', (symbol) => {
+    expect(passwordProblem(`Tzipur2026${symbol}`)).toBeNull();
   });
 
-  it('counts an emoji as one character', () => {
-    expect(isValidPassword('😀'.repeat(7))).toBe(false);
-    expect(isValidPassword('😀'.repeat(8))).toBe(true);
+  it.each([
+    ['Hebrew letters', 'Tzipur#2026ש'],
+    ['only Hebrew', 'שלום#שלום1'],
+    ['a space', 'Tzipur #2026'],
+    ['a leading space', ' Tzipur#2026'],
+    ['a tab', 'Tzipur\t#2026'],
+    ['a new line', 'Tzipur\n#2026'],
+    ['an emoji', 'Tzipur#2026😀'],
+    ['an accented letter', 'Tzipür#2026'],
+    ['Cyrillic', 'Tzipur#2026Ж'],
+    ['Arabic-Indic digits', 'Tzipur#٢٠٢٦'],
+    ['a full-width letter', 'Tzipur#2026Ａ'],
+    ['a non-breaking space', 'Tzipur\u00a0#2026'],
+    ['a direction mark', 'Tzipur#2026\u200f'],
+    ['a control character', 'Tzipur#2026\u007f'],
+  ])('refuses %s with E32', (_, password) => {
+    expect(hasForeignChars(password)).toBe(true);
+    expect(passwordProblem(password)).toBe('E32');
+  });
+
+  it('checks the characters before the length', () => {
+    expect(passwordProblem('א')).toBe('E32');
+  });
+
+  it('refuses fewer than 8 characters', () => {
+    expect(passwordProblem('')).toBe('E30');
+    expect(passwordProblem('aB3$efg')).toBe('E30');
+    expect(passwordProblem('aB3$efgh')).toBeNull();
+  });
+
+  it.each([
+    ['an uppercase letter', 'tzipur#2026'],
+    ['a lowercase letter', 'TZIPUR#2026'],
+    ['a digit', 'Tzipur#Bird'],
+    ['a symbol', 'Tzipur2026'],
+    ['anything but letters', 'TzipurBird'],
+  ])('refuses a password without %s', (_, password) => {
+    expect(passwordProblem(password)).toBe('E33');
+  });
+
+  it('finds nothing foreign in an empty or plain English password', () => {
+    expect(hasForeignChars('')).toBe(false);
+    expect(hasForeignChars('Tzipur#2026')).toBe(false);
   });
 });
 

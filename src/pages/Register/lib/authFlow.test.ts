@@ -281,6 +281,9 @@ describe('setPassword (4.5)', () => {
   it.each([
     ['a leaked password', ['pwned'], 'E31'],
     ['a short password', ['length'], 'E30'],
+    ['a missing character kind', ['characters'], 'E33'],
+    ['every reason, the leak first', ['length', 'characters', 'pwned'], 'E31'],
+    ['a short password missing a kind', ['length', 'characters'], 'E33'],
     ['no reasons', [], 'E30'],
   ] as const)('maps a weak password with %s', async (_, reasons, expected) => {
     auth.updateUser.mockResolvedValue(failed(new AuthWeakPasswordError('weak', 422, [...reasons])));
