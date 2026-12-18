@@ -205,6 +205,7 @@
   "common": {
     "error": "Oops, something went wrong",
     "disclaimer": "Stories are generated using AI and are not a substitute for professional advice or therapy. Please review them carefully before reading together.",
-    "rights": "© {{year}} Tzipur. All rights reserved."
+    "rights": "© {{year}} Tzipur. All rights reserved.",
+    "rateLimited": "Too many requests right now. Please try again in a moment."
   }
 }

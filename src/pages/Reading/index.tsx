@@ -56,6 +56,7 @@ export default function ReadingPage() {
         goPrev={goPrev}
         goFirst={goFirst}
         coachingTip={story.coaching_tip}
+        storyId={story.story_id}
       />
     </motion.div>
   );

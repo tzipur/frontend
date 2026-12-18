@@ -4,19 +4,31 @@ import { ChevronRight, ChevronDown, Lightbulb } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button';
 import { ButtonGroup } from '../../../components/ButtonGroup';
+import { emitEvent } from '../../../api/events';
 
 interface EndPageProps {
   goPrev: () => void;
   goFirst: () => void;
   coachingTip?: string;
+  storyId?: string;
 }
 
-export default function EndPage({ goPrev, goFirst, coachingTip }: EndPageProps) {
+export default function EndPage({ goPrev, goFirst, coachingTip, storyId }: EndPageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [isTipExpanded, setIsTipExpanded] = useState(false);
+  const [tipEmitted, setTipEmitted] = useState(false);
 
   const handleCreateStory = () => navigate('/create');
+
+  const toggleTip = () => {
+    // F-D metrics: count the first time the parent opens the coaching tip.
+    if (!isTipExpanded && !tipEmitted) {
+      setTipEmitted(true);
+      emitEvent('parent_tip_opened', storyId);
+    }
+    setIsTipExpanded((v) => !v);
+  };
 
   return (
     <div className="flex-1 w-full flex flex-col px-2 sm:px-4 pt-2 sm:pt-4 pb-4 sm:pb-6 overflow-hidden">
@@ -36,8 +48,8 @@ export default function EndPage({ goPrev, goFirst, coachingTip }: EndPageProps) 
       {/* Middle Section - Coaching Tip */}
       {coachingTip && (
         <div className="w-full bg-tzipur-sand/40 rounded-2xl p-3 sm:p-4 border border-tzipur-border/50 shadow-sm relative overflow-hidden mb-[clamp(1rem,3dvh,2.5rem)] shrink-0">
-          <button 
-            onClick={() => setIsTipExpanded(!isTipExpanded)}
+          <button
+            onClick={toggleTip}
             className="flex items-center justify-between w-full text-left focus:outline-none"
           >
             <div className="flex items-center gap-2">

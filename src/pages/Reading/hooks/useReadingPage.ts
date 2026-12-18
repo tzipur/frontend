@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { paginateChapterText } from '../../../lib/paginateChapterText';
 import { useStory } from '../../../api';
+import { emitEvent } from '../../../api/events';
 import type { StoryLibraryItem } from '../../../api/stories';
 
 export interface PageInfo {
@@ -42,6 +43,17 @@ export function useReadingPage(): UseReadingPageResult {
   const { data: fetchedStory, isLoading: isFetching } = useStory(stateStory ? null : (storyId || null));
   const story = stateStory || fetchedStory;
   const isLoading = stateStory ? false : isFetching;
+
+  // F-D metrics: a story was opened for reading. Emit once per story id so a
+  // re-read (goFirst) or re-render doesn't double-count within a mount.
+  const readEmittedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const id = story?.story_id || storyId;
+    if (id && readEmittedFor.current !== id) {
+      readEmittedFor.current = id;
+      emitEvent('story_read', id);
+    }
+  }, [story, storyId]);
 
   // Flatten all chapters into a single array of pages
   const pages: PageInfo[] = useMemo(() => {

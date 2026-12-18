@@ -14,6 +14,7 @@ interface ReadingPanelProps {
   goPrev: () => void;
   goFirst: () => void;
   coachingTip?: string;
+  storyId?: string;
 }
 
 const pageVariants = {
@@ -52,7 +53,8 @@ export default function ReadingPanel({
   goNext,
   goPrev,
   goFirst,
-  coachingTip
+  coachingTip,
+  storyId
 }: ReadingPanelProps) {
   return (
     <AnimatePresence mode="popLayout" custom={direction}>
@@ -121,7 +123,7 @@ export default function ReadingPanel({
           </div>
         ) : (
           /* End Page Component */
-          <EndPage goPrev={goPrev} goFirst={goFirst} coachingTip={coachingTip} />
+          <EndPage goPrev={goPrev} goFirst={goFirst} coachingTip={coachingTip} storyId={storyId} />
         )}
       </motion.main>
     </AnimatePresence>
