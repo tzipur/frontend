@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button';
 import { ButtonGroup } from '../../../components/ButtonGroup';
 import { emitEvent } from '../../../api/events';
+import { useAuth } from '../../../contexts/AuthContext';
 
 interface EndPageProps {
   goPrev: () => void;
@@ -16,10 +17,15 @@ interface EndPageProps {
 export default function EndPage({ goPrev, goFirst, coachingTip, storyId }: EndPageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { isLoggedIn } = useAuth();
   const [isTipExpanded, setIsTipExpanded] = useState(false);
   const [tipEmitted, setTipEmitted] = useState(false);
 
-  const handleCreateStory = () => navigate('/create');
+  // Save story: a read story is an ephemeral draft until saved. Guests cannot
+  // save -- route them to registration/login (saving requires an account).
+  // Registered users go to the library home to pick a shelf (child) and save
+  // the story there. (The pick-shelf UI itself is a later design pass.)
+  const handleSave = () => navigate(isLoggedIn ? '/library' : '/register');
 
   const toggleTip = () => {
     // F-D metrics: count the first time the parent opens the coaching tip.
@@ -79,22 +85,23 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId }: EndPa
         </div>
       )}
 
-      {/* Bottom Section - Read Again / Create Story.
+      {/* Bottom Section - Save Story / Read Again.
           ButtonGroup makes each child flex-1, and in RTL the first child sits on
-          the right -- so "read again" is read first, and it carries the filled
-          style: after a read, reading again is the offer, not creating. */}
+          the right -- so "save story" is read first and carries the filled
+          (primary) style: after a read, saving is the main offer. "Read again"
+          is the secondary action on the left. */}
       <ButtonGroup>
-        <Button 
-          variant="primary" 
+        <Button
+          variant="primary"
+          onClick={handleSave}
+        >
+          {t('reading.end.save')}
+        </Button>
+        <Button
+          variant="secondary"
           onClick={goFirst}
         >
           {t('reading.end.readAgain')}
-        </Button>
-        <Button 
-          variant="secondary" 
-          onClick={handleCreateStory}
-        >
-          {t('reading.end.create')}
         </Button>
       </ButtonGroup>
     </div>

@@ -3,7 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isOffline } from '../lib/supabase';
 import SplashScreen from '../components/SplashScreen';
 
-export const DEMO_MODE = true;
+export const DEMO_MODE = false;
 
 /**
  * Resolves the effective user_id:
