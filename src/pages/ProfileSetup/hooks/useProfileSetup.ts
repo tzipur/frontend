@@ -18,7 +18,8 @@ export const childProfileSchema = z.object({
   age: z.number().optional(),
   gender: z.enum(['boy', 'girl', 'other']).optional(),
   favoriteAnimal: z.string().optional(),
-  hobby: z.string().regex(/^[a-zA-Zא-ת\s]*$/, 'profile.hobby.invalid').optional(),
+  // Same apostrophe set as names: hobbies like ג'ודו carry a geresh too.
+  hobby: z.string().regex(/^[a-zA-Zא-ת\s'׳']*$/, 'profile.hobby.invalid').optional(),
 });
 
 export const profileSetupSchema = z.object({
