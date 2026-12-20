@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, User, Calendar, Smile, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { UseFormReturn } from 'react-hook-form';
+import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { Button } from '../../../components/Button';
 import { ButtonGroup } from '../../../components/ButtonGroup';
 
@@ -44,14 +44,17 @@ export function ChildFormAccordion({
 }: ChildFormAccordionProps) {
   const { t } = useTranslation();
   
-  const { register, watch, setValue, formState: { errors } } = form;
-  
-  // Watch values for immediate UI updates (emoji, title, etc)
-  const currentNickname = watch(`children.${index}.nickname`);
-  const currentAge = watch(`children.${index}.age`);
-  const currentGender = watch(`children.${index}.gender`);
-  const currentHobby = watch(`children.${index}.hobby`);
-  const currentAnimalId = watch(`children.${index}.favoriteAnimal`);
+  const { register, control, setValue, formState: { errors } } = form;
+
+  // Watch values for immediate UI updates (emoji, title, etc). useWatch (not
+  // form.watch) is required here: this is a child component that didn't call
+  // useForm, so form.watch would not re-render it on change -- useWatch creates
+  // a local subscription so the header/title update live as the user types.
+  const currentNickname = useWatch({ control, name: `children.${index}.nickname` });
+  const currentAge = useWatch({ control, name: `children.${index}.age` });
+  const currentGender = useWatch({ control, name: `children.${index}.gender` });
+  const currentHobby = useWatch({ control, name: `children.${index}.hobby` });
+  const currentAnimalId = useWatch({ control, name: `children.${index}.favoriteAnimal` });
 
   const childAnimal = animals.find(a => a.id === currentAnimalId || t(`animals.${a.id}`) === currentAnimalId) || animals[0];
   
