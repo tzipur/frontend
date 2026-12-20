@@ -33,7 +33,7 @@ export default defineConfig({
       manifest: {
         name: 'ציפור — סיפורים שמרפאים',
         short_name: 'ציפור',
-        description: 'אפליקציה טיפולית שעוזרת להורים להפוך רגעים קשים לסיפורי ילדים מרגיעים',
+        description: 'אפליקציה שעוזרת להורים להפוך רגעים קשים לסיפורי ילדים מרגיעים',
         theme_color: '#FDFBF7',
         background_color: '#FDFBF7',
         display: 'standalone',
