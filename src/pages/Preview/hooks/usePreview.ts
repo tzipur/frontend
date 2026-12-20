@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useStory, useEditStory, useApproveStory } from '../../../api';
+import type { ReadableStory } from '../../../api/stories';
 import { getUserId } from '../../../contexts/AuthContext';
 import type { ValidationAlert } from '../../Creation/components/SafetyAlertModal';
 
@@ -11,11 +12,11 @@ export function usePreview() {
   const location = useLocation();
   const { t } = useTranslation();
 
-  const stateStory = location.state?.story;
+  const stateStory = location.state?.story as ReadableStory | undefined;
 
   const { data: fetchedStory, isLoading: isFetching } = useStory(stateStory ? null : (storyId || null));
   // The latest edit response wins over the story we arrived with.
-  const [editedStory, setEditedStory] = useState<any>(null);
+  const [editedStory, setEditedStory] = useState<ReadableStory | null>(null);
   const story = editedStory || stateStory || fetchedStory;
   const isLoading = stateStory ? false : isFetching;
   const editMutation = useEditStory();
@@ -65,7 +66,7 @@ export function usePreview() {
       {
         onSuccess: (data) => {
           setEditRequest('');
-          setEditedStory(data?.story || data);
+          setEditedStory(data.story);
           setRefusedEditsLeft(null);
         },
         onError: (e: any) => {

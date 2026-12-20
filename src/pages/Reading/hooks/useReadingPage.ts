@@ -3,7 +3,11 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { paginateChapterText } from '../../../lib/paginateChapterText';
 import { useStory } from '../../../api';
 import { emitEvent } from '../../../api/events';
-import type { StoryLibraryItem } from '../../../api/stories';
+import type { ReadableStory, StoryChapter } from '../../../api/stories';
+
+// The backend sends no chapter titles yet, but a chapter may get one in the
+// future; read it if present, otherwise fall back to "פרק מספר N".
+type MaybeTitledChapter = StoryChapter & { chapter_name?: string | null; title?: string | null };
 
 export interface PageInfo {
   text: string;
@@ -15,7 +19,7 @@ export interface PageInfo {
 }
 
 interface UseReadingPageResult {
-  story: StoryLibraryItem | undefined;
+  story: ReadableStory | undefined;
   isLoading: boolean;
   pages: PageInfo[];
   currentPageIndex: number;
@@ -37,7 +41,7 @@ export function useReadingPage(): UseReadingPageResult {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const stateStory = location.state?.story;
+  const stateStory = location.state?.story as ReadableStory | undefined;
 
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [direction, setDirection] = useState(0); // -1 = going back, 1 = going forward
@@ -61,7 +65,7 @@ export function useReadingPage(): UseReadingPageResult {
   const pages: PageInfo[] = useMemo(() => {
     if (!story) return [];
     const result: PageInfo[] = [];
-    for (const chapter of (story.chapters || [])) {
+    for (const chapter of (story.chapters || []) as MaybeTitledChapter[]) {
       const chapterTitle = chapter.chapter_name || chapter.title || `פרק מספר ${chapter.chapter_num}`;
       result.push({
         text: chapterTitle,

@@ -61,12 +61,9 @@ export function useCreation() {
 
         generateMutation.mutate(payload, {
             onSuccess: (data) => {
-                if (data?.status === 'blocked' && data?.safety_alert) {
-                    setSafetyAlertData(data.validation);
-                    return;
-                }
-
-                if (!userId && data?.user?.user_id) {
+                // A safety block never lands here: the server answers it as an
+                // error, handled in onError below.
+                if (!userId && data.user.user_id) {
                     const newUserId = data.user.user_id;
                     deviceStore.local.set('user_id', newUserId);
                     if (deviceStore.session.get('guest_mode') === 'true') {
@@ -77,9 +74,8 @@ export function useCreation() {
                     window.dispatchEvent(new Event('auth_changed'));
                 }
 
-                const story = data?.story || data;
-                const newStoryId = story?.id || story?.story_id || 'story-001';
-                navigate(`/preview/${newStoryId}`, { state: { story } });
+                const story = data.story;
+                navigate(`/preview/${story.story_id}`, { state: { story } });
 
                 if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState === 'hidden') {
                     const notif = new Notification(t('creation.loader.notificationBody') || t('creation.loader.notification'));
