@@ -10,6 +10,8 @@ export interface PageInfo {
   chapterTitle: string;
   isTitlePage?: boolean;
   isEndPage?: boolean;
+  /** The chapter's illustration, shown on its opening (title) page. */
+  imageUrl?: string;
 }
 
 interface UseReadingPageResult {
@@ -65,6 +67,7 @@ export function useReadingPage(): UseReadingPageResult {
         text: chapterTitle,
         chapterTitle: chapterTitle,
         isTitlePage: true,
+        imageUrl: chapter.image_url || undefined,
       });
 
       const pageTexts = paginateChapterText(chapter.text, wordsPerPage);
