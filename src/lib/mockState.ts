@@ -83,7 +83,7 @@ class MockState {
     return { ...toStoryLibraryItem(newStory), edits_left: MAX_EDITS };
   }
 
-  async saveStory(id: string): Promise<void> {
+  async approveStory(id: string): Promise<void> {
     await this.delay(300);
     const draftIndex = this.drafts.findIndex(s => s.id === id);
     if (draftIndex !== -1) {

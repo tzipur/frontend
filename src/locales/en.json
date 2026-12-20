@@ -115,6 +115,13 @@
         "Adjusting to your requests",
         "Refining the details",
         "Just a moment more..."
+      ],
+      "illustrateSentences": [
+        "Painting the story's illustrations...",
+        "Choosing soft colors for each chapter",
+        "Letting the imagination take shape",
+        "Putting the pictures together",
+        "Just a moment more..."
       ]
     }
   },
@@ -147,6 +154,7 @@
   "reading": {
     "notFound": "Story not found",
     "backHome": "Back to Home",
+    "approveError": "We couldn't prepare the story for reading. Please try again.",
     "end": {
       "title": "The End...",
       "subtitle": "We hope this was a connecting read. We invite you to read the 'Tip for Parents' to continue the conversation.",

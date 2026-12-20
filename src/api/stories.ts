@@ -65,10 +65,13 @@ export const storyRequests = {
     return response.data;
   },
 
-  saveStory: async (storyId: string): Promise<void> => {
-    if (isOffline) return mockState.saveStory(storyId);
+  // Approve (finalize) a story so it can be read, and trigger its illustrations.
+  // This is the read-gate, open to guests and registered users alike -- NOT the
+  // registered-only "save to a child's shelf" feature.
+  approveStory: async (storyId: string): Promise<void> => {
+    if (isOffline) return mockState.approveStory(storyId);
     const userId = getUserId();
-    await api.post(`/users/me/stories/${storyId}/save`, { user_id: userId });
+    await api.post(`/users/me/stories/${storyId}/approve`, { user_id: userId });
   },
 
   deleteStory: async (storyId: string): Promise<void> => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useStory, useEditStory } from '../../../api';
+import { useStory, useEditStory, useApproveStory } from '../../../api';
 import { getUserId } from '../../../contexts/AuthContext';
 import type { ValidationAlert } from '../../Creation/components/SafetyAlertModal';
 
@@ -19,6 +19,7 @@ export function usePreview() {
   const story = editedStory || stateStory || fetchedStory;
   const isLoading = stateStory ? false : isFetching;
   const editMutation = useEditStory();
+  const approveMutation = useApproveStory();
 
   // The server owns the edit budget: it arrives on the story (generate, edit,
   // GET) and on the edit refusals (safety block, no edits left).
@@ -35,8 +36,20 @@ export function usePreview() {
 
   const hasEdits = editRequest.trim().length > 0;
 
+  // "Done": approve (finalize) the story, which illustrates it, then read it.
+  // On success we navigate WITHOUT passing the story, so the reader fetches the
+  // freshly approved, illustrated chapters from the server. On failure we read
+  // anyway with the story we have (text only) -- illustration is enrichment.
   const handleGenerateStory = () => {
-    navigate(`/read/${storyId}`, { state: { story } });
+    if (!storyId) return;
+    if (!story) {
+      navigate(`/read/${storyId}`);
+      return;
+    }
+    approveMutation.mutate(storyId, {
+      onSuccess: () => navigate(`/read/${storyId}`),
+      onError: () => navigate(`/read/${storyId}`, { state: { story } }),
+    });
   };
 
   const handleSendEdits = () => {
@@ -81,7 +94,8 @@ export function usePreview() {
       isEditExpanded,
       hasEdits,
       safetyAlertData,
-      isPending: editMutation.isPending
+      isPending: editMutation.isPending,
+      isApproving: approveMutation.isPending
     },
     actions: {
       t,

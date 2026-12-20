@@ -45,13 +45,16 @@ export const useEditStory = () => {
   });
 };
 
-export const useSaveStory = () => {
+// Approve (finalize) a story for reading + illustration. Distinct from saving to
+// a shelf (registered-only, not built yet). On success the story query is
+// invalidated so the reader fetches the freshly approved, illustrated version.
+export const useApproveStory = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (storyId: string) => storyRequests.saveStory(storyId),
-    meta: { errorMessage: 'reading.saveError' },
-    onSuccess: () => {
-      // Invalidate library queries to fetch the saved story
+    mutationFn: (storyId: string) => storyRequests.approveStory(storyId),
+    meta: { errorMessage: 'reading.approveError' },
+    onSuccess: (_, storyId) => {
+      queryClient.invalidateQueries({ queryKey: ['story', storyId] });
       queryClient.invalidateQueries({ queryKey: ['libraryStories'] });
     },
   });
