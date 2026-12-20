@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLogin } from '../../../api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { deviceStore } from '../../../lib/deviceStore';
 
 export function useLoginScreen() {
   const navigate = useNavigate();
   const { hasSavedId, exitGuestMode } = useAuth();
 
   const [nickname, setNickname] = useState(
-    hasSavedId ? (localStorage.getItem('nickname') || '') : ''
+    hasSavedId ? (deviceStore.local.get('nickname') || '') : ''
   );
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
@@ -30,15 +31,15 @@ export function useLoginScreen() {
       const payload = {
         nickname: nickname.trim(),
         code: pin,
-        user_id: localStorage.getItem('user_id'),
+        user_id: deviceStore.local.get('user_id'),
       };
 
       loginMutation.mutate(payload, {
         onSuccess: (data) => {
           if (data.user_id) {
-            localStorage.setItem('user_id', data.user_id);
-            localStorage.setItem('nickname', nickname.trim());
-            sessionStorage.setItem('active_user_id', data.user_id);
+            deviceStore.local.set('user_id', data.user_id);
+            deviceStore.local.set('nickname', nickname.trim());
+            deviceStore.session.set('active_user_id', data.user_id);
           }
           // Clear guest session
           exitGuestMode();

@@ -5,6 +5,7 @@ import type { MetricsReport } from '../../api/metrics';
 import {
   Section, Card, StatTile, StatGrid, BarList, LineChart, STATUS,
 } from './components/charts';
+import { deviceStore } from '../../lib/deviceStore';
 
 const SECRET_KEY = 'tzipur:metrics_secret';
 
@@ -12,7 +13,7 @@ type Granularity = 'daily' | 'weekly' | 'monthly';
 
 export default function MetricsPage() {
   const [secret, setSecret] = useState<string>(() => {
-    try { return sessionStorage.getItem(SECRET_KEY) || ''; } catch { return ''; }
+    return deviceStore.session.get(SECRET_KEY) || '';
   });
   const [secretInput, setSecretInput] = useState('');
   const [from, setFrom] = useState('');
@@ -30,11 +31,11 @@ export default function MetricsPage() {
   const isAuthError = (query.error as any)?.response?.status === 403;
 
   const saveSecret = (value: string) => {
-    try { sessionStorage.setItem(SECRET_KEY, value); } catch { /* ignore */ }
+    deviceStore.session.set(SECRET_KEY, value);
     setSecret(value);
   };
   const clearSecret = () => {
-    try { sessionStorage.removeItem(SECRET_KEY); } catch { /* ignore */ }
+    deviceStore.session.remove(SECRET_KEY);
     setSecret('');
     setSecretInput('');
   };

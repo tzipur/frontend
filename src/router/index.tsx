@@ -2,6 +2,7 @@ import { createBrowserRouter, redirect } from 'react-router-dom';
 import RootLayout from '../layouts/RootLayout';
 import GlobalError from '../components/GlobalError';
 import { lazy, Suspense } from 'react';
+import { deviceStore } from '../lib/deviceStore';
 
 const WelcomePage = lazy(() => import('../pages/Welcome'));
 const ProfileSetupPage = lazy(() => import('../pages/ProfileSetup'));
@@ -15,12 +16,7 @@ const HomePage = lazy(() => import('../pages/HomePage'));
 const MetricsPage = lazy(() => import('../pages/Metrics'));
 
 const getHasSeenOnboarding = () => {
-  try {
-    return localStorage.getItem('has_seen_onboarding') === 'true';
-  } catch (error) {
-    console.warn("Failed to read from localStorage", error);
-    return false;
-  }
+  return deviceStore.local.get('has_seen_onboarding') === 'true';
 };
 
 export const router = createBrowserRouter([

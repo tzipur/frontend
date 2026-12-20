@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRegister } from '../../../api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { deviceStore } from '../../../lib/deviceStore';
 
 export function useRegisterScreen() {
   const navigate = useNavigate();
@@ -34,9 +35,9 @@ export function useRegisterScreen() {
       registerMutation.mutate(payload, {
         onSuccess: (data) => {
           if (data.user_id) {
-            localStorage.setItem('user_id', data.user_id);
-            localStorage.setItem('nickname', nickname.trim());
-            sessionStorage.setItem('active_user_id', data.user_id);
+            deviceStore.local.set('user_id', data.user_id);
+            deviceStore.local.set('nickname', nickname.trim());
+            deviceStore.session.set('active_user_id', data.user_id);
           }
           // Clear guest session
           exitGuestMode();

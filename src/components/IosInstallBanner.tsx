@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Share } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useTranslation } from 'react-i18next';
+import { deviceStore } from '../lib/deviceStore';
 
 export default function IosInstallBanner() {
   const { isIos, isInstalled } = usePWAInstall();
@@ -10,11 +11,11 @@ export default function IosInstallBanner() {
   const { t } = useTranslation();
 
   useEffect(() => {
-    if (isIos && !isInstalled && !sessionStorage.getItem('pwa_banner_seen')) {
+    if (isIos && !isInstalled && !deviceStore.session.get('pwa_banner_seen')) {
       const id = setTimeout(() => setShow(true), 1500);
       const autoDismiss = setTimeout(() => {
         setShow(false);
-        sessionStorage.setItem('pwa_banner_seen', '1');
+        deviceStore.session.set('pwa_banner_seen', '1');
       }, 6500);
       return () => { clearTimeout(id); clearTimeout(autoDismiss); };
     }

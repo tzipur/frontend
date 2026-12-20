@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Swiper as SwiperType } from 'swiper';
 import { useTranslation } from 'react-i18next';
+import { deviceStore } from '../../../lib/deviceStore';
 
 import img1 from '../../../assets/onboarding/1.webp';
 import img2 from '../../../assets/onboarding/2.webp';
@@ -32,11 +33,7 @@ export function useWelcome() {
   }, [swiper, activeIndex, slides.length]);
 
   const handleFinish = () => {
-    try {
-      localStorage.setItem('has_seen_onboarding', 'true');
-    } catch (e) {
-      console.warn('Failed to save onboarding state', e);
-    }
+    deviceStore.local.set('has_seen_onboarding', 'true');
     navigate('/', { replace: true });
   };
 

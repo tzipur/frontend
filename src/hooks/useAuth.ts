@@ -1,5 +1,6 @@
 import { useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
+import { deviceStore } from '../lib/deviceStore';
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -8,24 +9,24 @@ export const useAuth = () => {
   }
 
   const loginAsGuest = () => {
-    if (!sessionStorage.getItem('guest_user_id')) {
-      sessionStorage.setItem('guest_user_id', context.user?.id || crypto.randomUUID());
+    if (!deviceStore.session.get('guest_user_id')) {
+      deviceStore.session.set('guest_user_id', context.user?.id || crypto.randomUUID());
     }
     window.dispatchEvent(new Event('auth_changed'));
   };
 
   const login = (userId: string, nickname: string) => {
-    localStorage.setItem('user_id', userId);
-    localStorage.setItem('nickname', nickname);
-    sessionStorage.setItem('active_user_id', userId);
+    deviceStore.local.set('user_id', userId);
+    deviceStore.local.set('nickname', nickname);
+    deviceStore.session.set('active_user_id', userId);
     window.dispatchEvent(new Event('auth_changed'));
   };
 
   const logout = () => {
-    localStorage.removeItem('user_id');
-    localStorage.removeItem('nickname');
-    sessionStorage.removeItem('guest_user_id');
-    sessionStorage.removeItem('active_user_id');
+    deviceStore.local.remove('user_id');
+    deviceStore.local.remove('nickname');
+    deviceStore.session.remove('guest_user_id');
+    deviceStore.session.remove('active_user_id');
     window.dispatchEvent(new Event('auth_changed'));
   };
 

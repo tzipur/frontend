@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 
 import { useTranslation } from 'react-i18next';
 import { useAuth, DEMO_MODE } from '../contexts/AuthContext';
+import { deviceStore } from '../lib/deviceStore';
 
 /**
  * RootLayout — Mobile-first app shell.
@@ -20,8 +21,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     const handleAuthError = () => {
-      localStorage.removeItem('user_id');
-      sessionStorage.removeItem('active_user_id');
+      deviceStore.local.remove('user_id');
+      deviceStore.session.remove('active_user_id');
       exitGuestMode();
       window.dispatchEvent(new Event('auth_changed'));
       navigate(DEMO_MODE ? '/' : '/login');

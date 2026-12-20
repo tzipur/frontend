@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useProfile, useUpdateProfile } from '../../../api';
 
 import { useAuth } from '../../../hooks/useAuth';
+import { deviceStore } from '../../../lib/deviceStore';
 
 export const childProfileSchema = z.object({
   id: z.string(),
@@ -139,7 +140,7 @@ export function useProfileSetup() {
   };
 
   const handleDeleteProfile = () => {
-    localStorage.removeItem('user_id');
+    deviceStore.local.remove('user_id');
     window.dispatchEvent(new Event('auth_changed'));
     navigate('/');
   };

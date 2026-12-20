@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/useAuth';
 import { useProfile, useGenerateStory } from '../../../api';
+import { deviceStore } from '../../../lib/deviceStore';
 import type { ValidationAlert } from '../components/SafetyAlertModal';
 
 export function useCreation() {
@@ -67,11 +68,11 @@ export function useCreation() {
 
                 if (!userId && data?.user?.user_id) {
                     const newUserId = data.user.user_id;
-                    localStorage.setItem('user_id', newUserId);
-                    if (sessionStorage.getItem('guest_mode') === 'true') {
-                        sessionStorage.setItem('guest_user_id', newUserId);
+                    deviceStore.local.set('user_id', newUserId);
+                    if (deviceStore.session.get('guest_mode') === 'true') {
+                        deviceStore.session.set('guest_user_id', newUserId);
                     } else {
-                        sessionStorage.setItem('active_user_id', newUserId);
+                        deviceStore.session.set('active_user_id', newUserId);
                     }
                     window.dispatchEvent(new Event('auth_changed'));
                 }

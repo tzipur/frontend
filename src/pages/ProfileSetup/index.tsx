@@ -6,6 +6,7 @@ import { useProfileSetup } from './hooks/useProfileSetup';
 import { ProfileHeader } from './components/ProfileHeader';
 import { ChildFormAccordion } from './components/ChildFormAccordion';
 import { DeleteModals } from './components/DeleteModals';
+import { deviceStore } from '../../lib/deviceStore';
 
 const containerVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -29,7 +30,7 @@ export default function ProfileSetupPage() {
   const isFormValid = form.formState.isValid;
 
   const handleLogOut = () => {
-    sessionStorage.removeItem('active_user_id');
+    deviceStore.session.remove('active_user_id');
     window.dispatchEvent(new Event('auth_changed'));
     actions.navigate('/login');
   };
