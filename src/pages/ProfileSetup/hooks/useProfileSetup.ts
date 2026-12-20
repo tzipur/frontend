@@ -12,7 +12,9 @@ export const childProfileSchema = z.object({
   id: z.string(),
   nickname: z.string()
     .min(1, 'profile.nickname.required')
-    .regex(/^[a-zA-Zא-ת\s]+$/, 'profile.nickname.invalid'),
+    // Letters (Hebrew/Latin), spaces, and the apostrophe used in Hebrew names
+    // (ג'ון, צ'רלי): straight ', Hebrew geresh ׳, and the curly ' iOS inserts.
+    .regex(/^[a-zA-Zא-ת\s'׳']+$/, 'profile.nickname.invalid'),
   age: z.number().optional(),
   gender: z.enum(['boy', 'girl', 'other']).optional(),
   favoriteAnimal: z.string().optional(),
