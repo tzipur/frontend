@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { withTimeout } from '../../../lib/requestTimeout';
 import { deviceStore, type RegConsent } from '../../../lib/deviceStore';
+import { fetchMe, markSignedIn, signOutOnDevice } from '../../../lib/account';
 import type { NewChild, RegistrationResult } from '../../../api/registration';
+import { moveHeldGuestStory } from '../../Login/lib/signInFlow';
 import * as flow from '../lib/authFlow';
-import { reportError, type ErrorId } from '../lib/errors';
+import { reportError, type AnyErrorId, type ErrorId } from '../lib/errors';
 import { notifyError, notifyInfo, notifyWelcome } from '../lib/notify';
 import { normalizeEmail } from '../lib/validation';
 
@@ -41,7 +42,6 @@ async function currentUser() {
 export function useRegistration(getToken: flow.GetToken) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { exitGuestMode } = useAuth();
 
   const [status, setStatus] = useState<'resuming' | 'ready'>('resuming');
   const [step, setStepState] = useState<Step>(1);
@@ -83,12 +83,7 @@ export function useRegistration(getToken: flow.GetToken) {
   };
 
   const sessionLost = () => {
-    deviceStore.clearOnLogout();
-    localStorage.removeItem('user_id');
-    sessionStorage.removeItem('active_user_id');
-    exitGuestMode();
-    window.dispatchEvent(new Event('auth_changed'));
-    void Promise.resolve(supabase.auth.signOut({ scope: 'local' })).catch(() => {});
+    void signOutOnDevice({ forgetAccount: true, lost: true });
     notifyError('E05');
     navigate('/login', { replace: true });
   };
@@ -100,17 +95,27 @@ export function useRegistration(getToken: flow.GetToken) {
     else if (!IN_PLACE.has(error)) notifyError(error, { retry: RETRYABLE.has(error) ? retry : undefined });
   };
 
+  /**
+   * SIGN 2.2 step 7: a parent who signed in before finishing registration may
+   * hold a guest token; the guest story moves now that 4.6 succeeded.
+   */
+  const moveGuestStory = async () => {
+    const moved = await moveHeldGuestStory();
+    if (moved.movedStoryId && mounted.current) setSavedStoryId(moved.movedStoryId);
+    if (moved.error) reportMove(moved.error);
+  };
+  const reportMove = (error: AnyErrorId) => {
+    if (error === 'SIGN_E40') notifyError(error, { retry: () => void moveGuestStory() });
+    else notifyError(error);
+  };
+
   /** What a recorded account changes on this device (REG 4.6 case 1, SIGN). */
   const completeRegistration = (data: RegistrationResult) => {
     deviceStore.clearConsent();
-    deviceStore.setKnownUser();
-    if (typeof data.user_id === 'string' && data.user_id) {
-      localStorage.setItem('user_id', data.user_id);
-      sessionStorage.setItem('active_user_id', data.user_id);
-    }
-    exitGuestMode();
-    window.dispatchEvent(new Event('auth_changed'));
+    if (typeof data.user_id === 'string' && data.user_id) markSignedIn(data.user_id);
+    else deviceStore.setKnownUser();
     setSavedStoryId(typeof data.saved_story_id === 'string' ? data.saved_story_id : null);
+    void moveGuestStory();
   };
 
   /** Branches on 4.6 as REG 2.3 and 3.1.3 say. Returns an error for the caller to report. */
@@ -174,11 +179,19 @@ export function useRegistration(getToken: flow.GetToken) {
         if (error) report(error);
         return;
       }
-      if (deviceStore.isKnownUser()) {
-        // Already registered here; Registration isn't for them (REG 3.1 access).
+      // REG 2.3: a registered account doesn't belong here (REG 3.1 access).
+      const me = await fetchMe();
+      if (!mounted.current) return;
+      if (me.kind === 'registered') {
+        markSignedIn(me.userId);
         navigate('/', { replace: true });
         return;
       }
+      if (me.kind === 'failed' && me.error === 'E05') {
+        sessionLost();
+        return;
+      }
+      // Unregistered, or the check failed: ask for the consent; 4.6 settles the rest.
       setConsentOnly(true);
       ready(1);
     })();

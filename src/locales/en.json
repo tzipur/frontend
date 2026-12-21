@@ -325,6 +325,53 @@
       "E45": "We couldn't save the children's details. Try again, or skip and add them later"
     }
   },
+  "signin": {
+    "login": {
+      "title": "Log in",
+      "email": "Email",
+      "password": "Password",
+      "forgot": "Forgot password",
+      "submit": "Log in",
+      "noAccount": "Don't have an account?",
+      "register": "Sign up",
+      "legacy": "Signed up with a nickname and code?"
+    },
+    "turnstile": "Protected by Cloudflare Turnstile",
+    "reset": {
+      "title": "Forgot your password?",
+      "subtitle": "We'll send a code to the address you signed up with",
+      "send": "Send code",
+      "codeTitle": "Enter the code",
+      "codeSent": "If this address is registered with us, we sent it a 6-digit code",
+      "passwordTitle": "New password",
+      "password": "New password",
+      "signOutOthers": "Sign out all other devices",
+      "save": "Save and log in",
+      "progress": {
+        "label": "Step {{n}} of 3",
+        "email": "Email",
+        "code": "Code",
+        "password": "New password"
+      }
+    },
+    "legacy": {
+      "title": "Log in with nickname and code",
+      "subtitle": "After you log in, we'll add an email and a password to your account. Your stories stay"
+    },
+    "toast": {
+      "login": "You're logged in",
+      "reset": "Your password was updated"
+    },
+    "errors": {
+      "E10": "The email or password is incorrect",
+      "E11": "The email address isn't valid",
+      "E12": "Enter a password",
+      "E32": "The new password is the same as the old one. Choose a different password",
+      "E33": "The password was updated, but we couldn't sign out the other devices. Try again",
+      "E40": "We couldn't add the story to the library. Try again",
+      "E41": "We couldn't add the story to the library"
+    }
+  },
   "children": {
     "figures": {
       "lion": "Lion",

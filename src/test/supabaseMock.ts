@@ -11,6 +11,8 @@ export const supabase = {
   auth: {
     getSession: vi.fn(),
     signInAnonymously: vi.fn(),
+    signInWithPassword: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
     updateUser: vi.fn(),
     verifyOtp: vi.fn(),
     resend: vi.fn(),
@@ -24,6 +26,8 @@ export function resetSupabaseMock() {
   const a = supabase.auth;
   a.getSession.mockReset().mockImplementation(() => ok({ session: null }));
   a.signInAnonymously.mockReset().mockImplementation(() => ok({ session: null, user: null }));
+  a.signInWithPassword.mockReset().mockImplementation(() => ok({ session: null, user: null }));
+  a.resetPasswordForEmail.mockReset().mockImplementation(() => ok({}));
   a.updateUser.mockReset().mockImplementation(() => ok({ user: null }));
   a.verifyOtp.mockReset().mockImplementation(() => ok({ session: null, user: null }));
   a.resend.mockReset().mockImplementation(() => ok({}));

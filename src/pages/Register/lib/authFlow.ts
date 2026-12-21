@@ -16,19 +16,20 @@ import { nicknameKey } from './validation';
 /**
  * The registration calls and how each failure maps to the error catalog
  * (REG 4.1–4.7, 9.1). Nothing here touches the screen; callers get an error
- * id, or null on success.
+ * id, or null on success. Sign-in (pages/Login/lib/signInFlow) builds on the
+ * exported helpers.
  */
 
 export type GetToken = () => Promise<string | undefined>;
 
-type Problem =
+export type Problem =
   | { kind: 'timeout' }
   | { kind: 'network' }
   | { kind: 'captcha' }
   | { kind: 'api'; status: number; code?: string; sessionMissing: boolean; reasons: string[] }
   | { kind: 'unknown' };
 
-type Result<T> = { ok: true; data: T } | { ok: false; problem: Problem };
+export type Result<T> = { ok: true; data: T } | { ok: false; problem: Problem };
 
 function classify(error: unknown): Problem {
   if (error instanceof TimeoutError) return { kind: 'timeout' };
@@ -52,7 +53,7 @@ function classify(error: unknown): Problem {
 }
 
 /** Runs a Supabase call with the 15-second limit. Supabase reports most errors in `error`, some by throwing. */
-async function call<R extends { data: unknown; error: unknown }>(request: () => Promise<R>): Promise<Result<R['data']>> {
+export async function call<R extends { data: unknown; error: unknown }>(request: () => Promise<R>): Promise<Result<R['data']>> {
   try {
     const { data, error } = await withTimeout(request());
     return error ? { ok: false, problem: classify(error) } : { ok: true, data };
@@ -63,18 +64,23 @@ async function call<R extends { data: unknown; error: unknown }>(request: () => 
 
 const SESSION_CODES = new Set(['no_authorization', 'bad_jwt', 'session_not_found']);
 
-function isSessionLost(problem: Problem): boolean {
+export function isSessionLost(problem: Problem): boolean {
   if (problem.kind !== 'api') return false;
   if (problem.sessionMissing || problem.status === 401) return true;
   if (problem.code && SESSION_CODES.has(problem.code)) return true;
   return problem.status === 403 && problem.code !== 'otp_expired';
 }
 
-const hasCode = (problem: Problem, code: string) => problem.kind === 'api' && problem.code === code;
-const hasStatus = (problem: Problem, status: number) => problem.kind === 'api' && problem.status === status;
+export const hasCode = (problem: Problem, code: string) => problem.kind === 'api' && problem.code === code;
+export const hasStatus = (problem: Problem, status: number) => problem.kind === 'api' && problem.status === status;
+
+/** A wrong, expired or already used code (403 otp_expired), as opposed to a lost session. */
+export const isRefusedCode = (problem: Problem) =>
+  hasCode(problem, 'otp_expired') ||
+  (hasStatus(problem, 403) && !(problem.kind === 'api' && problem.code && SESSION_CODES.has(problem.code)));
 
 /** E-00, E-01, E-03 and E-04 mean the same on every call. */
-function commonError(problem: Problem): ErrorId | null {
+export function commonError(problem: Problem): ErrorId | null {
   if (problem.kind === 'timeout') return 'E01';
   if (problem.kind === 'network') return 'E00';
   if (problem.kind === 'captcha' || hasCode(problem, 'captcha_failed')) return 'E04';
@@ -82,14 +88,14 @@ function commonError(problem: Problem): ErrorId | null {
   return null;
 }
 
-function unexpected(problem: Problem | number | undefined): ErrorId {
+export function unexpected(problem: Problem | number | undefined): ErrorId {
   const status = typeof problem === 'object' ? (problem.kind === 'api' ? problem.status : undefined) : problem;
   reportError('E02', status);
   return 'E02';
 }
 
 /** A rejected CAPTCHA gets a fresh token and one silent retry; then E-04. */
-async function withCaptcha<T>(
+export async function withCaptcha<T>(
   getToken: GetToken,
   attempt: (captchaToken: string | undefined) => Promise<Result<T>>,
 ): Promise<Result<T>> {
@@ -175,10 +181,7 @@ export async function verifyCode(
   if (problem.kind === 'timeout') return 'E01';
   if (problem.kind === 'network') return 'E00';
   if (hasStatus(problem, 429)) return 'E03';
-  const refused =
-    hasCode(problem, 'otp_expired') ||
-    (hasStatus(problem, 403) && !(problem.kind === 'api' && problem.code && SESSION_CODES.has(problem.code)));
-  if (refused) return afterLostResponse && (await isVerified()) ? null : 'E20';
+  if (isRefusedCode(problem)) return afterLostResponse && (await isVerified()) ? null : 'E20';
   if (isSessionLost(problem)) return 'E05';
   return unexpected(problem);
 }
@@ -223,10 +226,10 @@ export async function setPassword(password: string): Promise<ErrorId | null> {
   return unexpected(problem);
 }
 
-const httpStatus = (error: unknown) => (axios.isAxiosError(error) ? error.response?.status : undefined);
+export const httpStatus = (error: unknown) => (axios.isAxiosError(error) ? error.response?.status : undefined);
 
 /** Refreshes the session; a refusal means it's gone (E-05), no connection means try later. */
-async function refresh(): Promise<'ok' | 'lost' | 'offline'> {
+export async function refresh(): Promise<'ok' | 'lost' | 'offline'> {
   const result = await call(() => supabase.auth.refreshSession());
   if (result.ok && result.data.session) return 'ok';
   if (!result.ok && (result.problem.kind === 'timeout' || result.problem.kind === 'network')) return 'offline';

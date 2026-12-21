@@ -1,7 +1,7 @@
 import toast from 'react-hot-toast';
 import { X } from 'lucide-react';
 import i18n from '../../../i18n';
-import { errorKey, type ErrorId } from './errors';
+import { errorKey, type AnyErrorId } from './errors';
 
 const ERROR_MS = 6000;
 
@@ -13,7 +13,7 @@ interface ErrorOptions {
 }
 
 /** A toast for an error that isn't about one field (REG 9.1): 6 seconds, dismissable, announced. */
-export function notifyError(id: ErrorId, { retry, values = {} }: ErrorOptions = {}) {
+export function notifyError(id: AnyErrorId, { retry, values = {} }: ErrorOptions = {}) {
   toast.error(
     (current) => (
       <span className="flex items-center gap-2">
@@ -49,11 +49,14 @@ export function notifyInfo(key: string) {
   toast.success(i18n.t(key), { id: key });
 }
 
-/** The toast the main page opens with after registration (REG-LCK13), with a second line when a guest story was saved. */
-export function notifyWelcome(savedStoryId: string | null) {
+/**
+ * The toast the main page opens with after registration (REG-LCK13), sign-in
+ * or a password reset (SIGN 2.2), with a second line when a guest story was saved.
+ */
+export function notifyWelcome(savedStoryId: string | null, key = 'register.welcome') {
   toast.success(
     <span className="flex flex-col">
-      <span>{i18n.t('register.welcome')}</span>
+      <span>{i18n.t(key)}</span>
       {savedStoryId && <span className="text-sm font-normal">{i18n.t('register.storySaved')}</span>}
     </span>,
     { id: 'register-welcome', duration: ERROR_MS },

@@ -24,7 +24,7 @@ vi.mock('./lib/authFlow', async (importOriginal) => ({
   ...flow,
 }));
 
-const requests = vi.hoisted(() => ({ listChildren: vi.fn() }));
+const requests = vi.hoisted(() => ({ listChildren: vi.fn(), getMe: vi.fn(), moveGuestStory: vi.fn() }));
 vi.mock('../../api/registration', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../api/registration')>()),
   registrationRequests: requests,
@@ -104,6 +104,8 @@ describe('Register', () => {
     flow.setPassword.mockResolvedValue(null);
     flow.registerAccount.mockResolvedValue({ ok: true, data: REGISTERED });
     requests.listChildren.mockReset().mockResolvedValue({ children: [], rules: defaultChildRules(), avatar_ids: ['lion'] });
+    requests.getMe.mockReset().mockResolvedValue({ user_id: 'u-1', is_registered: false, type: null });
+    requests.moveGuestStory.mockReset().mockResolvedValue(null);
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -148,17 +150,20 @@ describe('Register', () => {
       expect(progress(4)).toBeInTheDocument();
     });
 
-    it('sends someone already registered on this device home', async () => {
+    it('signs in and sends home someone who already finished registering', async () => {
       verifiedUser();
-      deviceStore.setKnownUser();
+      requests.getMe.mockResolvedValue({ user_id: 'u-1', is_registered: true, type: 'parent' });
       await renderRegister();
       expect(location()).toHaveTextContent(/^\/$/);
       expect(flow.registerAccount).not.toHaveBeenCalled();
+      expect(sessionStorage.getItem('active_user_id')).toBe('u-1');
+      expect(deviceStore.isKnownUser()).toBe(true);
     });
 
     it('asks only for the consent when the account has none to record', async () => {
       verifiedUser();
-      const { auth } = await renderRegister();
+      sessionStorage.setItem('guest_mode', 'true');
+      await renderRegister();
       expect(heading('register.step1.consentTitle')).toBeInTheDocument();
       expect(emailInput()).toBeNull();
       fireEvent.click(terms());
@@ -166,7 +171,8 @@ describe('Register', () => {
       await press('register.step1.consentSubmit');
       expect(flow.registerAccount).toHaveBeenCalledExactlyOnceWith({ terms_version: TERMS_VERSION, marketing_opt_in: true });
       expect(heading('register.step4.title')).toBeInTheDocument();
-      expect(auth.exitGuestMode).toHaveBeenCalled();
+      expect(sessionStorage.getItem('guest_mode')).toBeNull();
+      expect(sessionStorage.getItem('active_user_id')).toBe('u-1');
     });
 
     it('keeps the consent screen when too many attempts were made', async () => {
@@ -321,7 +327,8 @@ describe('Register', () => {
 
     it('sets the password, records the account and moves to the children', async () => {
       localStorage.setItem('user_id', 'old-guest');
-      const { auth } = await renderAtStep3();
+      sessionStorage.setItem('guest_mode', 'true');
+      await renderAtStep3();
       const changed = vi.fn();
       window.addEventListener('auth_changed', changed);
       await typePassword();
@@ -334,7 +341,7 @@ describe('Register', () => {
       expect(deviceStore.getConsent()).toBeNull();
       expect(localStorage.getItem('user_id')).toBe('u-1');
       expect(sessionStorage.getItem('active_user_id')).toBe('u-1');
-      expect(auth.exitGuestMode).toHaveBeenCalled();
+      expect(sessionStorage.getItem('guest_mode')).toBeNull();
       expect(changed).toHaveBeenCalled();
     });
 
@@ -423,15 +430,16 @@ describe('Register', () => {
       deviceStore.setChildrenDraft([{ nickname: 'נועה' }]);
       localStorage.setItem('user_id', 'u-1');
       sessionStorage.setItem('active_user_id', 'u-1');
+      sessionStorage.setItem('guest_mode', 'true');
       flow.registerAccount.mockResolvedValue({ ok: false, error: 'E05' });
-      const { auth } = await renderRegister();
+      await renderRegister();
       expect(location()).toHaveTextContent('/login');
       expect(supabase.auth.signOut).toHaveBeenCalledExactlyOnceWith({ scope: 'local' });
       expect(deviceStore.getConsent()).toBeNull();
       expect(deviceStore.getChildrenDraft()).toBeNull();
       expect(localStorage.getItem('user_id')).toBeNull();
       expect(sessionStorage.getItem('active_user_id')).toBeNull();
-      expect(auth.exitGuestMode).toHaveBeenCalled();
+      expect(sessionStorage.getItem('guest_mode')).toBeNull();
       expect(await toast('E05')).toBeInTheDocument();
     });
 

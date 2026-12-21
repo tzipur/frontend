@@ -8,7 +8,10 @@ import { motion } from 'framer-motion';
 
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
-import { deviceStore } from '../lib/deviceStore';
+import { signOutOnDevice } from '../lib/account';
+
+/** Screens a device with a saved, signed-out account may still open. */
+const OPEN_WHEN_LOCKED = new Set(['/login', '/login/pin', '/register', '/reset-password', '/welcome']);
 
 /**
  * RootLayout — Mobile-first app shell.
@@ -17,27 +20,30 @@ export default function RootLayout() {
   const { i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { isLoggedIn, isGuest, hasSavedId, exitGuestMode } = useAuth();
+  const { isLoggedIn, isGuest, hasSavedId, needsRegistration } = useAuth();
 
   useEffect(() => {
     const handleAuthError = () => {
-      deviceStore.clearOnLogout();
-      deviceStore.local.remove('user_id');
-      deviceStore.session.remove('active_user_id');
-      exitGuestMode();
-      window.dispatchEvent(new Event('auth_changed'));
+      void signOutOnDevice({ forgetAccount: true });
       navigate('/login');
     };
     window.addEventListener('auth_error', handleAuthError);
     return () => window.removeEventListener('auth_error', handleAuthError);
   }, [navigate]);
 
+  // SIGN 2.1: a signed-in account that never finished registering goes back to it (REG 2.3).
+  useEffect(() => {
+    if (needsRegistration && !isLoggedIn && location.pathname !== '/register') {
+      navigate('/register', { replace: true });
+    }
+  }, [needsRegistration, isLoggedIn, location.pathname, navigate]);
+
   // Protect routes for locked users
   useEffect(() => {
-    if (!isLoggedIn && !isGuest && hasSavedId && location.pathname !== '/login' && location.pathname !== '/register' && location.pathname !== '/welcome') {
+    if (!needsRegistration && !isLoggedIn && !isGuest && hasSavedId && !OPEN_WHEN_LOCKED.has(location.pathname)) {
       navigate('/');
     }
-  }, [isLoggedIn, isGuest, hasSavedId, location.pathname, navigate]);
+  }, [needsRegistration, isLoggedIn, isGuest, hasSavedId, location.pathname, navigate]);
 
   // Hide TopBar on homepage ('/') and welcome ('/welcome')
   const hideTopBar = location.pathname === '/' || location.pathname === '/welcome';

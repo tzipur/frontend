@@ -3,26 +3,39 @@ import { Info, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '../../../components/Button';
-import type { RegistrationActions } from '../hooks/useRegistration';
 import { useCooldown } from '../hooks/useCooldown';
 import { useHeadingFocus } from '../hooks/useHeadingFocus';
-import { errorKey } from '../lib/errors';
+import { errorKey, type ErrorId } from '../lib/errors';
 import CodeInput, { CODE_LENGTH } from './CodeInput';
 import { fieldErrorClass, headingClass, linkClass, subtitleClass, textButtonClass } from './styles';
 
 /** A new code can be asked for 60 seconds after the last one was sent (E-21). */
 export const RESEND_AFTER_MS = 60_000;
 
+/** What the code step needs from its flow: Registration's step 2, or Forgot password's 04b. */
+export interface CodeStepActions {
+  verify: (code: string) => Promise<ErrorId | null>;
+  resend: () => Promise<ErrorId | null>;
+  backToEmail: () => void;
+  report: (error: ErrorId, retry?: () => void) => void;
+}
+
 interface Props {
   email: string;
   /** When the last code was sent, or null if none was. */
   sentAt: number | null;
   online: boolean;
-  actions: Pick<RegistrationActions, 'verify' | 'resend' | 'backToEmail' | 'report'>;
+  actions: CodeStepActions;
+  /**
+   * 'recovery' is Forgot password's 04b (SIGN 3.6.2): neutral text that never
+   * says whether the address has an account, and no "already registered" hint.
+   */
+  variant?: 'register' | 'recovery';
 }
 
-/** Screen 03b: the 6-digit code from the email. */
-export default function Step2Code({ email, sentAt, online, actions }: Props) {
+/** Screen 03b, and 04b: the 6-digit code from the email. */
+export default function Step2Code({ email, sentAt, online, actions, variant = 'register' }: Props) {
+  const recovery = variant === 'recovery';
   const { t } = useTranslation();
   const heading = useHeadingFocus();
   const codeInput = useRef<HTMLInputElement>(null);
@@ -105,15 +118,19 @@ export default function Step2Code({ email, sentAt, online, actions }: Props) {
     >
       <div className="flex flex-col items-center gap-2">
         <h1 ref={heading} tabIndex={-1} className={headingClass}>
-          {t('register.step2.title')}
+          {t(recovery ? 'signin.reset.codeTitle' : 'register.step2.title')}
         </h1>
-        <p className={`${subtitleClass} flex flex-wrap items-center justify-center gap-1`}>
-          <Info className="h-4 w-4 shrink-0 text-tzipur-sky" aria-hidden="true" />
-          <span>{t('register.step2.sentTo')}</span>
-          <strong dir="ltr" className="break-all">
-            {email}
-          </strong>
-        </p>
+        {recovery ? (
+          <p className={subtitleClass}>{t('signin.reset.codeSent')}</p>
+        ) : (
+          <p className={`${subtitleClass} flex flex-wrap items-center justify-center gap-1`}>
+            <Info className="h-4 w-4 shrink-0 text-tzipur-sky" aria-hidden="true" />
+            <span>{t('register.step2.sentTo')}</span>
+            <strong dir="ltr" className="break-all">
+              {email}
+            </strong>
+          </p>
+        )}
         <p className="text-xs text-tzipur-muted">{t('register.step2.validFor')}</p>
       </div>
 
@@ -170,7 +187,7 @@ export default function Step2Code({ email, sentAt, online, actions }: Props) {
       </div>
 
       <div aria-live="polite">
-        {canResend && (
+        {canResend && !recovery && (
           <p className="rounded-2xl bg-tzipur-sand px-4 py-3 text-sm text-tzipur-brown">
             {t(errorKey('E13'))}{' '}
             <Link to="/login" state={{ email }} className={linkClass}>

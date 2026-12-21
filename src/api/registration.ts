@@ -13,6 +13,13 @@ export interface RegistrationResult {
   saved_story_id: string | null;
 }
 
+/** GET /users/me (PROF 4.1): who the token belongs to, and whether they finished registering. */
+export interface MeResult {
+  user_id: string;
+  is_registered: boolean;
+  type: string | null;
+}
+
 export type Gender = 'boy' | 'girl' | 'other';
 
 export interface NewChild {
@@ -84,6 +91,25 @@ export function parseChildrenList(raw: unknown, now = new Date()): ChildrenList 
 const config = { timeout: REQUEST_TIMEOUT_MS, handlesAuthErrors: true };
 
 export const registrationRequests = {
+  /** REG 4.7 / SIGN 4.7: the caller's own account. 404 when there is no row yet. */
+  getMe: async (): Promise<MeResult> => {
+    const response = await api.get<MeResult>('/users/me', config);
+    return response.data;
+  },
+  /**
+   * SIGN 4.6: moves the story this device made as a guest to the signed-in
+   * parent's general shelf. The guest token goes in the body, never a URL.
+   * Returns the moved story's id, or null when there was nothing to move.
+   */
+  moveGuestStory: async (guestToken: string): Promise<string | null> => {
+    const response = await api.post<{ moved_story_id?: unknown }>(
+      '/users/me/guest-story',
+      { guest_token: guestToken },
+      config,
+    );
+    const id = response.data?.moved_story_id;
+    return typeof id === 'string' && id ? id : null;
+  },
   /** REG 4.6: records the caller as a registered parent with their consent. Idempotent. */
   register: async (consent: RegConsent): Promise<RegistrationResult> => {
     const response = await api.post<RegistrationResult>('/users/me/registration', consent, config);

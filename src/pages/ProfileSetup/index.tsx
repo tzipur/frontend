@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Plus, Loader2 } from 'lucide-react';
 import { Button } from '../../components/Button';
 import { useProfileSetup } from './hooks/useProfileSetup';
-import { deviceStore } from '../../lib/deviceStore';
+import { signOutOnDevice } from '../../lib/account';
 import { ProfileHeader } from './components/ProfileHeader';
 import { ChildFormAccordion } from './components/ChildFormAccordion';
 import { DeleteModals } from './components/DeleteModals';
@@ -30,9 +30,7 @@ export default function ProfileSetupPage() {
   const isFormValid = form.formState.isValid;
 
   const handleLogOut = () => {
-    deviceStore.clearOnLogout();
-    deviceStore.session.remove('active_user_id');
-    window.dispatchEvent(new Event('auth_changed'));
+    void signOutOnDevice();
     actions.navigate('/login');
   };
 

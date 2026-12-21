@@ -8,6 +8,8 @@ const WelcomePage = lazy(() => import('../pages/Welcome'));
 const ProfileSetupPage = lazy(() => import('../pages/ProfileSetup'));
 const CreationPage = lazy(() => import('../pages/Creation'));
 const LoginPage = lazy(() => import('../pages/Login'));
+const LegacyLoginPage = lazy(() => import('../pages/LegacyLogin'));
+const ResetPasswordPage = lazy(() => import('../pages/ResetPassword'));
 const RegisterPage = lazy(() => import('../pages/Register'));
 const ReadingPage = lazy(() => import('../pages/Reading'));
 const PreviewPage = lazy(() => import('../pages/Preview'));
@@ -42,6 +44,15 @@ export const router = createBrowserRouter([
       {
         path: 'login',
         element: <LoginPage />,
+      },
+      {
+        // Nickname and PIN, for parents from before email accounts; they then add an email.
+        path: 'login/pin',
+        element: <LegacyLoginPage />,
+      },
+      {
+        path: 'reset-password',
+        element: <ResetPasswordPage />,
       },
       {
         path: 'register',

@@ -39,12 +39,12 @@ export function useLoginScreen() {
           if (data.user_id) {
             deviceStore.local.set('user_id', data.user_id);
             deviceStore.local.set('nickname', nickname.trim());
-            deviceStore.session.set('active_user_id', data.user_id);
           }
-          // Clear guest session
           exitGuestMode();
           window.dispatchEvent(new Event('auth_changed'));
-          navigate('/library');
+          // The PIN proved the account; Registration now adds an email and a
+          // password to it, in place, so the stories stay (REG-TBD9).
+          navigate('/register', { replace: true });
         },
         onError: () => {
           setError(true);
