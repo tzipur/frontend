@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react';
+import { deviceStore } from '../lib/deviceStore';
 
 export function useDarkMode() {
   const [isDark, setIsDark] = useState(() => {
-    return localStorage.getItem('theme') === 'dark';
+    return deviceStore.local.get('theme') === 'dark';
   });
 
   useEffect(() => {
     const root = window.document.documentElement;
     if (isDark) {
       root.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
+      deviceStore.local.set('theme', 'dark');
     } else {
       root.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
+      deviceStore.local.set('theme', 'light');
     }
   }, [isDark]);
 

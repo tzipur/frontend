@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/useAuth';
 import { useProfile, useGenerateStory } from '../../../api';
+import { deviceStore } from '../../../lib/deviceStore';
 import type { ValidationAlert } from '../components/SafetyAlertModal';
 
 export function useCreation() {
@@ -60,25 +61,21 @@ export function useCreation() {
 
         generateMutation.mutate(payload, {
             onSuccess: (data) => {
-                if (data?.status === 'blocked' && data?.safety_alert) {
-                    setSafetyAlertData(data.validation);
-                    return;
-                }
-
-                if (!userId && data?.user?.user_id) {
+                // A safety block never lands here: the server answers it as an
+                // error, handled in onError below.
+                if (!userId && data.user.user_id) {
                     const newUserId = data.user.user_id;
-                    localStorage.setItem('user_id', newUserId);
-                    if (sessionStorage.getItem('guest_mode') === 'true') {
-                        sessionStorage.setItem('guest_user_id', newUserId);
+                    deviceStore.local.set('user_id', newUserId);
+                    if (deviceStore.session.get('guest_mode') === 'true') {
+                        deviceStore.session.set('guest_user_id', newUserId);
                     } else {
-                        sessionStorage.setItem('active_user_id', newUserId);
+                        deviceStore.session.set('active_user_id', newUserId);
                     }
                     window.dispatchEvent(new Event('auth_changed'));
                 }
 
-                const story = data?.story || data;
-                const newStoryId = story?.id || story?.story_id || 'story-001';
-                navigate(`/preview/${newStoryId}`, { state: { story } });
+                const story = data.story;
+                navigate(`/preview/${story.story_id}`, { state: { story } });
 
                 if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState === 'hidden') {
                     const notif = new Notification(t('creation.loader.notificationBody') || t('creation.loader.notification'));

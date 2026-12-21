@@ -1,9 +1,9 @@
 import { BookOpen, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { StoryLibraryItem } from '../../../api/stories';
+import type { ReadableStory } from '../../../api/stories';
 
 interface StoryViewerProps {
-  story: StoryLibraryItem;
+  story: ReadableStory;
   isExpanded: boolean;
   onToggle: () => void;
 }

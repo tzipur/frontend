@@ -1,7 +1,8 @@
 import { createBrowserRouter, redirect } from 'react-router-dom';
 import RootLayout from '../layouts/RootLayout';
 import GlobalError from '../components/GlobalError';
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
+import { deviceStore } from '../lib/deviceStore';
 
 const WelcomePage = lazy(() => import('../pages/Welcome'));
 const ProfileSetupPage = lazy(() => import('../pages/ProfileSetup'));
@@ -12,14 +13,10 @@ const ReadingPage = lazy(() => import('../pages/Reading'));
 const PreviewPage = lazy(() => import('../pages/Preview'));
 const LibraryPage = lazy(() => import('../pages/Library'));
 const HomePage = lazy(() => import('../pages/HomePage'));
+const MetricsPage = lazy(() => import('../pages/Metrics'));
 
 const getHasSeenOnboarding = () => {
-  try {
-    return localStorage.getItem('has_seen_onboarding') === 'true';
-  } catch (error) {
-    console.warn("Failed to read from localStorage", error);
-    return false;
-  }
+  return deviceStore.local.get('has_seen_onboarding') === 'true';
 };
 
 export const router = createBrowserRouter([
@@ -71,5 +68,16 @@ export const router = createBrowserRouter([
         element: <LibraryPage />,
       },
     ],
+  },
+  {
+    // Internal operator metrics dashboard (F-D). Standalone, outside the RTL app
+    // shell: LTR, no TopBar/Footer/onboarding, gated by the X-Metrics-Secret.
+    path: '/metrics',
+    element: (
+      <Suspense fallback={<div className="min-h-[100dvh] bg-slate-50" />}>
+        <MetricsPage />
+      </Suspense>
+    ),
+    errorElement: <GlobalError />,
   },
 ]);

@@ -35,8 +35,8 @@ export default function PreviewPage() {
   return (
     <>
       <LoaderScreen
-        isVisible={state.isPending}
-        mode="edit"
+        isVisible={state.isPending || state.isApproving}
+        mode={state.isApproving ? 'illustrate' : 'edit'}
       />
 
       <SafetyAlertModal

@@ -2,27 +2,23 @@ import { api } from './api';
 import { isOffline } from '../lib/supabase';
 import { mockState } from '../lib/mockState';
 import { getUserId } from '../contexts/AuthContext';
+import type { components } from './schema';
 
-export interface StoryChapter {
-  chapter_num: number;
-  title?: string;
-  chapter_name?: string;
-  text: string;
-  image_url: string;
-}
+// Response shapes come from the backend's OpenAPI schema (src/api/schema.d.ts,
+// regenerated with `npm run gen:api`), never hand-written: if the backend stops
+// sending a field the frontend reads, `tsc` fails instead of prod.
+type Schemas = components['schemas'];
 
-export interface StoryLibraryItem {
-  story_id: string; // Used to be storyId
-  status: string;
-  title: string;
-  cover_image_url: string; // Used to be coverImageLink
-  created_for: string; // Used to be createdFor
-  created_at: string; // Used to be createdAt
-  coaching_tip?: string;
-  chapters?: StoryChapter[];
-  // Edits the server will still accept. Sent only while the story is a draft.
-  edits_left?: number;
-}
+/** A story as generate/edit return it (POST/PUT /users/me/stories...). */
+export type GeneratedStory = Schemas['Story'];
+/** A story as GET /users/me/stories/{id} returns it. */
+export type FetchedStory = Schemas['StoryOut'];
+/** What the preview and reader render: handed over from generate/edit, or fetched. */
+export type ReadableStory = GeneratedStory | FetchedStory;
+export type StoryChapter = ReadableStory['chapters'] extends (infer C)[] | null | undefined ? C : never;
+/** One row of the library listing. */
+export type StorySummary = Schemas['StorySummary'];
+export type GenerateStoryResponse = Schemas['GenerateStoryResponse'];
 
 export interface GenerateStoryPayload {
   user_id: string | null;
@@ -39,36 +35,40 @@ export interface EditStoryPayload {
 }
 
 export const storyRequests = {
-  getLibrary: async (userId: string): Promise<StoryLibraryItem[]> => {
+  // The server wraps the list as {user_id, stories}; callers only need the rows.
+  getLibrary: async (userId: string): Promise<StorySummary[]> => {
     if (isOffline) return mockState.getLibrary();
-    const response = await api.get<StoryLibraryItem[]>('/users/me/stories', {
+    const response = await api.get<Schemas['LibraryStoriesOut']>('/users/me/stories', {
       params: { user_id: userId },
     });
-    return response.data;
+    return response.data.stories;
   },
 
-  getStory: async (storyId: string): Promise<any> => {
+  getStory: async (storyId: string): Promise<FetchedStory> => {
     if (isOffline) return mockState.getStory(storyId);
-    const response = await api.get(`/users/me/stories/${storyId}`);
+    const response = await api.get<FetchedStory>(`/users/me/stories/${storyId}`);
     return response.data;
   },
 
-  generateStory: async (data: GenerateStoryPayload): Promise<any> => {
+  generateStory: async (data: GenerateStoryPayload): Promise<GenerateStoryResponse> => {
     if (isOffline) return mockState.generateStory(data.story_brief);
-    const response = await api.post('/users/me/stories', data);
+    const response = await api.post<GenerateStoryResponse>('/users/me/stories', data);
     return response.data;
   },
 
-  editStory: async ({ storyId, data }: { storyId: string; data: EditStoryPayload }): Promise<any> => {
+  editStory: async ({ storyId, data }: { storyId: string; data: EditStoryPayload }): Promise<GenerateStoryResponse> => {
     if (isOffline) return mockState.editStory(storyId, data);
-    const response = await api.put(`/users/me/stories/${storyId}`, data);
+    const response = await api.put<GenerateStoryResponse>(`/users/me/stories/${storyId}`, data);
     return response.data;
   },
 
-  saveStory: async (storyId: string): Promise<void> => {
-    if (isOffline) return mockState.saveStory(storyId);
+  // Approve (finalize) a story so it can be read, and trigger its illustrations.
+  // This is the read-gate, open to guests and registered users alike -- NOT the
+  // registered-only "save to a child's shelf" feature.
+  approveStory: async (storyId: string): Promise<void> => {
+    if (isOffline) return mockState.approveStory(storyId);
     const userId = getUserId();
-    await api.post(`/users/me/stories/${storyId}/save`, { user_id: userId });
+    await api.post(`/users/me/stories/${storyId}/approve`, { user_id: userId });
   },
 
   deleteStory: async (storyId: string): Promise<void> => {

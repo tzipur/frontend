@@ -31,7 +31,7 @@ export default function ProfileSetupPage() {
 
   const handleLogOut = () => {
     deviceStore.clearOnLogout();
-    sessionStorage.removeItem('active_user_id');
+    deviceStore.session.remove('active_user_id');
     window.dispatchEvent(new Event('auth_changed'));
     actions.navigate('/login');
   };

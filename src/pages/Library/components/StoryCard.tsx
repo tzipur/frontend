@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { StoryCoverPlaceholder } from '../../../components/StoryCoverPlaceholder';
-import type { StoryLibraryItem } from '../../../api/stories';
+import type { StorySummary } from '../../../api/stories';
 
 interface StoryCardProps {
-  story: StoryLibraryItem;
+  story: StorySummary;
   onClick: () => void;
   variants?: any;
   createdForOnText: string;
@@ -26,8 +26,8 @@ export function StoryCard({ story, onClick, variants, createdForOnText }: StoryC
       >
         {showCover ? (
           <img
-            src={story.cover_image_url}
-            alt={story.title}
+            src={story.cover_image_url ?? undefined}
+            alt={story.title ?? undefined}
             className="w-full h-full object-cover"
             loading="lazy"
             decoding="async"

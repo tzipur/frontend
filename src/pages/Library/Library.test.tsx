@@ -66,12 +66,6 @@ describe('Library', () => {
     expect(screen.getByText(t('library.meta.createdOn', { date: formatted }))).toBeInTheDocument();
   });
 
-  it.each(['stories', 'data'])('accepts the stories wrapped in a %s field', (field) => {
-    mocks.useLibraryStories.mockReturnValue({ data: { [field]: [stories[1]] }, isLoading: false });
-    renderLibrary(loggedIn);
-    expect(screen.getByRole('heading', { name: 'הדוב הישנוני' })).toBeInTheDocument();
-  });
-
   it('opening a story goes to its reader', () => {
     renderLibrary(loggedIn);
     fireEvent.click(screen.getByRole('heading', { name: 'הדוב הישנוני' }));
@@ -110,7 +104,7 @@ describe('Library', () => {
   });
 
   it('a missing story list counts as empty', () => {
-    mocks.useLibraryStories.mockReturnValue({ data: { unexpected: true }, isLoading: false });
+    mocks.useLibraryStories.mockReturnValue({ data: undefined, isLoading: false });
     renderLibrary(loggedIn);
     expect(screen.getByText(t('library.empty.text'))).toBeInTheDocument();
   });

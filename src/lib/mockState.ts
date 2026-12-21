@@ -1,24 +1,57 @@
 import type { Story } from '../types';
-import type { StoryLibraryItem } from '../api/stories';
+import type {
+  FetchedStory, GeneratedStory, GenerateStoryResponse, StorySummary,
+} from '../api/stories';
 import type { ProfileData } from '../api/profile';
 import { mockStories, mockParentProfile } from './mockData';
 
 // Generate a random ID helper
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
-// Convert a Story to StoryLibraryItem
-export const toStoryLibraryItem = (story: Story): StoryLibraryItem => {
+const MOCK_USER_ID = 'mock-user';
+const MOCK_LIBRARY_ID = 'mock-library';
+
+// Offline mode must return exactly what the real backend returns (the types
+// come from its OpenAPI schema), or local dev drifts from prod. The backend
+// sends no chapter titles, so neither does the mock.
+const toGeneratedStory = (story: Story, editsLeft: number): GeneratedStory => ({
+  story_id: story.id,
+  title: story.title,
+  library_id: MOCK_LIBRARY_ID,
+  created_for: story.childProfileId,
+  created_at: story.createdAt,
+  cover_image_url: story.coverImageUrl || '',
+  chapters: story.chapters.map(ch => ({
+    chapter_num: ch.order, text: ch.content, image_url: ch.illustrationUrl || '',
+  })),
+  coaching_tip: story.coachingTip || '',
+  edits_left: editsLeft,
+});
+
+const toFetchedStory = (story: Story, status: FetchedStory['status'],
+                        editsLeft?: number): FetchedStory => {
+  const { edits_left: _omitted, ...rest } = toGeneratedStory(story, 0);
   return {
-    story_id: story.id,
-    status: 'completed',
-    title: story.title,
-    cover_image_url: story.coverImageUrl || '',
-    created_for: story.childProfileId,
-    created_at: story.createdAt,
-    coaching_tip: story.coachingTip,
-    chapters: story.chapters.map(ch => ({ chapter_num: ch.order, title: ch.title, text: ch.content, image_url: ch.illustrationUrl })),
+    ...rest,
+    id: story.id,
+    status,
+    // Like the server: only a draft still open for editing carries a budget.
+    ...(editsLeft === undefined ? {} : { edits_left: editsLeft }),
   };
 };
+
+const toSummary = (story: Story): StorySummary => ({
+  story_id: story.id,
+  title: story.title,
+  created_for: story.childProfileId,
+  created_at: story.createdAt,
+  cover_image_url: story.coverImageUrl || '',
+});
+
+const generated = (story: Story, editsLeft: number): GenerateStoryResponse => ({
+  user: { user_id: MOCK_USER_ID },
+  story: toGeneratedStory(story, editsLeft),
+});
 
 // Mirrors the server's edit budget (Config.MAX_EDITS).
 const MAX_EDITS = 3;
@@ -42,21 +75,21 @@ class MockState {
   }
 
   // Stories
-  async getLibrary(): Promise<StoryLibraryItem[]> {
+  async getLibrary(): Promise<StorySummary[]> {
     await this.delay(300);
-    return this.stories.map(toStoryLibraryItem);
+    return this.stories.map(toSummary);
   }
 
-  async getStory(id: string): Promise<StoryLibraryItem> {
+  async getStory(id: string): Promise<FetchedStory> {
     await this.delay(300);
     const approved = this.stories.find(s => s.id === id);
-    if (approved) return toStoryLibraryItem(approved);
+    if (approved) return toFetchedStory(approved, 'approved');
     const draft = this.drafts.find(s => s.id === id);
     if (!draft) throw new Error(`Story ${id} not found`);
-    return { ...toStoryLibraryItem(draft), edits_left: this.editsLeft[id] ?? MAX_EDITS };
+    return toFetchedStory(draft, 'pending', this.editsLeft[id] ?? MAX_EDITS);
   }
 
-  async generateStory(brief: any): Promise<StoryLibraryItem> {
+  async generateStory(brief: any): Promise<GenerateStoryResponse> {
     await this.delay(3000); // simulate generation time
     const newStory: Story = {
       id: `mock-${generateId()}`,
@@ -80,10 +113,10 @@ class MockState {
     };
     this.drafts.unshift(newStory);
     this.editsLeft[newStory.id] = MAX_EDITS;
-    return { ...toStoryLibraryItem(newStory), edits_left: MAX_EDITS };
+    return generated(newStory, MAX_EDITS);
   }
 
-  async saveStory(id: string): Promise<void> {
+  async approveStory(id: string): Promise<void> {
     await this.delay(300);
     const draftIndex = this.drafts.findIndex(s => s.id === id);
     if (draftIndex !== -1) {
@@ -92,7 +125,7 @@ class MockState {
     }
   }
 
-  async editStory(id: string, updates: { edit_request: string }): Promise<StoryLibraryItem> {
+  async editStory(id: string, updates: { edit_request: string }): Promise<GenerateStoryResponse> {
     await this.delay(1000);
     let index = this.stories.findIndex(s => s.id === id);
     let list = this.stories;
@@ -118,7 +151,7 @@ class MockState {
       list[index].chapters[0].content = updates.edit_request;
     }
 
-    return { ...toStoryLibraryItem(list[index]), edits_left: this.editsLeft[id] };
+    return generated(list[index], this.editsLeft[id]);
   }
 
   async deleteStory(id: string): Promise<void> {

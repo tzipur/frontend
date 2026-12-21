@@ -113,8 +113,8 @@ describe('Creation', () => {
   });
 
   it('on success opens the preview of the new story', () => {
-    const story = { id: 's-9', title: 'הציפור האמיצה' };
-    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story }));
+    const story = { story_id: 's-9', title: 'הציפור האמיצה' };
+    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story, user: { user_id: 'u-1' } }));
     renderCreation(loggedIn);
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
@@ -126,7 +126,7 @@ describe('Creation', () => {
 
   it('a guest without an id keeps the id the server created, in the guest slot', () => {
     sessionStorage.setItem('guest_mode', 'true');
-    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { id: 's-1' }, user: { user_id: 'g-7' } }));
+    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { story_id: 's-1' }, user: { user_id: 'g-7' } }));
     const authChanged = vi.fn();
     window.addEventListener('auth_changed', authChanged);
     renderCreation();
@@ -140,7 +140,7 @@ describe('Creation', () => {
   });
 
   it('outside guest mode the new id becomes the active user', () => {
-    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { id: 's-1' }, user: { user_id: 'n-3' } }));
+    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { story_id: 's-1' }, user: { user_id: 'n-3' } }));
     renderCreation();
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
@@ -149,7 +149,7 @@ describe('Creation', () => {
   });
 
   it('a signed in user never takes over an id from the response', () => {
-    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { id: 's-1' }, user: { user_id: 'other' } }));
+    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { story_id: 's-1' }, user: { user_id: 'other' } }));
     renderCreation(loggedIn);
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
@@ -158,7 +158,8 @@ describe('Creation', () => {
   });
 
   it('a blocked brief shows the safety message and crisis lines and stays on the page', () => {
-    mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess(blockedResponse));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.mutate.mockImplementation((_p, { onError }) => onError({ response: { data: blockedResponse } }));
     renderCreation();
     fireEvent.change(freeText(), { target: { value: 'טקסט' } });
     fireEvent.click(submit());
@@ -169,15 +170,6 @@ describe('Creation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'הבנתי, תודה' }));
     expect(screen.queryByText(blockedResponse.validation.message)).not.toBeInTheDocument();
     expect(freeText()).toHaveValue('טקסט');
-  });
-
-  it('a blocked brief returned as an error also shows the safety message', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.mutate.mockImplementation((_p, { onError }) => onError({ response: { data: blockedResponse } }));
-    renderCreation();
-    fireEvent.click(track('anger'));
-    fireEvent.click(submit());
-    expect(screen.getByText(blockedResponse.validation.message)).toBeInTheDocument();
   });
 
   it('any other failure shows no safety message and stays on the page', () => {

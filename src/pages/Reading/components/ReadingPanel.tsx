@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DynamicText from '../../../components/DynamicText';
@@ -14,6 +15,7 @@ interface ReadingPanelProps {
   goPrev: () => void;
   goFirst: () => void;
   coachingTip?: string;
+  storyId?: string;
 }
 
 const pageVariants = {
@@ -52,8 +54,12 @@ export default function ReadingPanel({
   goNext,
   goPrev,
   goFirst,
-  coachingTip
+  coachingTip,
+  storyId
 }: ReadingPanelProps) {
+  // Resets per page: the panel remounts on each page (key={currentPageIndex}),
+  // so an expired/broken chapter image falls back to the title alone.
+  const [titleImgError, setTitleImgError] = useState(false);
   return (
     <AnimatePresence mode="popLayout" custom={direction}>
       <motion.main 
@@ -106,9 +112,21 @@ export default function ReadingPanel({
             {/* Story Text */}
             <div className="flex-1 w-full flex items-center justify-center text-center px-4 relative z-0 pointer-events-none [perspective:1200px] min-h-0 overflow-hidden">
               {currentPage?.isTitlePage ? (
-                <h2 className="font-sans text-4xl sm:text-5xl font-bold text-tzipur-sky leading-[1.8] pointer-events-auto">
-                  {currentPage.text}
-                </h2>
+                <div className="flex flex-col items-center justify-center gap-5 pointer-events-auto max-h-full">
+                  {currentPage.imageUrl && !titleImgError && (
+                    <img
+                      src={currentPage.imageUrl}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => setTitleImgError(true)}
+                      className="w-auto max-w-[min(72%,18rem)] max-h-[42dvh] aspect-square object-cover rounded-3xl shadow-md border border-tzipur-border"
+                    />
+                  )}
+                  <h2 className="font-sans text-4xl sm:text-5xl font-bold text-tzipur-sky leading-[1.8]">
+                    {currentPage.text}
+                  </h2>
+                </div>
               ) : (
                 <DynamicText 
                   text={currentPage?.text || ''} 
@@ -121,7 +139,7 @@ export default function ReadingPanel({
           </div>
         ) : (
           /* End Page Component */
-          <EndPage goPrev={goPrev} goFirst={goFirst} coachingTip={coachingTip} />
+          <EndPage goPrev={goPrev} goFirst={goFirst} coachingTip={coachingTip} storyId={storyId} />
         )}
       </motion.main>
     </AnimatePresence>

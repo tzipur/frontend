@@ -27,8 +27,8 @@ const arrows = () => {
   return { prev, next };
 };
 
-function renderReading(state: unknown = { story }) {
-  return renderPage(<ReadingPage />, { path: '/read/:storyId', url: '/read/s-1', state });
+function renderReading(state: unknown = { story }, auth = {}) {
+  return renderPage(<ReadingPage />, { path: '/read/:storyId', url: '/read/s-1', state, auth });
 }
 
 function goForward(times: number) {
@@ -111,11 +111,17 @@ describe('Reading', () => {
     expect(screen.getByText('סוף טוב')).toBeInTheDocument();
   });
 
-  it('create a new story goes to /create', () => {
-    renderReading();
+  it('save sends a guest to register and a registered parent to the library', () => {
+    const { unmount } = renderReading();
     goForward(5);
-    fireEvent.click(screen.getByRole('button', { name: t('reading.end.create') }));
-    expect(screen.getByTestId('location')).toHaveTextContent('/create');
+    fireEvent.click(screen.getByRole('button', { name: t('reading.end.save') }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/register');
+    unmount();
+
+    renderReading({ story }, { isLoggedIn: true, userId: 'u-1' });
+    goForward(5);
+    fireEvent.click(screen.getByRole('button', { name: t('reading.end.save') }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/library');
   });
 
   it('fetches the story by its id when opened directly', () => {

@@ -28,8 +28,12 @@ const queryClient = new QueryClient({
       // Out of edits: the preview shows its own "no edits left" message instead.
       if (error?.response?.status === 409 && error?.response?.data?.edits_left === 0) return;
       if (mutation.meta?.suppressErrorToast) return;
-      
-      const msgKey = (mutation.meta?.errorMessage as string) || 'common.error';
+
+      // F-B model stabilization: the backend rate-limits generation under load.
+      // Give that its own message instead of the generic failure one.
+      const msgKey = error?.response?.status === 429
+        ? 'common.rateLimited'
+        : ((mutation.meta?.errorMessage as string) || 'common.error');
       toast.error(i18next.t(msgKey, 'אופס, משהו השתבש'), { id: msgKey });
     },
   }),

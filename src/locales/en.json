@@ -113,6 +113,13 @@
         "Adjusting to your requests",
         "Refining the details",
         "Just a moment more..."
+      ],
+      "illustrateSentences": [
+        "Painting the story's illustrations...",
+        "Choosing soft colors for each chapter",
+        "Letting the imagination take shape",
+        "Putting the pictures together",
+        "Just a moment more..."
       ]
     }
   },
@@ -145,10 +152,12 @@
   "reading": {
     "notFound": "Story not found",
     "backHome": "Back to Home",
+    "approveError": "We couldn't prepare the story for reading. Please try again.",
     "end": {
       "title": "The End...",
       "subtitle": "We hope this was a connecting read. We invite you to read the 'Tip for Parents' to continue the conversation.",
       "create": "Create a new story",
+      "save": "Save story",
       "readAgain": "Read again",
       "coachingTitle": "Tip for Parents"
     }
@@ -203,7 +212,8 @@
   "common": {
     "error": "Oops, something went wrong",
     "disclaimer": "Stories are generated using AI and are not a substitute for professional advice or therapy. Please review them carefully before reading together.",
-    "rights": "© {{year}} Tzipur. All rights reserved."
+    "rights": "© {{year}} Tzipur. All rights reserved.",
+    "rateLimited": "Too many requests right now. Please try again in a moment."
   },
   "register": {
     "progress": {

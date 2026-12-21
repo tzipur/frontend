@@ -10,8 +10,9 @@ export function useLibrary() {
   const { isLoggedIn, userId } = useAuth();
   
   const { data: stories = [], isLoading } = useLibraryStories(userId);
-  const safeStories: any[] = Array.isArray(stories) ? [...stories] : [...((stories as any)?.stories || (stories as any)?.data || [])];
-    
+  // getLibrary already unwraps the server's {user_id, stories} envelope.
+  const safeStories: any[] = [...stories];
+
   const { data: profileData } = useProfile(userId, isLoggedIn);
   const children = profileData?.children || [];
 

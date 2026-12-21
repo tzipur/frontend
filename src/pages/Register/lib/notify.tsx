@@ -13,7 +13,7 @@ interface ErrorOptions {
 }
 
 /** A toast for an error that isn't about one field (REG 9.1): 6 seconds, dismissable, announced. */
-export function notifyError(id: ErrorId, { retry, values }: ErrorOptions = {}) {
+export function notifyError(id: ErrorId, { retry, values = {} }: ErrorOptions = {}) {
   toast.error(
     (current) => (
       <span className="flex items-center gap-2">

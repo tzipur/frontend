@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useStory, useEditStory } from '../../../api';
+import { useStory, useEditStory, useApproveStory } from '../../../api';
+import type { ReadableStory } from '../../../api/stories';
 import { getUserId } from '../../../contexts/AuthContext';
 import type { ValidationAlert } from '../../Creation/components/SafetyAlertModal';
 
@@ -11,14 +12,15 @@ export function usePreview() {
   const location = useLocation();
   const { t } = useTranslation();
 
-  const stateStory = location.state?.story;
+  const stateStory = location.state?.story as ReadableStory | undefined;
 
   const { data: fetchedStory, isLoading: isFetching } = useStory(stateStory ? null : (storyId || null));
   // The latest edit response wins over the story we arrived with.
-  const [editedStory, setEditedStory] = useState<any>(null);
+  const [editedStory, setEditedStory] = useState<ReadableStory | null>(null);
   const story = editedStory || stateStory || fetchedStory;
   const isLoading = stateStory ? false : isFetching;
   const editMutation = useEditStory();
+  const approveMutation = useApproveStory();
 
   // The server owns the edit budget: it arrives on the story (generate, edit,
   // GET) and on the edit refusals (safety block, no edits left).
@@ -35,8 +37,20 @@ export function usePreview() {
 
   const hasEdits = editRequest.trim().length > 0;
 
+  // "Done": approve (finalize) the story, which illustrates it, then read it.
+  // On success we navigate WITHOUT passing the story, so the reader fetches the
+  // freshly approved, illustrated chapters from the server. On failure we read
+  // anyway with the story we have (text only) -- illustration is enrichment.
   const handleGenerateStory = () => {
-    navigate(`/read/${storyId}`, { state: { story } });
+    if (!storyId) return;
+    if (!story) {
+      navigate(`/read/${storyId}`);
+      return;
+    }
+    approveMutation.mutate(storyId, {
+      onSuccess: () => navigate(`/read/${storyId}`),
+      onError: () => navigate(`/read/${storyId}`, { state: { story } }),
+    });
   };
 
   const handleSendEdits = () => {
@@ -52,7 +66,7 @@ export function usePreview() {
       {
         onSuccess: (data) => {
           setEditRequest('');
-          setEditedStory(data?.story || data);
+          setEditedStory(data.story);
           setRefusedEditsLeft(null);
         },
         onError: (e: any) => {
@@ -81,7 +95,8 @@ export function usePreview() {
       isEditExpanded,
       hasEdits,
       safetyAlertData,
-      isPending: editMutation.isPending
+      isPending: editMutation.isPending,
+      isApproving: approveMutation.isPending
     },
     actions: {
       t,

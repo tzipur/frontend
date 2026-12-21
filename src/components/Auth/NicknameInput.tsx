@@ -22,7 +22,10 @@ export default function NicknameInput({ nickname, label, onChange }: NicknameInp
           autoFocus
           onChange={(e) => {
             const val = e.target.value;
-            if (/^[a-zA-Zא-ת\s]*$/.test(val)) onChange(val);
+            // Allow Hebrew/Latin letters, spaces, and the apostrophe used in
+            // Hebrew names (ג'ון, צ'רלי). Includes the straight ', the Hebrew
+            // geresh ׳, and the curly ' that iOS smart punctuation inserts.
+            if (/^[a-zA-Zא-ת\s'׳']*$/.test(val)) onChange(val);
           }}
           placeholder={t('auth.nicknamePlaceholder')}
           className="w-full bg-tzipur-surface/50 border border-tzipur-border shadow-sm rounded-xl px-4 py-3 outline-none focus:border-tzipur-sky focus:ring-2 focus:ring-tzipur-sky/20 transition-all duration-200 text-base font-medium placeholder:text-tzipur-brown/40 text-tzipur-brown"

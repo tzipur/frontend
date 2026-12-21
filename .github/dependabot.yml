@@ -1,0 +1,19 @@
+# Weekly dependency updates, as pull requests -- never merged automatically.
+# Merging a PR is the approval; a push to main deploys to prod.
+#
+# - cooldown: only propose a release once it's 7+ days old, so a broken or
+#   compromised release has time to be reported and pulled first. (Security
+#   updates, when enabled in the repo settings, are not delayed by this.)
+# - groups: minor + patch updates land as one PR; each major update gets its own
+#   PR, since majors can break things and need a closer look.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]

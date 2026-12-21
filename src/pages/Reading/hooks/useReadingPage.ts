@@ -1,18 +1,25 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { paginateChapterText } from '../../../lib/paginateChapterText';
 import { useStory } from '../../../api';
-import type { StoryLibraryItem } from '../../../api/stories';
+import { emitEvent } from '../../../api/events';
+import type { ReadableStory, StoryChapter } from '../../../api/stories';
+
+// The backend sends no chapter titles yet, but a chapter may get one in the
+// future; read it if present, otherwise fall back to "פרק מספר N".
+type MaybeTitledChapter = StoryChapter & { chapter_name?: string | null; title?: string | null };
 
 export interface PageInfo {
   text: string;
   chapterTitle: string;
   isTitlePage?: boolean;
   isEndPage?: boolean;
+  /** The chapter's illustration, shown on its opening (title) page. */
+  imageUrl?: string;
 }
 
 interface UseReadingPageResult {
-  story: StoryLibraryItem | undefined;
+  story: ReadableStory | undefined;
   isLoading: boolean;
   pages: PageInfo[];
   currentPageIndex: number;
@@ -34,7 +41,7 @@ export function useReadingPage(): UseReadingPageResult {
   const { storyId } = useParams<{ storyId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const stateStory = location.state?.story;
+  const stateStory = location.state?.story as ReadableStory | undefined;
 
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [direction, setDirection] = useState(0); // -1 = going back, 1 = going forward
@@ -43,16 +50,28 @@ export function useReadingPage(): UseReadingPageResult {
   const story = stateStory || fetchedStory;
   const isLoading = stateStory ? false : isFetching;
 
+  // F-D metrics: a story was opened for reading. Emit once per story id so a
+  // re-read (goFirst) or re-render doesn't double-count within a mount.
+  const readEmittedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const id = story?.story_id || storyId;
+    if (id && readEmittedFor.current !== id) {
+      readEmittedFor.current = id;
+      emitEvent('story_read', id);
+    }
+  }, [story, storyId]);
+
   // Flatten all chapters into a single array of pages
   const pages: PageInfo[] = useMemo(() => {
     if (!story) return [];
     const result: PageInfo[] = [];
-    for (const chapter of (story.chapters || [])) {
+    for (const chapter of (story.chapters || []) as MaybeTitledChapter[]) {
       const chapterTitle = chapter.chapter_name || chapter.title || `פרק מספר ${chapter.chapter_num}`;
       result.push({
         text: chapterTitle,
         chapterTitle: chapterTitle,
         isTitlePage: true,
+        imageUrl: chapter.image_url || undefined,
       });
 
       const pageTexts = paginateChapterText(chapter.text, wordsPerPage);

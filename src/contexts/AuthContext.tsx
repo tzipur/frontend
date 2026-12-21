@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isOffline } from '../lib/supabase';
+import { deviceStore } from '../lib/deviceStore';
 import SplashScreen from '../components/SplashScreen';
 
 /**
@@ -10,11 +11,11 @@ import SplashScreen from '../components/SplashScreen';
  * - No user: null
  */
 export function getUserId(): string | null {
-  const activeSession = sessionStorage.getItem('active_user_id');
+  const activeSession = deviceStore.session.get('active_user_id');
   if (activeSession && activeSession !== 'null') return activeSession;
-  
+
   // For guests, only return a user_id if the backend provided one
-  const guestUserId = sessionStorage.getItem('guest_user_id');
+  const guestUserId = deviceStore.session.get('guest_user_id');
   if (guestUserId && guestUserId !== 'null') return guestUserId;
   
   return null;
@@ -25,8 +26,8 @@ export function getUserId(): string | null {
  * Called when the backend returns a user_id (e.g., during story generation).
  */
 export function setGuestUserId(userId: string) {
-  if (sessionStorage.getItem('guest_mode') === 'true') {
-    sessionStorage.setItem('guest_user_id', userId);
+  if (deviceStore.session.get('guest_mode') === 'true') {
+    deviceStore.session.set('guest_user_id', userId);
     window.dispatchEvent(new Event('auth_changed'));
   }
 }
@@ -69,29 +70,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const syncAuthState = useCallback(() => {
     const validId = getUserId();
     setUserId(validId);
-    setIsLoggedIn(!!sessionStorage.getItem('active_user_id') && sessionStorage.getItem('active_user_id') !== 'null');
-    setIsGuest(sessionStorage.getItem('guest_mode') === 'true');
-    setHasSavedId(!!localStorage.getItem('user_id') && localStorage.getItem('user_id') !== 'null');
+    const active = deviceStore.session.get('active_user_id');
+    setIsLoggedIn(!!active && active !== 'null');
+    setIsGuest(deviceStore.session.get('guest_mode') === 'true');
+    const savedId = deviceStore.local.get('user_id');
+    setHasSavedId(!!savedId && savedId !== 'null');
   }, []);
 
   /** Enter guest mode — sets the flag and syncs state */
   const enterGuestMode = useCallback(() => {
-    sessionStorage.setItem('guest_mode', 'true');
+    deviceStore.session.set('guest_mode', 'true');
     syncAuthState();
   }, [syncAuthState]);
 
   /** Exit guest mode — clears guest flags and syncs state */
   const exitGuestMode = useCallback(() => {
-    sessionStorage.removeItem('guest_mode');
-    sessionStorage.removeItem('guest_user_id');
+    deviceStore.session.remove('guest_mode');
+    deviceStore.session.remove('guest_user_id');
     syncAuthState();
   }, [syncAuthState]);
 
   useEffect(() => {
     let mounted = true;
 
-    if (localStorage.getItem('has_seen_onboarding') === null) {
-      localStorage.setItem('has_seen_onboarding', 'false');
+    if (deviceStore.local.get('has_seen_onboarding') === null) {
+      deviceStore.local.set('has_seen_onboarding', 'false');
     }
 
     const setupMockSession = () => {

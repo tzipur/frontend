@@ -42,8 +42,8 @@ export default function ReadingPage() {
       className="absolute inset-0 flex flex-col overflow-hidden bg-tzipur-cream [perspective:1000px]"
     >
       <ReadingHero
-        title={story.title}
-        imageUrl={story.cover_image_url}
+        title={story.title ?? ''}
+        imageUrl={story.cover_image_url ?? undefined}
         seed={story.story_id}
       />
       <ReadingPanel 
@@ -55,7 +55,8 @@ export default function ReadingPage() {
         goNext={goNext}
         goPrev={goPrev}
         goFirst={goFirst}
-        coachingTip={story.coaching_tip}
+        coachingTip={story.coaching_tip ?? undefined}
+        storyId={story.story_id}
       />
     </motion.div>
   );

@@ -6,11 +6,14 @@ import { renderPage, t } from '../../test/renderPage';
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   isPending: false,
+  approve: vi.fn(),
+  isApproving: false,
   useStory: vi.fn(),
 }));
 vi.mock('../../api', () => ({
   useStory: mocks.useStory,
   useEditStory: () => ({ mutate: mocks.mutate, isPending: mocks.isPending }),
+  useApproveStory: () => ({ mutate: mocks.approve, isPending: mocks.isApproving }),
 }));
 
 const story = {
@@ -43,6 +46,8 @@ describe('Preview', () => {
   beforeEach(() => {
     mocks.mutate.mockReset();
     mocks.isPending = false;
+    mocks.approve.mockReset();
+    mocks.isApproving = false;
     mocks.useStory.mockReset().mockReturnValue({ data: undefined, isLoading: false });
   });
   afterEach(() => { vi.restoreAllMocks(); });
@@ -183,12 +188,35 @@ describe('Preview', () => {
     expect(screen.queryByRole('button', { name: 'הבנתי, תודה' })).not.toBeInTheDocument();
   });
 
-  it('generate opens the reader with the current story', () => {
+  it('generate approves the story, then opens the reader to fetch the illustrated one', () => {
+    mocks.approve.mockImplementation((_id, { onSuccess }) => onSuccess());
+    renderPreview();
+    fireEvent.click(generateButton());
+    expect(mocks.approve).toHaveBeenCalledWith('s-1', expect.anything());
+    const location = screen.getByTestId('location');
+    expect(location).toHaveTextContent('/read/s-1');
+    expect(JSON.parse(location.dataset.state!)).toBeNull();
+  });
+
+  it('stays on the page until the approval answers', () => {
+    renderPreview();
+    fireEvent.click(generateButton());
+    expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+  });
+
+  it('when approval fails the reader still opens, with the story on hand', () => {
+    mocks.approve.mockImplementation((_id, { onError }) => onError(new Error('boom')));
     renderPreview();
     fireEvent.click(generateButton());
     const location = screen.getByTestId('location');
     expect(location).toHaveTextContent('/read/s-1');
     expect(JSON.parse(location.dataset.state!)).toEqual({ story });
+  });
+
+  it('shows the loader while the story is approved', () => {
+    mocks.isApproving = true;
+    renderPreview();
+    expect(screen.getByRole('img', { name: 'Loading' })).toBeInTheDocument();
   });
 
   it('shows the edit loader while an edit runs', () => {

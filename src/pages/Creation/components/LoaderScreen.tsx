@@ -8,12 +8,18 @@ interface LoaderScreenProps {
   isVisible: boolean;
   isReady?: boolean;
   onContinue?: () => void;
-  mode?: 'generate' | 'edit';
+  mode?: 'generate' | 'edit' | 'illustrate';
 }
+
+const SENTENCE_KEYS: Record<NonNullable<LoaderScreenProps['mode']>, string> = {
+  generate: 'creation.loader.sentences',
+  edit: 'creation.loader.editSentences',
+  illustrate: 'creation.loader.illustrateSentences',
+};
 
 export default function LoaderScreen({ isVisible, isReady, onContinue, mode = 'generate' }: LoaderScreenProps) {
   const { t } = useTranslation();
-  const sentenceKey = mode === 'edit' ? 'creation.loader.editSentences' : 'creation.loader.sentences';
+  const sentenceKey = SENTENCE_KEYS[mode];
   const sentences = t(sentenceKey, { returnObjects: true }) as string[];
   const [currentTextIndex, setCurrentTextIndex] = useState(0);
 

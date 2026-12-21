@@ -22,8 +22,8 @@ export default function RootLayout() {
   useEffect(() => {
     const handleAuthError = () => {
       deviceStore.clearOnLogout();
-      localStorage.removeItem('user_id');
-      sessionStorage.removeItem('active_user_id');
+      deviceStore.local.remove('user_id');
+      deviceStore.session.remove('active_user_id');
       exitGuestMode();
       window.dispatchEvent(new Event('auth_changed'));
       navigate('/login');

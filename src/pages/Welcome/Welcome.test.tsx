@@ -74,13 +74,11 @@ describe('Welcome', () => {
 
   it('still goes home when storage refuses the write', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     renderWelcome();
     fireEvent.click(nextButton());
     fireEvent.click(nextButton());
     fireEvent.click(screen.getByRole('button', { name: t('welcome.start') }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
-    expect(console.warn).toHaveBeenCalled();
   });
 
   it('moves to the next slide by itself after 10 seconds', () => {

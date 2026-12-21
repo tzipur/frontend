@@ -1,8 +1,61 @@
 /**
- * Small values kept on this device. Works the same in the browser and in the
- * installed app. Every access is guarded, so blocked or full storage never
- * breaks a screen; it only means nothing is remembered.
+ * deviceStore -- the single gateway to on-device browser storage.
+ *
+ * Why: the app must run both as a website and as an installed phone app (PWA),
+ * and must NOT use cookies. All persisted client state goes through here instead
+ * of calling window.sessionStorage / window.localStorage directly, so there is
+ * one controlled, SSR-safe, failure-tolerant place for it.
+ *
+ * Two scopes, matching the browser's two lifetimes:
+ *   - session: cleared when the tab/app closes (e.g. auth session, one-off UI flags).
+ *   - local:   persists across launches (e.g. remembered user id, theme, onboarding seen).
+ *
+ * Every call is wrapped: storage can throw (private mode, disabled storage, quota),
+ * and `window` may be absent. Reads return null on failure; writes/removes no-op.
  */
+
+type Scope = 'session' | 'local';
+
+function backend(scope: Scope): Storage | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    return scope === 'session' ? window.sessionStorage : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function makeApi(scope: Scope) {
+  return {
+    get(key: string): string | null {
+      const s = backend(scope);
+      if (!s) return null;
+      try {
+        return s.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    set(key: string, value: string): void {
+      const s = backend(scope);
+      if (!s) return;
+      try {
+        s.setItem(key, value);
+      } catch {
+        /* ignore: private mode / quota */
+      }
+    },
+    remove(key: string): void {
+      const s = backend(scope);
+      if (!s) return;
+      try {
+        s.removeItem(key);
+      } catch {
+        /* ignore */
+      }
+    },
+  };
+}
 
 const KNOWN_USER = 'tzipur_known_user';
 const REG_CONSENT = 'tzipur_reg_consent';
@@ -16,33 +69,12 @@ export interface RegConsent {
   marketing_opt_in: boolean;
 }
 
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function write(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // Storage is full or blocked.
-  }
-}
-
-function remove(key: string) {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // Storage is blocked.
-  }
-}
+const session = makeApi('session');
+const local = makeApi('local');
 
 /** The parsed value, null when the key is missing, or undefined when it isn't JSON. */
 function readJson(key: string): unknown {
-  const raw = read(key);
+  const raw = local.get(key);
   if (raw === null) return null;
   try {
     return JSON.parse(raw);
@@ -55,9 +87,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const deviceStore = {
+  session,
+  local,
+
   /** Set once an account was registered on this device (SIGN). Survives logout. */
-  isKnownUser: () => read(KNOWN_USER) === '1',
-  setKnownUser: () => write(KNOWN_USER, '1'),
+  isKnownUser: () => local.get(KNOWN_USER) === '1',
+  setKnownUser: () => local.set(KNOWN_USER, '1'),
 
   /** The step 1 consent choices, kept until 4.6 records them (REG 2.3). */
   getConsent(): RegConsent | null {
@@ -67,31 +102,31 @@ export const deviceStore = {
     if (typeof terms_version !== 'string' || !terms_version || typeof marketing_opt_in !== 'boolean') return null;
     return { terms_version, marketing_opt_in };
   },
-  setConsent: (consent: RegConsent) => write(REG_CONSENT, JSON.stringify(consent)),
-  clearConsent: () => remove(REG_CONSENT),
+  setConsent: (consent: RegConsent) => local.set(REG_CONSENT, JSON.stringify(consent)),
+  clearConsent: () => local.remove(REG_CONSENT),
 
   /** The unsaved children of registration step 4, or null when there is none or it expired. */
   getChildrenDraft(now = Date.now()): unknown[] | null {
     const value = readJson(CHILDREN_DRAFT);
     if (!isRecord(value)) {
-      if (value !== null) remove(CHILDREN_DRAFT);
+      if (value !== null) local.remove(CHILDREN_DRAFT);
       return null;
     }
     const { savedAt, children } = value;
     const fresh = typeof savedAt === 'number' && savedAt <= now && now - savedAt < DRAFT_MAX_AGE_MS;
     if (!fresh || !Array.isArray(children)) {
-      remove(CHILDREN_DRAFT);
+      local.remove(CHILDREN_DRAFT);
       return null;
     }
     return children;
   },
   setChildrenDraft: (children: unknown[], now = Date.now()) =>
-    write(CHILDREN_DRAFT, JSON.stringify({ savedAt: now, children })),
-  clearChildrenDraft: () => remove(CHILDREN_DRAFT),
+    local.set(CHILDREN_DRAFT, JSON.stringify({ savedAt: now, children })),
+  clearChildrenDraft: () => local.remove(CHILDREN_DRAFT),
 
   /** What logging out forgets (SEC-20). The known-user flag stays. */
   clearOnLogout() {
-    remove(REG_CONSENT);
-    remove(CHILDREN_DRAFT);
+    local.remove(REG_CONSENT);
+    local.remove(CHILDREN_DRAFT);
   },
 };
