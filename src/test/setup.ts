@@ -7,6 +7,11 @@ import { resetSupabaseMock } from './supabaseMock';
 
 vi.mock('../lib/supabase', () => import('./supabaseMock'));
 vi.mock('framer-motion', () => import('./framerMotionMock'));
+// The wake-up ping would reach the real backend from jsdom.
+vi.mock('../api/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/api')>()),
+  pingServer: vi.fn(),
+}));
 
 // jsdom lacks these browser APIs.
 if (!window.matchMedia) {

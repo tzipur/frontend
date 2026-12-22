@@ -9,6 +9,7 @@ import { deviceStore } from '../../lib/deviceStore';
 import { TERMS_VERSION, type RegistrationResult } from '../../api/registration';
 import type * as AuthFlow from './lib/authFlow';
 import { loadScorer } from './lib/passwordStrength';
+import { pingServer } from '../../api/api';
 
 const flow = vi.hoisted(() => ({
   sendCode: vi.fn<typeof AuthFlow.sendCode>(),
@@ -420,6 +421,18 @@ describe('Register', () => {
       expect(flow.saveChildren).toHaveBeenCalledOnce();
       expect(location()).toHaveTextContent(/^\/$/);
       expect(deviceStore.getChildrenDraft()).toBeNull();
+    });
+  });
+
+  describe('waking the server', () => {
+    it('pings the backend when the page opens and again at the next step', async () => {
+      vi.mocked(pingServer).mockClear();
+      await renderRegister();
+      const atOpen = vi.mocked(pingServer).mock.calls.length;
+      expect(atOpen).toBeGreaterThan(0);
+      await sendCode();
+      expect(heading('register.step2.title')).toBeInTheDocument();
+      expect(vi.mocked(pingServer).mock.calls.length).toBeGreaterThan(atOpen);
     });
   });
 

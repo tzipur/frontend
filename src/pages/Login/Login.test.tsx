@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
 import LoginPage from '.';
 import { renderPage, t } from '../../test/renderPage';
+import { pingServer } from '../../api/api';
 import type * as SignInFlow from './lib/signInFlow';
 
 const flow = vi.hoisted(() => ({
@@ -48,6 +49,12 @@ describe('Login (02)', () => {
     expect(screen.getByRole('link', { name: t('signin.login.legacy') })).toHaveAttribute('href', '/login/pin');
     expect(screen.getByText(t('signin.turnstile'))).toBeInTheDocument();
     expect(screen.queryByLabelText(t('auth.nicknameLoginLabel'))).not.toBeInTheDocument();
+  });
+
+  it('pings the backend when it opens, so signing in finds it awake', async () => {
+    vi.mocked(pingServer).mockClear();
+    await renderLogin();
+    expect(pingServer).toHaveBeenCalled();
   });
 
   it('fills the email passed from another screen', async () => {

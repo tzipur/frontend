@@ -5,6 +5,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOnline } from '../../hooks/useOnline';
+import { useWakeServer } from '../../hooks/useWakeServer';
 import { useTurnstile } from '../../lib/turnstile';
 import OfflineBanner from '../Register/components/OfflineBanner';
 import { fieldErrorClass, headingClass, inputClass, labelClass, linkClass } from '../Register/components/styles';
@@ -38,6 +39,8 @@ export default function LoginPage() {
   // A registered parent already signed in goes to the main page (SIGN 3.4 access).
   const [signedInAtOpen] = useState(isLoggedIn);
   const online = useOnline();
+  // Signing in ends with a backend call (SIGN 2.2 step 5).
+  useWakeServer();
   const { containerRef, getToken } = useTurnstile();
   const heading = useHeadingFocus();
   const emailInput = useRef<HTMLInputElement>(null);

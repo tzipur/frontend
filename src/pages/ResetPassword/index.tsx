@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOnline } from '../../hooks/useOnline';
+import { useWakeServer } from '../../hooks/useWakeServer';
 import { useTurnstile } from '../../lib/turnstile';
 import OfflineBanner from '../Register/components/OfflineBanner';
 import ProgressSteps from '../Register/components/ProgressSteps';
@@ -20,6 +21,8 @@ export default function ResetPasswordPage() {
   const online = useOnline();
   const { containerRef, getToken } = useTurnstile();
   const { step, email, sentAt, actions } = useResetPassword(getToken);
+  // The new password signs the parent in, which ends with a backend call.
+  useWakeServer(step);
 
   if (signedInAtOpen) return <Navigate to="/" replace />;
 

@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useOnline } from '../../hooks/useOnline';
+import { useWakeServer } from '../../hooks/useWakeServer';
 import { useTurnstile } from '../../lib/turnstile';
 import { useRegistration } from './hooks/useRegistration';
 import OfflineBanner from './components/OfflineBanner';
@@ -18,6 +19,8 @@ export default function RegisterPage() {
   const { containerRef, getToken } = useTurnstile();
   const { status, step, consentOnly, email, consent, sentAt, step3Mode, versionDialog, actions } =
     useRegistration(getToken);
+  // Steps 3 and 4 call the backend; waking it at each step keeps it up through a slow code email.
+  useWakeServer(step);
 
   return (
     <div className="flex w-full flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
