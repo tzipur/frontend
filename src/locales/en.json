@@ -162,6 +162,23 @@
       "coachingTitle": "Tip for Parents"
     }
   },
+  "main": {
+    "title": "What shall we do today?",
+    "create": {
+      "title": "Create a new story",
+      "subtitle": "Tell us what happened, and we'll write a story"
+    },
+    "library": {
+      "title": "The library",
+      "count_one": "1 story",
+      "count_other": "{{count}} stories",
+      "empty": "No stories yet"
+    },
+    "account": {
+      "title": "My account",
+      "subtitle": "Children, details and settings"
+    }
+  },
   "library": {
     "title": "The Library",
     "empty": {

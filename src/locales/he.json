@@ -178,6 +178,24 @@
     },
     "fetchError": "שגיאה בטעינת הסיפור."
   },
+  "main": {
+    "title": "מה נעשה היום?",
+    "create": {
+      "title": "יצירת סיפור חדש",
+      "subtitle": "מספרים מה קרה, ואנחנו כותבים סיפור"
+    },
+    "library": {
+      "title": "הספרייה",
+      "count_one": "סיפור אחד",
+      "count_two": "{{count}} סיפורים",
+      "count_other": "{{count}} סיפורים",
+      "empty": "עוד אין סיפורים"
+    },
+    "account": {
+      "title": "החשבון שלי",
+      "subtitle": "ילדים, פרטים והגדרות"
+    }
+  },
   "library": {
     "title": "הספריה",
     "empty": {

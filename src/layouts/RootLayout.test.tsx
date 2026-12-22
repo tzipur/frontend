@@ -6,14 +6,15 @@ import { deviceStore } from '../lib/deviceStore';
 import { makeAuth } from '../test/renderPage';
 import RootLayout from './RootLayout';
 
-vi.mock('../components/TopBar', () => ({ default: () => null }));
+vi.mock('../components/TopBar', () => ({ default: () => <p>top bar</p> }));
 
-function renderLayout(auth = makeAuth({ isLoggedIn: true, userId: 'u-1' })) {
+function renderLayout(auth = makeAuth({ isLoggedIn: true, userId: 'u-1' }), url = '/library') {
   const view = render(
     <AuthContext.Provider value={auth}>
-      <MemoryRouter initialEntries={['/library']}>
+      <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route element={<RootLayout />}>
+            <Route path="/" element={<p>home</p>} />
             <Route path="/library" element={<p>library</p>} />
             <Route path="/login" element={<p>login</p>} />
             <Route path="/register" element={<p>register</p>} />
@@ -29,6 +30,17 @@ describe('RootLayout', () => {
   it('renders the page', () => {
     renderLayout();
     expect(screen.getByText('library')).toBeInTheDocument();
+  });
+
+  it('shows the top bar on the main page (18) for a parent', () => {
+    renderLayout(undefined, '/');
+    expect(screen.getByText('top bar')).toBeInTheDocument();
+  });
+
+  it('hides the top bar on Landing (01)', () => {
+    renderLayout(makeAuth(), '/');
+    expect(screen.getByText('home')).toBeInTheDocument();
+    expect(screen.queryByText('top bar')).not.toBeInTheDocument();
   });
 
   it('logs out on an auth error: forgets this user and the registration data, then goes to login (SEC-20)', () => {

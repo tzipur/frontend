@@ -1,14 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { storyRequests } from './stories';
 import { profileRequests } from './profile';
+import { registrationRequests } from './registration';
 
 // Story Queries
-export const useLibraryStories = (userId: string | null) => {
+/** `quiet` skips the error toast: the main page (18) shows its library card without counts instead (LIB E-50). */
+export const useLibraryStories = (userId: string | null, { quiet = false } = {}) => {
   return useQuery({
     queryKey: ['libraryStories', userId],
     queryFn: () => storyRequests.getLibrary(userId!),
     enabled: !!userId,
-    meta: { errorMessage: 'library.fetchError' },
+    meta: { errorMessage: 'library.fetchError', suppressErrorToast: quiet },
+  });
+};
+
+/** KIDS 4.1: the family's active children. A failure shows no error; screens leave the figures out (LIB 3.1). */
+export const useFamilyChildren = (enabled: boolean = true) => {
+  return useQuery({
+    queryKey: ['familyChildren'],
+    queryFn: registrationRequests.listChildren,
+    enabled,
+    meta: { suppressErrorToast: true },
   });
 };
 

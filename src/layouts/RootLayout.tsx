@@ -45,8 +45,8 @@ export default function RootLayout() {
     }
   }, [needsRegistration, isLoggedIn, isGuest, hasSavedId, location.pathname, navigate]);
 
-  // Hide TopBar on homepage ('/') and welcome ('/welcome')
-  const hideTopBar = location.pathname === '/' || location.pathname === '/welcome';
+  // No top bar on Landing ('/' without a parent) and the welcome slides; the main page (18) has one.
+  const hideTopBar = (location.pathname === '/' && !isLoggedIn) || location.pathname === '/welcome';
 
   return (
     <div

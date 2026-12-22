@@ -3,6 +3,7 @@ import RootLayout from '../layouts/RootLayout';
 import GlobalError from '../components/GlobalError';
 import { lazy, Suspense } from 'react';
 import { deviceStore } from '../lib/deviceStore';
+import IndexPage from './IndexPage';
 
 const WelcomePage = lazy(() => import('../pages/Welcome'));
 const ProfileSetupPage = lazy(() => import('../pages/ProfileSetup'));
@@ -14,7 +15,6 @@ const RegisterPage = lazy(() => import('../pages/Register'));
 const ReadingPage = lazy(() => import('../pages/Reading'));
 const PreviewPage = lazy(() => import('../pages/Preview'));
 const LibraryPage = lazy(() => import('../pages/Library'));
-const HomePage = lazy(() => import('../pages/HomePage'));
 const MetricsPage = lazy(() => import('../pages/Metrics'));
 
 const getHasSeenOnboarding = () => {
@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomePage />,
+        element: <IndexPage />,
         loader: () => {
           if (!getHasSeenOnboarding()) {
             return redirect('/welcome');
