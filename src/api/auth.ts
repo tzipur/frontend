@@ -18,7 +18,9 @@ export const authRequests = {
     if (isOffline) {
       return { user_id: getUserId() || crypto.randomUUID() };
     }
-    const response = await api.post<AuthResponse>('/users/login', data);
+    // A wrong PIN answers 401. The PIN screen shows it; the app-wide logout
+    // would delete the saved user_id, and no later PIN could sign in.
+    const response = await api.post<AuthResponse>('/users/login', data, { handlesAuthErrors: true });
     return response.data;
   },
 };
