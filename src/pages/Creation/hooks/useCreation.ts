@@ -4,7 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/useAuth';
 import { useProfile, useGenerateStory } from '../../../api';
 import { deviceStore } from '../../../lib/deviceStore';
+import { useTurnstile } from '../../../lib/turnstile';
+import { useCooldown } from '../../Register/hooks/useCooldown';
+import { ensureSession } from '../../Register/lib/authFlow';
+import type { AnyErrorId } from '../../Register/lib/errors';
+import { notifyError } from '../../Register/lib/notify';
 import type { ValidationAlert } from '../components/SafetyAlertModal';
+
+/** Toasts that come with a נסו שוב button. */
+const RETRYABLE = new Set<AnyErrorId>(['E01', 'E02']);
 
 export function useCreation() {
     const navigate = useNavigate();
@@ -28,6 +36,10 @@ export function useCreation() {
 
     const generateMutation = useGenerateStory();
 
+    const { containerRef: turnstileRef, getToken } = useTurnstile();
+    const [isStartingSession, setIsStartingSession] = useState(false);
+    const { coolingDown, start: startCooldown } = useCooldown();
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -42,11 +54,25 @@ export function useCreation() {
     }, []);
 
     const handleCreate = async () => {
+        if (isStartingSession || coolingDown) return;
         if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
             try {
                 await Notification.requestPermission();
             } catch (e) {
                 console.warn("Notification permission error", e);
+            }
+        }
+
+        // A visitor with no session gets an anonymous one first, with a
+        // CAPTCHA (GEN 2.2 step 1, REG 4.1). A registered parent always has one.
+        if (!isLoggedIn) {
+            setIsStartingSession(true);
+            const error = await ensureSession(getToken);
+            setIsStartingSession(false);
+            if (error) {
+                if (error === 'E03') startCooldown();
+                notifyError(error, { retry: RETRYABLE.has(error) ? () => void handleCreate() : undefined });
+                return;
             }
         }
 
@@ -105,11 +131,14 @@ export function useCreation() {
             isDropdownOpen,
             isChildDropdownOpen,
             isPending: generateMutation.isPending,
+            /** The anonymous sign-in runs, or E-03 holds the button. */
+            isBlocked: isStartingSession || coolingDown,
             safetyAlertData
         },
         refs: {
             dropdownRef,
-            childDropdownRef
+            childDropdownRef,
+            turnstileRef
         },
         actions: {
             t,

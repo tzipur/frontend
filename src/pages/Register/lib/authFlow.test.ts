@@ -12,6 +12,7 @@ import { CaptchaError } from '../../../lib/turnstile';
 import type { FamilyChild, NewChild } from '../../../api/registration';
 import { defaultChildRules } from '../../../lib/children';
 import {
+  ensureSession,
   registerAccount,
   resendCode,
   saveChildren,
@@ -111,6 +112,25 @@ describe('startAnonymousSession (4.1)', () => {
     const result = startAnonymousSession(getToken);
     await vi.advanceTimersByTimeAsync(15_000);
     await expect(result).resolves.toBe('E01');
+  });
+});
+
+describe('ensureSession (lazy 4.1, REG-LCK3)', () => {
+  it('keeps a session that is already there, without a CAPTCHA', async () => {
+    withSession();
+    await expect(ensureSession(getToken)).resolves.toBeNull();
+    expect(getToken).not.toHaveBeenCalled();
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
+  });
+
+  it('starts an anonymous session with a CAPTCHA token when there is none', async () => {
+    await expect(ensureSession(getToken)).resolves.toBeNull();
+    expect(auth.signInAnonymously).toHaveBeenCalledWith({ options: { captchaToken: 'captcha-token' } });
+  });
+
+  it('passes on a failed sign-in', async () => {
+    auth.signInAnonymously.mockResolvedValue(failed(api(400, 'captcha_failed')));
+    await expect(ensureSession(getToken)).resolves.toBe('E04');
   });
 });
 

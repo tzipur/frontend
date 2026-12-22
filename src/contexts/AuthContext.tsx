@@ -147,18 +147,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!session) {
-          // Anonymous sign-in for guests
-          const { data, error } = await supabase.auth.signInAnonymously();
-          if (error) {
-            console.error('Anonymous sign-in failed:', error);
-          }
-          if (data.session && mounted) {
-            setSession(data.session);
-            setUser(data.user);
-          }
-        } else if (mounted) {
+
+        // No session stays no session: a guest's anonymous sign-in waits for
+        // the first action that needs one, with a CAPTCHA (REG-LCK3).
+        if (session && mounted) {
           setSession(session);
           setUser(session.user);
           if (!session.user.is_anonymous) await restoreParent();

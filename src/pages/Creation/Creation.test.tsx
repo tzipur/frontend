@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { AuthApiError } from '@supabase/supabase-js';
 import CreationPage from '.';
 import { renderPage, t } from '../../test/renderPage';
+import { supabase } from '../../test/supabaseMock';
+import { errorKey } from '../Register/lib/errors';
 
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
@@ -31,8 +34,10 @@ const blockedResponse = {
 };
 
 function renderCreation(auth = {}) {
-  return renderPage(<CreationPage />, { path: '/create', auth });
+  return renderPage(<CreationPage />, { path: '/create', auth, withToaster: true });
 }
+
+const auth = supabase.auth;
 
 describe('Creation', () => {
   beforeEach(() => {
@@ -102,14 +107,66 @@ describe('Creation', () => {
     expect(screen.queryByText(t('creation.forWhom'))).not.toBeInTheDocument();
   });
 
-  it('sends the chosen track with nulls for the missing fields', () => {
+  it('sends the chosen track with nulls for the missing fields', async () => {
     renderCreation();
     fireEvent.click(track('startle'));
     fireEvent.click(submit());
-    expect(mocks.mutate).toHaveBeenCalledWith(
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalledWith(
       { user_id: null, story_brief: { selected_tags: ['startle'], incident_description: null, created_for: null } },
       expect.anything(),
-    );
+    ));
+  });
+
+  describe('the anonymous sign-in on a guest’s first story (GEN 2.2, REG-LCK3)', () => {
+    it('a visitor with no session signs in with a CAPTCHA first, then the story is made', async () => {
+      renderCreation();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
+      // No site key in tests, so the token is undefined; the call still carries the option.
+      expect(auth.signInAnonymously).toHaveBeenCalledWith({ options: { captchaToken: undefined } });
+      expect(auth.signInAnonymously.mock.invocationCallOrder[0]).toBeLessThan(mocks.mutate.mock.invocationCallOrder[0]);
+    });
+
+    it('a guest who already has a session keeps it', async () => {
+      auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'g-1', is_anonymous: true } } }, error: null });
+      renderCreation();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
+      expect(auth.signInAnonymously).not.toHaveBeenCalled();
+    });
+
+    it('a signed-in parent never gets an anonymous session', () => {
+      renderCreation(loggedIn);
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      expect(mocks.mutate).toHaveBeenCalled();
+      expect(auth.getSession).not.toHaveBeenCalled();
+      expect(auth.signInAnonymously).not.toHaveBeenCalled();
+    });
+
+    it('a refused CAPTCHA shows E-04 and makes no story', async () => {
+      auth.signInAnonymously.mockResolvedValue({ data: {}, error: new AuthApiError('failed', 400, 'captcha_failed') });
+      renderCreation();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      expect(await screen.findByText(t(errorKey('E04')))).toBeInTheDocument();
+      expect(auth.signInAnonymously).toHaveBeenCalledTimes(2);
+      expect(mocks.mutate).not.toHaveBeenCalled();
+      expect(submit()).toBeEnabled();
+    });
+
+    it('holds the button while the sign-in runs', async () => {
+      let answer!: (value: unknown) => void;
+      auth.signInAnonymously.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+      renderCreation();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      await waitFor(() => expect(submit()).toBeDisabled());
+      answer({ data: { session: null, user: null }, error: null });
+      await waitFor(() => expect(mocks.mutate).toHaveBeenCalledOnce());
+    });
   });
 
   it('on success opens the preview of the new story', () => {
@@ -124,7 +181,7 @@ describe('Creation', () => {
     expect(localStorage.getItem('user_id')).toBeNull();
   });
 
-  it('a guest without an id keeps the id the server created, in the guest slot', () => {
+  it('a guest without an id keeps the id the server created, in the guest slot', async () => {
     sessionStorage.setItem('guest_mode', 'true');
     mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { story_id: 's-1' }, user: { user_id: 'g-7' } }));
     const authChanged = vi.fn();
@@ -132,6 +189,7 @@ describe('Creation', () => {
     renderCreation();
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
     window.removeEventListener('auth_changed', authChanged);
     expect(localStorage.getItem('user_id')).toBe('g-7');
     expect(sessionStorage.getItem('guest_user_id')).toBe('g-7');
@@ -139,11 +197,12 @@ describe('Creation', () => {
     expect(authChanged).toHaveBeenCalled();
   });
 
-  it('outside guest mode the new id becomes the active user', () => {
+  it('outside guest mode the new id becomes the active user', async () => {
     mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { story_id: 's-1' }, user: { user_id: 'n-3' } }));
     renderCreation();
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
     expect(sessionStorage.getItem('active_user_id')).toBe('n-3');
     expect(sessionStorage.getItem('guest_user_id')).toBeNull();
   });
@@ -157,13 +216,13 @@ describe('Creation', () => {
     expect(sessionStorage.getItem('active_user_id')).toBeNull();
   });
 
-  it('a blocked brief shows the safety message and crisis lines and stays on the page', () => {
+  it('a blocked brief shows the safety message and crisis lines and stays on the page', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.mutate.mockImplementation((_p, { onError }) => onError({ response: { data: blockedResponse } }));
     renderCreation();
     fireEvent.change(freeText(), { target: { value: 'טקסט' } });
     fireEvent.click(submit());
-    expect(screen.getByRole('heading', { name: blockedResponse.validation.message })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: blockedResponse.validation.message })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '1201' })).toHaveAttribute('href', 'tel:1201');
     expect(screen.queryByTestId('location')).not.toBeInTheDocument();
 
@@ -172,12 +231,13 @@ describe('Creation', () => {
     expect(freeText()).toHaveValue('טקסט');
   });
 
-  it('any other failure shows no safety message and stays on the page', () => {
+  it('any other failure shows no safety message and stays on the page', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.mutate.mockImplementation((_p, { onError }) => onError({ response: { status: 500, data: {} } }));
     renderCreation();
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
+    await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'הבנתי, תודה' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('location')).not.toBeInTheDocument();
     expect(submit()).toBeEnabled();

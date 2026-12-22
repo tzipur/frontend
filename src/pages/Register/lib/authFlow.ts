@@ -129,6 +129,14 @@ export async function startAnonymousSession(getToken: GetToken): Promise<ErrorId
   return commonError(result.problem) ?? unexpected(result.problem);
 }
 
+/**
+ * Lazy 4.1 (REG-LCK3): a visitor gets an anonymous session on the first
+ * action that needs one. A visitor who already has a session keeps it.
+ */
+export async function ensureSession(getToken: GetToken): Promise<ErrorId | null> {
+  return (await hasSession()) ? null : startAnonymousSession(getToken);
+}
+
 export type SendResult = { ok: true; emailExists: boolean } | { ok: false; error: ErrorId };
 
 /**
@@ -136,10 +144,8 @@ export type SendResult = { ok: true; emailExists: boolean } | { ok: false; error
  * has an account counts as success, so the screen never tells (REG-LCK12).
  */
 export async function sendCode(email: string, getToken: GetToken): Promise<SendResult> {
-  if (!(await hasSession())) {
-    const error = await startAnonymousSession(getToken);
-    if (error) return { ok: false, error };
-  }
+  const started = await ensureSession(getToken);
+  if (started) return { ok: false, error: started };
   for (let tries = 0; ; tries++) {
     const result = await call(() => supabase.auth.updateUser({ email }));
     if (result.ok) return { ok: true, emailExists: false };

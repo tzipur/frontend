@@ -104,11 +104,11 @@ describe('signOutOnDevice', () => {
     expect(localStorage.getItem('user_id')).toBeNull();
   });
 
-  it('replaces an email session with a guest session', async () => {
+  it('signs an email session out, and leaves the next guest session for later (REG-LCK3)', async () => {
     auth.getSession.mockResolvedValue(ok({ session: { user: { is_anonymous: false } } }));
     await signOutOnDevice();
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
-    expect(auth.signInAnonymously).toHaveBeenCalled();
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
   it('keeps a guest session, where a nickname-and-PIN account lives', async () => {

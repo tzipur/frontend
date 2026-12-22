@@ -45,9 +45,9 @@ describe('AuthProvider: app open (SIGN 2.1)', () => {
     vi.restoreAllMocks();
   });
 
-  it('starts a guest session when there is none, without asking the backend', async () => {
+  it('leaves a visitor with no session without one: guest sign-in waits for the first story (REG-LCK3)', async () => {
     const state = await openApp();
-    expect(auth.signInAnonymously).toHaveBeenCalled();
+    expect(auth.signInAnonymously).not.toHaveBeenCalled();
     expect(requests.getMe).not.toHaveBeenCalled();
     expect(state).toEqual({ isLoggedIn: false, needsRegistration: false });
   });

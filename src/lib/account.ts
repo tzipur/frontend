@@ -78,9 +78,9 @@ interface SignOutOptions {
 
 /**
  * Logging out on this device (PROF 2.5, SEC-20), or after a lost session.
- * Keeps the known-user flag. An email session is signed out of Supabase and
- * a guest session takes its place, as on app open. A guest session is kept
- * unless it is lost: a nickname-and-PIN account lives on it.
+ * Keeps the known-user flag. An email session is signed out of Supabase; a
+ * new guest session waits for the first action that needs one (REG-LCK3).
+ * A guest session is kept unless it is lost: a nickname-and-PIN account lives on it.
  */
 export async function signOutOnDevice({ forgetAccount = false, lost = false }: SignOutOptions = {}) {
   deviceStore.clearOnLogout();
@@ -96,8 +96,7 @@ export async function signOutOnDevice({ forgetAccount = false, lost = false }: S
       if (!data.session || data.session.user.is_anonymous) return;
     }
     await withTimeout(supabase.auth.signOut({ scope: 'local' }));
-    await withTimeout(supabase.auth.signInAnonymously());
   } catch {
-    // No connection: the next app open asks again.
+    // No connection: the device keys above are already cleared.
   }
 }

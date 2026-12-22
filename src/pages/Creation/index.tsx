@@ -83,10 +83,13 @@ export default function CreationPage() {
             variant="primary"
             fullWidth
             onClick={actions.handleCreate}
-            disabled={(!state.selectedTrack && !state.freeText.trim()) || state.isPending}
+            disabled={(!state.selectedTrack && !state.freeText.trim()) || state.isPending || state.isBlocked}
           >
             {actions.t('creation.submit')}
           </Button>
+
+          {/* A guest's first story: Turnstile shows a challenge here only when Cloudflare asks for one. */}
+          <div ref={refs.turnstileRef} className="flex justify-center" />
 
           <Disclaimer />
         </footer>
