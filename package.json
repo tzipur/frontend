@@ -56,6 +56,9 @@
   "overrides": {
     "openapi-typescript": {
       "typescript": "$typescript"
+    },
+    "workbox-build": {
+      "glob": "^15.0.9"
     }
   }
 }
