@@ -3,17 +3,20 @@ import RootLayout from '../layouts/RootLayout';
 import GlobalError from '../components/GlobalError';
 import { lazy, Suspense } from 'react';
 import { deviceStore } from '../lib/deviceStore';
+import IndexPage from './IndexPage';
 
 const WelcomePage = lazy(() => import('../pages/Welcome'));
 const ProfileSetupPage = lazy(() => import('../pages/ProfileSetup'));
 const CreationPage = lazy(() => import('../pages/Creation'));
 const LoginPage = lazy(() => import('../pages/Login'));
+const LegacyLoginPage = lazy(() => import('../pages/LegacyLogin'));
+const ResetPasswordPage = lazy(() => import('../pages/ResetPassword'));
 const RegisterPage = lazy(() => import('../pages/Register'));
 const ReadingPage = lazy(() => import('../pages/Reading'));
 const PreviewPage = lazy(() => import('../pages/Preview'));
 const LibraryPage = lazy(() => import('../pages/Library'));
-const HomePage = lazy(() => import('../pages/HomePage'));
 const MetricsPage = lazy(() => import('../pages/Metrics'));
+const TermsPage = lazy(() => import('../pages/Terms'));
 
 const getHasSeenOnboarding = () => {
   return deviceStore.local.get('has_seen_onboarding') === 'true';
@@ -27,7 +30,7 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
-        element: <HomePage />,
+        element: <IndexPage />,
         loader: () => {
           if (!getHasSeenOnboarding()) {
             return redirect('/welcome');
@@ -42,6 +45,15 @@ export const router = createBrowserRouter([
       {
         path: 'login',
         element: <LoginPage />,
+      },
+      {
+        // Nickname and PIN, for parents from before email accounts; they then add an email.
+        path: 'login/pin',
+        element: <LegacyLoginPage />,
+      },
+      {
+        path: 'reset-password',
+        element: <ResetPasswordPage />,
       },
       {
         path: 'register',
@@ -66,6 +78,15 @@ export const router = createBrowserRouter([
       {
         path: 'library',
         element: <LibraryPage />,
+      },
+      {
+        // Terms and privacy (PROF 3.8): one page, opened at the section the address names.
+        path: 'terms',
+        element: <TermsPage />,
+      },
+      {
+        path: 'privacy',
+        element: <TermsPage />,
       },
     ],
   },

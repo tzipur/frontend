@@ -17,6 +17,8 @@
   --color-tzipur-error: #EF4444;
   --color-tzipur-error-bg: #FEF2F2;
   --color-tzipur-sky-dark: #4A7A9A;
+  --color-tzipur-ok: #3F8F5E;
+  --color-tzipur-warn: #C98A1B;
   /* ── Typography ── */
   --font-sans: 'Calibri', 'Arial', sans-serif;
   --font-serif: 'Calibri', 'Arial', sans-serif;
@@ -37,6 +39,8 @@
   --color-tzipur-error: #EF4444;
   --color-tzipur-error-bg: #451212;
   --color-tzipur-sky-dark: #4A7A9A;
+  --color-tzipur-ok: #5FB27E;
+  --color-tzipur-warn: #E0A43A;
 }
 
 /*

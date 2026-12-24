@@ -36,9 +36,7 @@
     "error": "Incorrect code",
     "submit": "Continue",
     "loginError": "Login error.",
-    "registerError": "Registration error.",
-    "notYou": "Not you? Switch account",
-    "haveAccount": "Already have an account? Login"
+    "notYou": "Not you? Switch account"
   },
   "profile": {
     "title": "Family Profile",
@@ -164,6 +162,23 @@
       "coachingTitle": "Tip for Parents"
     }
   },
+  "main": {
+    "title": "What shall we do today?",
+    "create": {
+      "title": "Create a new story",
+      "subtitle": "Tell us what happened, and we'll write a story"
+    },
+    "library": {
+      "title": "The library",
+      "count_one": "1 story",
+      "count_other": "{{count}} stories",
+      "empty": "No stories yet"
+    },
+    "account": {
+      "title": "My account",
+      "subtitle": "Children, details and settings"
+    }
+  },
   "library": {
     "title": "The Library",
     "empty": {
@@ -216,5 +231,189 @@
     "disclaimer": "Stories are generated using AI and are not a substitute for professional advice or therapy. Please review them carefully before reading together.",
     "rights": "© {{year}} Tzipur. All rights reserved.",
     "rateLimited": "Too many requests right now. Please try again in a moment."
+  },
+  "register": {
+    "progress": {
+      "label": "Step {{n}} of 4",
+      "email": "Email",
+      "code": "Code",
+      "password": "Password",
+      "children": "Children"
+    },
+    "step1": {
+      "title": "Let's start with your email",
+      "subtitle": "We'll send a 6-digit code to it",
+      "email": "Email",
+      "terms": "I am a parent or guardian over 18. I have read and agree to the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>, including keeping information about my children to create stories",
+      "marketing": "I'd like to get updates and marketing content (optional)",
+      "submit": "Send code",
+      "haveAccount": "Already have an account?",
+      "login": "Log in",
+      "consentTitle": "Accept the terms",
+      "consentSubmit": "Continue"
+    },
+    "step2": {
+      "title": "Check your email",
+      "sentTo": "We sent a 6-digit code to",
+      "code": "Verification code",
+      "validFor": "The code is valid for 10 minutes",
+      "login": "Log in",
+      "submit": "Verify",
+      "resend": "Send a new code",
+      "resent": "We sent a new code",
+      "wrongEmail": "Wrong address?"
+    },
+    "step3": {
+      "title": "Choose a password",
+      "subtitle": "Email verified ✓ Now a password for logging in",
+      "password": "Password",
+      "hint": "At least 8 characters in English, no spaces: an uppercase and a lowercase letter, a digit and a symbol",
+      "show": "Show password",
+      "submit": "Create account",
+      "retryTitle": "Almost done",
+      "strength": "Password strength: {{level}}",
+      "levels": {
+        "0": "Very weak",
+        "1": "Weak",
+        "2": "Fair",
+        "3": "Strong",
+        "4": "Very strong"
+      }
+    },
+    "step4": {
+      "title": "Tell us about your children",
+      "subtitle": "Each child gets a story shelf of their own. You can also do this later",
+      "addChild": "Add a child",
+      "finish": "Finish",
+      "skip": "Skip for now"
+    },
+    "child": {
+      "nickname": "Nickname",
+      "birthYear": "Birth year",
+      "choose": "Choose",
+      "gender": "Gender",
+      "boy": "Boy",
+      "girl": "Girl",
+      "other": "Other",
+      "interests": "Interests",
+      "interestsHint": "Up to {{n}} interests separated by commas, in your own words",
+      "interest": "New interest",
+      "addInterest": "+ Add",
+      "removeInterest": "Remove {{name}}",
+      "changeFigureFor": "Change {{name}}'s figure",
+      "changeFigure": "Change figure"
+    },
+    "figurePicker": {
+      "titleFor": "Choose a figure for {{name}}",
+      "title": "Choose a figure",
+      "save": "Save"
+    },
+    "welcome": "Registration complete, welcome!",
+    "storySaved": "The story was added to the general library",
+    "retry": "Try again",
+    "close": "Close",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "errors": {
+      "E00": "No internet connection",
+      "E01": "The connection is too slow. Try again",
+      "E02": "Something went wrong. Try again",
+      "E03": "Too many attempts. Try again in a few minutes",
+      "E04": "We couldn't verify you're not a robot. Try again",
+      "E05": "Your session expired. Log in again",
+      "E06": "There's a new version of the app. Refresh the page",
+      "E10": "The email address isn't valid",
+      "E11": "Accept the terms of use to continue",
+      "E12": "We couldn't send an email right now. Try again in a minute",
+      "E13": "Didn't get a code? You may already have an account with this address.",
+      "E20": "The code is wrong or has expired",
+      "E21": "You can ask for a new code in {{n}} seconds",
+      "E22": "We couldn't finish the registration. Try again",
+      "E30": "The password needs at least 8 characters",
+      "E31": "This password was exposed in a data leak. Choose another one",
+      "E32": "Use only English letters, digits and symbols, with no spaces",
+      "E33": "The password needs an uppercase and a lowercase English letter, a digit and a symbol",
+      "E34": "This password is too easy to guess. Try a longer, less predictable one",
+      "E40": "Enter a nickname of {{min}} to {{max}} letters",
+      "E41": "This name already exists, please choose another",
+      "E42": "Tzipur is for ages 4 to 9 (birth years {{from}} to {{to}})",
+      "E43": "You can add up to {{n}} interests",
+      "E44": "You can add up to {{n}} children",
+      "E45": "We couldn't save the children's details. Try again, or skip and add them later",
+      "E46": "A nickname may hold only letters, spaces, an apostrophe (') and a hyphen (-)"
+    }
+  },
+  "signin": {
+    "login": {
+      "title": "Log in",
+      "email": "Email",
+      "password": "Password",
+      "forgot": "Forgot password",
+      "submit": "Log in",
+      "noAccount": "Don't have an account?",
+      "register": "Sign up",
+      "legacy": "Signed up with a nickname and code?"
+    },
+    "turnstile": "Protected by Cloudflare Turnstile",
+    "reset": {
+      "title": "Forgot your password?",
+      "subtitle": "We'll send a code to the address you signed up with",
+      "send": "Send code",
+      "codeTitle": "Enter the code",
+      "codeSent": "If this address is registered with us, we sent it a 6-digit code",
+      "passwordTitle": "New password",
+      "password": "New password",
+      "signOutOthers": "Sign out all other devices",
+      "save": "Save and log in",
+      "progress": {
+        "label": "Step {{n}} of 3",
+        "email": "Email",
+        "code": "Code",
+        "password": "New password"
+      }
+    },
+    "legacy": {
+      "title": "Log in with nickname and code",
+      "subtitle": "After you log in, we'll add an email and a password to your account. Your stories stay"
+    },
+    "toast": {
+      "login": "You're logged in",
+      "reset": "Your password was updated"
+    },
+    "errors": {
+      "E10": "The email or password is incorrect",
+      "E11": "The email address isn't valid",
+      "E12": "Enter a password",
+      "E32": "The new password is the same as the old one. Choose a different password",
+      "E33": "The password was updated, but we couldn't sign out the other devices. Try again",
+      "E40": "We couldn't add the story to the library. Try again",
+      "E41": "We couldn't add the story to the library"
+    }
+  },
+  "children": {
+    "figures": {
+      "lion": "Lion",
+      "dolphin": "Dolphin",
+      "fox": "Fox",
+      "owl": "Owl",
+      "turtle": "Turtle",
+      "rabbit": "Rabbit",
+      "bear": "Bear",
+      "unicorn": "Unicorn",
+      "default": "Bird"
+    }
+  },
+  "legal": {
+    "title": "Terms and privacy",
+    "version": "Version: {{date}}",
+    "close": "Close",
+    "terms": {
+      "title": "Terms of use",
+      "placeholder": "The full terms of use will be published here soon."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "placeholder": "The full privacy policy will be published here soon."
+    }
   }
 }

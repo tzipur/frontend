@@ -11,13 +11,6 @@ export const useLogin = () => {
   });
 };
 
-export const useRegister = () => {
-  return useMutation({
-    mutationFn: (data: AuthRequest) => authRequests.register(data),
-    meta: { errorMessage: 'auth.registerError' },
-  });
-};
-
 // Story Mutations
 export const useGenerateStory = () => {
   const queryClient = useQueryClient();

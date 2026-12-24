@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { DEMO_MODE } from '../../../contexts/AuthContext';
 
 interface CreationHeaderProps {
   isLoggedIn: boolean;
@@ -15,7 +14,7 @@ export function CreationHeader({ isLoggedIn }: CreationHeaderProps) {
       <p className="text-tzipur-brown/70 mt-1 text-base">
         {t('creation.subtitle')}
       </p>
-      {!isLoggedIn && !DEMO_MODE && (
+      {!isLoggedIn && (
         <div className="mt-3 bg-tzipur-cream/80 border border-tzipur-sky/20 rounded-xl p-3 shadow-sm text-center">
           <p className="text-sm text-tzipur-brown/90 leading-relaxed">
             {t('creation.signupHintPrefix')}

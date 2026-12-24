@@ -2,9 +2,8 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isOffline } from '../lib/supabase';
 import { deviceStore } from '../lib/deviceStore';
+import { fetchMe, markSignedIn, signOutOnDevice } from '../lib/account';
 import SplashScreen from '../components/SplashScreen';
-
-export const DEMO_MODE = false;
 
 /**
  * Resolves the effective user_id:
@@ -42,6 +41,8 @@ type AuthContextType = {
   isLoggedIn: boolean;
   isGuest: boolean;
   hasSavedId: boolean;
+  /** App open found a signed-in account that never finished registering (SIGN 2.1). */
+  needsRegistration: boolean;
   enterGuestMode: () => void;
   exitGuestMode: () => void;
   refreshMockSession: () => void;
@@ -55,6 +56,7 @@ export const AuthContext = createContext<AuthContextType>({
   isLoggedIn: false,
   isGuest: false,
   hasSavedId: false,
+  needsRegistration: false,
   enterGuestMode: () => {},
   exitGuestMode: () => {},
   refreshMockSession: () => {},
@@ -68,6 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
   const [hasSavedId, setHasSavedId] = useState(false);
+  const [needsRegistration, setNeedsRegistration] = useState(false);
 
   const syncAuthState = useCallback(() => {
     const validId = getUserId();
@@ -110,6 +113,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(mockSessionUser as any);
     };
 
+    /**
+     * SIGN 2.1: a parent's session (not a guest's) is checked with REG 2.3.
+     * When the check fails, the account saved on this device opens as before.
+     */
+    async function restoreParent() {
+      const me = await fetchMe();
+      if (!mounted) return;
+      if (me.kind === 'registered') {
+        markSignedIn(me.userId);
+      } else if (me.kind === 'unregistered') {
+        setNeedsRegistration(true);
+      } else if (me.error === 'E05') {
+        await signOutOnDevice({ forgetAccount: true, lost: true });
+      } else {
+        const saved = deviceStore.local.get('user_id');
+        if (saved && saved !== 'null') markSignedIn(saved);
+      }
+    }
+
     async function initAuth() {
       if (isOffline) {
         // Mock offline behavior
@@ -125,20 +147,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       try {
         const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!session) {
-          // Anonymous sign-in for guests
-          const { data, error } = await supabase.auth.signInAnonymously();
-          if (error) {
-            console.error('Anonymous sign-in failed:', error);
-          }
-          if (data.session && mounted) {
-            setSession(data.session);
-            setUser(data.user);
-          }
-        } else if (mounted) {
+
+        // No session stays no session: a guest's anonymous sign-in waits for
+        // the first action that needs one, with a CAPTCHA (REG-LCK3).
+        if (session && mounted) {
           setSession(session);
           setUser(session.user);
+          if (!session.user.is_anonymous) await restoreParent();
         }
       } catch (err) {
         console.error('Auth initialization error:', err);
@@ -157,6 +172,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (mounted) {
           setSession(session);
           setUser(session?.user ?? null);
+          // Signed out, or back to a guest: nothing left to register.
+          if (!session || session.user.is_anonymous) setNeedsRegistration(false);
         }
       });
       return () => {
@@ -195,7 +212,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ session, user, userId, isInitializing, isLoggedIn, isGuest, hasSavedId, enterGuestMode, exitGuestMode, refreshMockSession }}>
+    <AuthContext.Provider value={{ session, user, userId, isInitializing, isLoggedIn, isGuest, hasSavedId, needsRegistration, enterGuestMode, exitGuestMode, refreshMockSession }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { deviceStore, DRAFT_MAX_AGE_MS } from './deviceStore';
+
+const DRAFT = 'tzipur_children_draft';
+const CONSENT = 'tzipur_reg_consent';
+const NOW = 1_800_000_000_000;
+
+describe('deviceStore', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe('known user', () => {
+    it('is false until set, then true', () => {
+      expect(deviceStore.isKnownUser()).toBe(false);
+      deviceStore.setKnownUser();
+      expect(deviceStore.isKnownUser()).toBe(true);
+    });
+
+    it('ignores values it did not write', () => {
+      localStorage.setItem('tzipur_known_user', 'true');
+      expect(deviceStore.isKnownUser()).toBe(false);
+    });
+  });
+
+  describe('consent', () => {
+    it('round-trips the choices', () => {
+      deviceStore.setConsent({ terms_version: '2026-10-01', marketing_opt_in: true });
+      expect(deviceStore.getConsent()).toEqual({ terms_version: '2026-10-01', marketing_opt_in: true });
+    });
+
+    it('keeps only the known fields', () => {
+      localStorage.setItem(CONSENT, JSON.stringify({ terms_version: 'v1', marketing_opt_in: false, extra: 1 }));
+      expect(deviceStore.getConsent()).toEqual({ terms_version: 'v1', marketing_opt_in: false });
+    });
+
+    it.each([
+      ['missing', null],
+      ['not JSON', '{oops'],
+      ['an array', '[]'],
+      ['an empty version', JSON.stringify({ terms_version: '', marketing_opt_in: false })],
+      ['a non-string version', JSON.stringify({ terms_version: 1, marketing_opt_in: false })],
+      ['a non-boolean opt-in', JSON.stringify({ terms_version: 'v1', marketing_opt_in: 'yes' })],
+    ])('returns null when the value is %s', (_, raw) => {
+      if (raw !== null) localStorage.setItem(CONSENT, raw);
+      expect(deviceStore.getConsent()).toBeNull();
+    });
+
+    it('clears', () => {
+      deviceStore.setConsent({ terms_version: 'v1', marketing_opt_in: false });
+      deviceStore.clearConsent();
+      expect(deviceStore.getConsent()).toBeNull();
+    });
+  });
+
+  describe('children draft', () => {
+    it('returns the children saved within 7 days', () => {
+      deviceStore.setChildrenDraft([{ nickname: 'נועה' }], NOW);
+      expect(deviceStore.getChildrenDraft(NOW + DRAFT_MAX_AGE_MS - 1)).toEqual([{ nickname: 'נועה' }]);
+    });
+
+    it('drops a draft that is 7 days old', () => {
+      deviceStore.setChildrenDraft([{ nickname: 'נועה' }], NOW);
+      expect(deviceStore.getChildrenDraft(NOW + DRAFT_MAX_AGE_MS)).toBeNull();
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('drops a draft dated in the future', () => {
+      deviceStore.setChildrenDraft([], NOW + 1000);
+      expect(deviceStore.getChildrenDraft(NOW)).toBeNull();
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it.each([
+      ['not JSON', '{oops'],
+      ['an array', '[]'],
+      ['a string', '"x"'],
+      ['without a date', JSON.stringify({ children: [] })],
+      ['without children', JSON.stringify({ savedAt: NOW })],
+      ['with children that are not a list', JSON.stringify({ savedAt: NOW, children: {} })],
+    ])('removes a draft that is %s', (_, raw) => {
+      localStorage.setItem(DRAFT, raw);
+      expect(deviceStore.getChildrenDraft(NOW)).toBeNull();
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('returns null when there is no draft', () => {
+      expect(deviceStore.getChildrenDraft(NOW)).toBeNull();
+    });
+
+    it('clears', () => {
+      deviceStore.setChildrenDraft([{}], NOW);
+      deviceStore.clearChildrenDraft();
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+  });
+
+  it('forgets the consent and the draft on logout, but not the known-user flag', () => {
+    deviceStore.setKnownUser();
+    deviceStore.setConsent({ terms_version: 'v1', marketing_opt_in: true });
+    deviceStore.setChildrenDraft([{}]);
+    deviceStore.clearOnLogout();
+    expect(deviceStore.getConsent()).toBeNull();
+    expect(localStorage.getItem(DRAFT)).toBeNull();
+    expect(deviceStore.isKnownUser()).toBe(true);
+  });
+
+  it('never throws when storage is blocked', () => {
+    const blocked = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+
+    expect(() => deviceStore.setKnownUser()).not.toThrow();
+    expect(deviceStore.isKnownUser()).toBe(false);
+    expect(() => deviceStore.setConsent({ terms_version: 'v1', marketing_opt_in: false })).not.toThrow();
+    expect(deviceStore.getConsent()).toBeNull();
+    expect(() => deviceStore.setChildrenDraft([])).not.toThrow();
+    expect(deviceStore.getChildrenDraft()).toBeNull();
+    expect(() => deviceStore.clearOnLogout()).not.toThrow();
+  });
+});

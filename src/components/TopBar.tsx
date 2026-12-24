@@ -40,8 +40,8 @@ export default function TopBar() {
 
       {/* Center */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <Link 
-          to={showProfile ? "/library" : "/"} 
+        <Link
+          to="/"
           className="flex items-center gap-2 pointer-events-auto"
           aria-label={t('components.topBar.home')}
           title={t('components.topBar.home')}

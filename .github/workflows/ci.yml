@@ -1,6 +1,6 @@
 name: CI
 
-# Lint + type check + production build on every pull request (including
+# Lint + unit tests + type check + production build on every pull request (including
 # Dependabot's weekly update PRs) and on every push to main, so nothing is
 # merged blind. `npm run build` runs `tsc -b`, which checks the UI against the
 # backend's response types (src/api/schema.d.ts).
@@ -29,6 +29,9 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Unit tests
+        run: npm test
 
       - name: Type check + build
         run: npm run build
