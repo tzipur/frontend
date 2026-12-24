@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import type { CleanupJobReport, Summary } from '../../../api/metrics';
+import { CleanupCards } from './cleanup';
+import { CLEANUP_JOBS, fmt } from './cleanupJobs';
+
+const none: Summary = { count: 0, total: 0, avg: null, p50: null, p90: null, max: null };
+const some = (avg: number): Summary => ({ count: 2, total: avg * 2, avg, p50: avg, p90: avg, max: avg });
+
+function report(overrides: Partial<CleanupJobReport> = {}): CleanupJobReport {
+  return {
+    runs: { total: 0, ok: 0, failed: 0, refused: 0, skipped: 0 },
+    run_ms: none,
+    last_run: null,
+    users: { found: 0, ok: 0, failed: 0, ms: none },
+    stories: { found: 0, ok: 0, failed: 0, ms: none, per_user: none },
+    images: { found: 0, ok: 0, failed: 0, ms: none, per_user: none },
+    storage_calls: { ok: 0, failed: 0 },
+    ...overrides,
+  };
+}
+
+describe('fmt', () => {
+  it('shows a dash for no value', () => {
+    expect(fmt(null)).toBe('—');
+    expect(fmt(undefined)).toBe('—');
+  });
+  it('keeps 2 decimals below 10 and none above', () => {
+    expect(fmt(0.354)).toBe('0.35');
+    expect(fmt(1234.567)).toBe('1,235');
+  });
+});
+
+describe('CleanupCards', () => {
+  it('shows one card per job, in the order they run', () => {
+    const cleanup = Object.fromEntries(CLEANUP_JOBS.map((v) => [v.job, report()]));
+    render(<CleanupCards cleanup={cleanup} />);
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(titles).toEqual([
+      'Guest stories older than 7 days · 03:30 UTC',
+      'Guests inactive for 30 days · 04:00 UTC',
+      'Storage sweep (images of deleted stories) · 04:03 UTC',
+      'Unfinished registrations (day 7) · 04:30 UTC',
+    ]);
+    expect(screen.getAllByText(/never ran in this window/)).toHaveLength(4);
+  });
+
+  it('shows the counts, the times and the last run of a job', () => {
+    render(<CleanupCards cleanup={{
+      storage_sweep: report({
+        runs: { total: 3, ok: 2, failed: 1, refused: 0, skipped: 0 },
+        last_run: { started_at: '2026-12-24T04:03:05+00:00', status: 'refused', reason: 'too_many_orphans' },
+        images: { found: 12, ok: 10, failed: 2, ms: some(0.5), per_user: some(4) },
+        storage_calls: { ok: 2, failed: 1 },
+      }),
+    }} />);
+    const row = screen.getByRole('row', { name: /^Images 12/ });
+    expect(within(row).getAllByRole('cell').map((c) => c.textContent))
+      .toEqual(['12', '10', '2', '0.5', '0.5', '0.5', '0.5', '1']);
+    expect(screen.getByText(/2026-12-24 04:03 UTC/)).toBeInTheDocument();
+    expect(screen.getByText('refused')).toBeInTheDocument();
+    expect(screen.getByText(/too_many_orphans/)).toBeInTheDocument();
+    expect(screen.getByText(/Storage calls: 2 ok/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^Images per family folder/ })).toHaveTextContent('4');
+  });
+
+  it('leaves out a job the backend did not report', () => {
+    render(<CleanupCards cleanup={{ guest_inactivity: report() }} />);
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
+    expect(screen.queryByText(/Storage calls/)).not.toBeInTheDocument();
+  });
+});

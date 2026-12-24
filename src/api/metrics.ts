@@ -60,6 +60,43 @@ export interface MetricsReport {
     avg_interests_per_child: number;
     parents_with_interests: number;
   };
+  // Optional: a backend from before the cleanup metrics has no such topic.
+  cleanup?: Record<CleanupJob, CleanupJobReport>;
+}
+
+// The jobs that delete data (app/enums.py CleanupJob).
+export type CleanupJob =
+  | 'guest_story_ttl'
+  | 'guest_inactivity'
+  | 'unfinished_registration'
+  | 'storage_sweep';
+
+// count/total/avg/p50/p90/max of a list (milliseconds or counts); null when empty.
+export interface Summary {
+  count: number;
+  total: number;
+  avg: number | null;
+  p50: number | null;
+  p90: number | null;
+  max: number | null;
+}
+
+export interface CleanupEntity {
+  found: number;
+  ok: number;
+  failed: number;
+  ms: Summary;
+}
+
+// One job's runs in the window. Mirrors app/services/metrics.py:_cleanup_topic.
+export interface CleanupJobReport {
+  runs: { total: number; ok: number; failed: number; refused: number; skipped: number };
+  run_ms: Summary;
+  last_run: { started_at: string; status: string; reason: string | null } | null;
+  users: CleanupEntity;
+  stories: CleanupEntity & { per_user: Summary };
+  images: CleanupEntity & { per_user: Summary };
+  storage_calls: { ok: number; failed: number };
 }
 
 /**

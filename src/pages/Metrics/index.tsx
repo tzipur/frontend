@@ -5,6 +5,7 @@ import type { MetricsReport } from '../../api/metrics';
 import {
   Section, Card, StatTile, StatGrid, BarList, LineChart, STATUS,
 } from './components/charts';
+import { CleanupCards } from './components/cleanup';
 import { deviceStore } from '../../lib/deviceStore';
 
 const SECRET_KEY = 'tzipur:metrics_secret';
@@ -228,6 +229,13 @@ export default function MetricsPage() {
                 <StatTile label="Parents with interests" value={r.interests.parents_with_interests} />
               </StatGrid>
             </Section>
+
+            {/* CLEANUP: the jobs that delete data; absent from an older backend */}
+            {r.cleanup && (
+              <Section title="Cleanup (jobs that delete data)">
+                <CleanupCards cleanup={r.cleanup} />
+              </Section>
+            )}
           </>
         )}
       </div>
