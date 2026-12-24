@@ -296,7 +296,7 @@
       "girl": "Girl",
       "other": "Other",
       "interests": "Interests",
-      "interestsHint": "Up to {{n}}, in your own words",
+      "interestsHint": "Up to {{n}} interests separated by commas, in your own words",
       "interest": "New interest",
       "addInterest": "+ Add",
       "removeInterest": "Remove {{name}}",
@@ -339,7 +339,8 @@
       "E42": "Tzipur is for ages 4 to 9 (birth years {{from}} to {{to}})",
       "E43": "You can add up to {{n}} interests",
       "E44": "You can add up to {{n}} children",
-      "E45": "We couldn't save the children's details. Try again, or skip and add them later"
+      "E45": "We couldn't save the children's details. Try again, or skip and add them later",
+      "E46": "A nickname may hold only letters, spaces, an apostrophe (') and a hyphen (-)"
     }
   },
   "signin": {

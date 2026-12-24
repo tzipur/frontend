@@ -126,6 +126,12 @@ describe('normalizers', () => {
     expect(nicknameKey(' NOA  lee')).toBe(nicknameKey('noa lee'));
   });
 
+  it('keeps a geresh or a curly apostrophe in a nickname as a plain apostrophe', () => {
+    expect(normalizeNickname('ג׳וני')).toBe("ג'וני");
+    expect(normalizeNickname('O’Brien')).toBe("O'Brien");
+    expect(nicknameKey('ג׳וני')).toBe(nicknameKey("ג'וני"));
+  });
+
   it('strips control and direction characters from interests and turns commas into spaces', () => {
     expect(normalizeInterest('‮דינו\u0007זאורים,  חלל ')).toBe('דינוזאורים חלל');
     expect(normalizeInterest(' , ')).toBe('');
@@ -161,11 +167,35 @@ describe('validateChildren', () => {
   it.each([
     ['too short', 'א'],
     ['too long', 'א'.repeat(31)],
+    ['too long, counting the apostrophes', "ג'".repeat(16)],
+  ])('flags a nickname that is %s with E40', (_, nickname) => {
+    expect(validateChildren([child({ nickname })], [], rules)[0].nickname).toBe('E40');
+  });
+
+  it.each([
+    ["ז'וז'ו"],
+    ["ג'ורג'"],
+    ['ג׳וני'],
+    ['אנה-מריה'],
+    ["O'Brien"],
+    ['Mary-Jane Lee'],
+  ])('accepts the nickname %s', (nickname) => {
+    expect(validateChildren([child({ nickname })], [], rules)[0].nickname).toBeUndefined();
+  });
+
+  it.each([
     ['made of digits', 'נועה2'],
     ['an emoji', 'נועה😀'],
     ['punctuation', 'נועה!'],
-  ])('flags a nickname that is %s with E40', (_, nickname) => {
-    expect(validateChildren([child({ nickname })], [], rules)[0].nickname).toBe('E40');
+    ['an apostrophe first', "'נועה"],
+    ['two apostrophes', "נו''עה"],
+    ['a hyphen first', '-נועה'],
+    ['a hyphen last', 'נועה-'],
+    ['two hyphens', 'אנה--מריה'],
+    ['a space next to a hyphen', 'אנה -מריה'],
+    ['nikud', 'נוֹעָה'],
+  ])('flags a nickname with %s with E46', (_, nickname) => {
+    expect(validateChildren([child({ nickname })], [], rules)[0].nickname).toBe('E46');
   });
 
   it('measures the nickname after trimming', () => {

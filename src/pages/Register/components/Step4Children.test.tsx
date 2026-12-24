@@ -119,6 +119,13 @@ describe('Step4Children', () => {
       expect(nickname()).toHaveAccessibleDescription(t('register.errors.E40', { min: 2, max: 30 }));
     });
 
+    it('shows its own error for a character a nickname may not hold', async () => {
+      await renderStep();
+      fireEvent.change(nickname(), { target: { value: 'נועה!' } });
+      fireEvent.blur(nickname());
+      expect(nickname()).toHaveAccessibleDescription(t('register.errors.E46'));
+    });
+
     it('flags a nickname the family already has', async () => {
       await renderStep();
       fireEvent.change(nickname(), { target: { value: ' איתי ' } });

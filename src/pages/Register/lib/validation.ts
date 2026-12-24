@@ -35,9 +35,19 @@ export function passwordProblem(password: string): Extract<ErrorId, 'E30' | 'E32
   return null;
 }
 
-const NICKNAME_PATTERN = /^[a-zA-Zא-ת ]+$/;
+/**
+ * Hebrew or English letters. An apostrophe may follow a letter (ז'וז'ו,
+ * ג'ורג'), and a single space or hyphen joins two words (אנה-מריה). The
+ * server has the same rule (REG 4.7).
+ */
+const NICKNAME_WORD = "[a-zA-Zא-ת]+(?:'[a-zA-Zא-ת]+)*'?";
+const NICKNAME_PATTERN = new RegExp(`^${NICKNAME_WORD}(?:[ -]${NICKNAME_WORD})*$`);
 
-export const normalizeNickname = (nickname: string) => nickname.normalize('NFC').trim().replace(/\s+/g, ' ');
+/** A geresh (׳) and a curly apostrophe (’) are kept as a plain one, so that ג'וני and ג׳וני are the same name. */
+const APOSTROPHES = /[׳’]/g;
+
+export const normalizeNickname = (nickname: string) =>
+  nickname.normalize('NFC').replace(APOSTROPHES, "'").trim().replace(/\s+/g, ' ');
 
 /** Nicknames are unique within the family, ignoring case. */
 export const nicknameKey = (nickname: string) => normalizeNickname(nickname).toLowerCase();
@@ -61,7 +71,7 @@ export const isPristine = (child: ChildDraft) =>
   !child.nickname.trim() && child.birth_year === null && child.gender === null && child.interests.length === 0;
 
 export interface ChildErrors {
-  nickname?: Extract<ErrorId, 'E40' | 'E41'>;
+  nickname?: Extract<ErrorId, 'E40' | 'E41' | 'E46'>;
   birth_year?: Extract<ErrorId, 'E42'>;
 }
 
@@ -76,8 +86,10 @@ export function validateChildren(forms: ChildDraft[], familyNicknames: string[],
     const errors: ChildErrors = {};
     const nickname = normalizeNickname(form.nickname);
     const length = [...nickname].length;
-    if (length < rules.nickname_min || length > rules.nickname_max || !NICKNAME_PATTERN.test(nickname)) {
+    if (length < rules.nickname_min || length > rules.nickname_max) {
       errors.nickname = 'E40';
+    } else if (!NICKNAME_PATTERN.test(nickname)) {
+      errors.nickname = 'E46';
     } else {
       const key = nicknameKey(nickname);
       if (taken.has(key)) errors.nickname = 'E41';
