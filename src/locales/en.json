@@ -244,7 +244,7 @@
       "title": "Let's start with your email",
       "subtitle": "We'll send a 6-digit code to it",
       "email": "Email",
-      "terms": "I am a parent or guardian over 18. I have read and agree to the Terms of Use and the Privacy Policy, including keeping information about my children to create stories",
+      "terms": "I am a parent or guardian over 18. I have read and agree to the <terms>Terms of Use</terms> and the <privacy>Privacy Policy</privacy>, including keeping information about my children to create stories",
       "marketing": "I'd like to get updates and marketing content (optional)",
       "submit": "Send code",
       "haveAccount": "Already have an account?",
@@ -400,6 +400,19 @@
       "bear": "Bear",
       "unicorn": "Unicorn",
       "default": "Bird"
+    }
+  },
+  "legal": {
+    "title": "Terms and privacy",
+    "version": "Version: {{date}}",
+    "close": "Close",
+    "terms": {
+      "title": "Terms of use",
+      "placeholder": "The full terms of use will be published here soon."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "placeholder": "The full privacy policy will be published here soon."
     }
   }
 }

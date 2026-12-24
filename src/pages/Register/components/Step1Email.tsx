@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Loader2 } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Button } from '../../../components/Button';
+import TermsSheet from '../../../components/Legal/TermsSheet';
 import { TERMS_VERSION } from '../../../api/registration';
 import type { RegConsent } from '../../../lib/deviceStore';
+import type { LegalSection } from '../../../lib/legal';
 import type { RegistrationActions } from '../hooks/useRegistration';
 import { useCooldown } from '../hooks/useCooldown';
 import { useHeadingFocus } from '../hooks/useHeadingFocus';
@@ -39,6 +41,21 @@ export default function Step1Email({ email: initialEmail, consent, consentOnly, 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const { coolingDown, start: startCooldown } = useCooldown();
+  // The Terms and privacy sheet (REG 3.1.1), and the link that opened it, to return focus to.
+  const [sheet, setSheet] = useState<LegalSection | null>(null);
+  const sheetOpener = useRef<HTMLAnchorElement | null>(null);
+
+  const openSheet = (section: LegalSection) => (event: MouseEvent<HTMLAnchorElement>) => {
+    // The link sits in the checkbox label: no navigation, and no toggling the checkbox.
+    event.preventDefault();
+    sheetOpener.current = event.currentTarget;
+    setSheet(section);
+  };
+
+  const closeSheet = () => {
+    setSheet(null);
+    sheetOpener.current?.focus();
+  };
 
   const showErrors = (next: FieldErrors) => {
     setErrors(next);
@@ -132,7 +149,15 @@ export default function Step1Email({ email: initialEmail, consent, consentOnly, 
               aria-invalid={errors.terms ? true : undefined}
               aria-describedby={errors.terms ? 'reg-terms-error' : undefined}
             />
-            <span>{t('register.step1.terms')}</span>
+            <span>
+              <Trans
+                i18nKey="register.step1.terms"
+                components={{
+                  terms: <a href="/terms" className={linkClass} onClick={openSheet('terms')} />,
+                  privacy: <a href="/privacy" className={linkClass} onClick={openSheet('privacy')} />,
+                }}
+              />
+            </span>
           </label>
           {errors.terms && (
             <p id="reg-terms-error" role="alert" className={fieldErrorClass}>
@@ -164,6 +189,8 @@ export default function Step1Email({ email: initialEmail, consent, consentOnly, 
           </Link>
         </p>
       )}
+
+      {sheet && <TermsSheet section={sheet} onClose={closeSheet} />}
     </form>
   );
 }

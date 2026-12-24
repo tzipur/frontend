@@ -10,8 +10,11 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { signOutOnDevice } from '../lib/account';
 
+/** Legal pages anyone may open, with or without an account (PROF 2.6). */
+const PUBLIC_PAGES = new Set(['/terms', '/privacy']);
+
 /** Screens a device with a saved, signed-out account may still open. */
-const OPEN_WHEN_LOCKED = new Set(['/login', '/login/pin', '/register', '/reset-password', '/welcome']);
+const OPEN_WHEN_LOCKED = new Set(['/login', '/login/pin', '/register', '/reset-password', '/welcome', ...PUBLIC_PAGES]);
 
 /**
  * RootLayout — Mobile-first app shell.
@@ -32,8 +35,9 @@ export default function RootLayout() {
   }, [navigate]);
 
   // SIGN 2.1: a signed-in account that never finished registering goes back to it (REG 2.3).
+  // The legal pages stay open to it, e.g. from a link outside the app.
   useEffect(() => {
-    if (needsRegistration && !isLoggedIn && location.pathname !== '/register') {
+    if (needsRegistration && !isLoggedIn && location.pathname !== '/register' && !PUBLIC_PAGES.has(location.pathname)) {
       navigate('/register', { replace: true });
     }
   }, [needsRegistration, isLoggedIn, location.pathname, navigate]);

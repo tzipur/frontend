@@ -60,7 +60,13 @@ async function renderRegister({ history = ['/welcome'] } = {}) {
 const heading = (key: string) => screen.getByRole('heading', { name: t(key) });
 const progress = (n: number) => screen.getByRole('list', { name: t('register.progress.label', { n }) });
 const emailInput = () => screen.queryByLabelText(t('register.step1.email'));
-const terms = () => screen.getByRole('checkbox', { name: t('register.step1.terms') });
+/** The text of a key, without the tags that mark its links. */
+const plain = (key: string) => t(key).replace(/<\/?\w+>/g, '');
+/** The text of one tagged link in a key, e.g. <terms>…</terms>. */
+const linkText = (key: string, tag: string) => new RegExp(`<${tag}>(.*?)</${tag}>`).exec(t(key))![1];
+const terms = () => screen.getByRole('checkbox', { name: plain('register.step1.terms') });
+const termsLink = (tag: 'terms' | 'privacy') => screen.getByRole('link', { name: linkText('register.step1.terms', tag) });
+const sheet = () => screen.queryByRole('dialog', { name: t('legal.title') });
 const marketing = () => screen.getByRole('checkbox', { name: t('register.step1.marketing') });
 const button = (key: string) => screen.getByRole('button', { name: t(key) });
 const press = (key: string) => act(async () => void fireEvent.click(button(key)));
@@ -244,6 +250,43 @@ describe('Register', () => {
       await sendCode();
       expect(await toast('E03')).toBeInTheDocument();
       expect(button('register.step1.submit')).toBeDisabled();
+    });
+
+    it('opens the terms in a sheet, and the step keeps its state (REG 3.1.1)', async () => {
+      await renderRegister();
+      fireEvent.change(emailInput()!, { target: { value: EMAIL } });
+      fireEvent.click(marketing());
+      expect(termsLink('terms')).toHaveAttribute('href', '/terms');
+      fireEvent.click(termsLink('terms'));
+      expect(sheet()).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: t('legal.terms.title') })).toHaveFocus();
+      expect(terms()).not.toBeChecked();
+      expect(screen.queryByTestId('location')).toBeNull();
+      fireEvent.click(button('legal.close'));
+      expect(sheet()).toBeNull();
+      expect(termsLink('terms')).toHaveFocus();
+      expect(emailInput()).toHaveValue(EMAIL);
+      expect(marketing()).toBeChecked();
+    });
+
+    it('opens the sheet at the privacy policy; Escape closes it', async () => {
+      await renderRegister();
+      fireEvent.click(termsLink('privacy'));
+      expect(screen.getByRole('heading', { name: t('legal.privacy.title') })).toHaveFocus();
+      fireEvent.keyDown(screen.getByRole('heading', { name: t('legal.privacy.title') }), { key: 'Escape' });
+      expect(sheet()).toBeNull();
+      expect(termsLink('privacy')).toHaveFocus();
+    });
+
+    it('closes the sheet from the backdrop, and keeps Tab inside it', async () => {
+      await renderRegister();
+      fireEvent.click(termsLink('terms'));
+      fireEvent.keyDown(screen.getByRole('heading', { name: t('legal.terms.title') }), { key: 'Tab' });
+      expect(button('legal.close')).toHaveFocus();
+      fireEvent.keyDown(button('legal.close'), { key: 'Tab' });
+      expect(button('legal.close')).toHaveFocus();
+      fireEvent.click(screen.getByTestId('terms-backdrop'));
+      expect(sheet()).toBeNull();
     });
   });
 

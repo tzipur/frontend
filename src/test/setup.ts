@@ -39,6 +39,9 @@ if (!('ResizeObserver' in window)) {
 if (!('IntersectionObserver' in window)) {
   Object.assign(window, { IntersectionObserver: NoopObserver });
 }
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
 
 beforeEach(() => {
   resetSupabaseMock();

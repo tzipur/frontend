@@ -18,6 +18,8 @@ function renderLayout(auth = makeAuth({ isLoggedIn: true, userId: 'u-1' }), url 
             <Route path="/library" element={<p>library</p>} />
             <Route path="/login" element={<p>login</p>} />
             <Route path="/register" element={<p>register</p>} />
+            <Route path="/terms" element={<p>terms</p>} />
+            <Route path="/privacy" element={<p>privacy</p>} />
           </Route>
         </Routes>
       </MemoryRouter>
@@ -70,6 +72,19 @@ describe('RootLayout', () => {
   it('sends an account that never finished registering back to registration (SIGN 2.1)', () => {
     renderLayout(makeAuth({ needsRegistration: true }));
     expect(screen.getByText('register')).toBeInTheDocument();
+  });
+
+  it('keeps the legal pages open to an unfinished registration (PROF 2.6)', () => {
+    renderLayout(makeAuth({ needsRegistration: true }), '/privacy');
+    expect(screen.getByText('privacy')).toBeInTheDocument();
+    expect(screen.getByText('top bar')).toBeInTheDocument();
+  });
+
+  it('sends a signed-out saved account home, but not from the legal pages', () => {
+    renderLayout(makeAuth({ hasSavedId: true }), '/library');
+    expect(screen.getByText('home')).toBeInTheDocument();
+    renderLayout(makeAuth({ hasSavedId: true }), '/terms');
+    expect(screen.getByText('terms')).toBeInTheDocument();
   });
 
   it('stops listening once it is gone', () => {

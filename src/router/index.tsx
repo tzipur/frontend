@@ -16,6 +16,7 @@ const ReadingPage = lazy(() => import('../pages/Reading'));
 const PreviewPage = lazy(() => import('../pages/Preview'));
 const LibraryPage = lazy(() => import('../pages/Library'));
 const MetricsPage = lazy(() => import('../pages/Metrics'));
+const TermsPage = lazy(() => import('../pages/Terms'));
 
 const getHasSeenOnboarding = () => {
   return deviceStore.local.get('has_seen_onboarding') === 'true';
@@ -77,6 +78,15 @@ export const router = createBrowserRouter([
       {
         path: 'library',
         element: <LibraryPage />,
+      },
+      {
+        // Terms and privacy (PROF 3.8): one page, opened at the section the address names.
+        path: 'terms',
+        element: <TermsPage />,
+      },
+      {
+        path: 'privacy',
+        element: <TermsPage />,
       },
     ],
   },
