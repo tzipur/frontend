@@ -9,6 +9,7 @@ import './index.css';
 import './i18n';
 import { AuthProvider } from './contexts/AuthContext';
 import { pingServer } from './api/api';
+import { listenForInstallOffer } from './hooks/usePWAInstall';
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
@@ -55,6 +56,9 @@ window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
   window.location.reload();
 });
+
+// Before the first render, or the browser's install offer can come and go unheard.
+listenForInstallOffer();
 
 // Ping the server to wake it up (useful for free tier hosting like Render)
 // Doing this here ensures it fires on explicit app initialization.
