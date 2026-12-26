@@ -115,6 +115,13 @@ export const registrationRequests = {
     const response = await api.post<RegistrationResult>('/users/me/registration', consent, config);
     return response.data;
   },
+  /**
+   * REG 4.8: 4.2 answered email_exists, so the server emails the owner of that
+   * address. It answers 202 with no body whatever the address.
+   */
+  noticeExistingAccount: async (email: string): Promise<void> => {
+    await api.post('/users/me/registration/existing-account', { email }, config);
+  },
   /** REG 4.7: adds children to the caller's family, all or none. */
   addChildren: async (children: NewChild[]): Promise<void> => {
     await api.post('/users/me/children', { children }, config);

@@ -118,6 +118,18 @@ describe('the API client', () => {
       expect(config.handlesAuthErrors).toBe(true);
     });
 
+    it('posts the address to 4.8 and expects no body back', async () => {
+      adapter.mockImplementation(async (config) => ({ ...answer(config, ''), status: 202 }));
+
+      await expect(registrationRequests.noticeExistingAccount('dana@example.com')).resolves.toBeUndefined();
+
+      const config = adapter.mock.calls[0][0];
+      expect(config.method).toBe('post');
+      expect(config.url).toBe('/users/me/registration/existing-account');
+      expect(JSON.parse(config.data)).toEqual({ email: 'dana@example.com' });
+      expect(config.handlesAuthErrors).toBe(true);
+    });
+
     it('posts all the children in one 4.7 request', async () => {
       adapter.mockImplementation(async (config) => answer(config, null));
       const child = { child_nickname: 'נועה', birth_year: 2020, avatar_id: 'fox', interests: [] };

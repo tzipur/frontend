@@ -24,6 +24,7 @@ import {
 
 const requests = vi.hoisted(() => ({
   register: vi.fn(),
+  noticeExistingAccount: vi.fn<(email: string) => Promise<void>>(),
   addChildren: vi.fn(),
   listChildren: vi.fn(),
 }));
@@ -61,6 +62,7 @@ let warn: MockInstance<typeof console.warn>;
 beforeEach(() => {
   getToken.mockReset().mockResolvedValue('captcha-token');
   requests.register.mockReset();
+  requests.noticeExistingAccount.mockReset().mockResolvedValue(undefined);
   requests.addChildren.mockReset();
   requests.listChildren.mockReset();
   warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -158,6 +160,28 @@ describe('sendCode (4.2)', () => {
     withSession();
     auth.updateUser.mockResolvedValue(failed(api(422, 'email_exists')));
     await expect(sendCode(EMAIL, getToken)).resolves.toEqual({ ok: true, emailExists: true });
+  });
+
+  it('asks the server to email the owner of an address that has an account (4.8)', async () => {
+    withSession();
+    auth.updateUser.mockResolvedValue(failed(api(422, 'email_exists')));
+    await sendCode(EMAIL, getToken);
+    expect(requests.noticeExistingAccount).toHaveBeenCalledExactlyOnceWith(EMAIL);
+  });
+
+  it('does not wait for that email, or care whether it fails', async () => {
+    withSession();
+    auth.updateUser.mockResolvedValue(failed(api(422, 'email_exists')));
+    requests.noticeExistingAccount.mockReturnValueOnce(new Promise(() => {}));
+    await expect(sendCode(EMAIL, getToken)).resolves.toEqual({ ok: true, emailExists: true });
+    requests.noticeExistingAccount.mockRejectedValueOnce(httpError(500));
+    await expect(sendCode(EMAIL, getToken)).resolves.toEqual({ ok: true, emailExists: true });
+  });
+
+  it('sends no such email when a code went out', async () => {
+    withSession();
+    await expect(sendCode(EMAIL, getToken)).resolves.toEqual({ ok: true, emailExists: false });
+    expect(requests.noticeExistingAccount).not.toHaveBeenCalled();
   });
 
   it('gets a new anonymous session once when the session is gone', async () => {

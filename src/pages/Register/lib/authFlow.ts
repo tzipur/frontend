@@ -140,8 +140,18 @@ export async function ensureSession(getToken: GetToken): Promise<ErrorId | null>
 export type SendResult = { ok: true; emailExists: boolean } | { ok: false; error: ErrorId };
 
 /**
+ * REG 4.8: the owner of an address that already has an account gets an email
+ * about the attempt. Not awaited, and a failure is ignored, so the screen moves
+ * on exactly as after a real send.
+ */
+function tellExistingAccount(email: string): void {
+  registrationRequests.noticeExistingAccount(email).catch(() => {});
+}
+
+/**
  * REG 4.2: attaches the email and sends the code. An address that already
- * has an account counts as success, so the screen never tells (REG-LCK12).
+ * has an account counts as success, so the screen never tells (REG-LCK12);
+ * its owner is told by email instead (4.8).
  */
 export async function sendCode(email: string, getToken: GetToken): Promise<SendResult> {
   const started = await ensureSession(getToken);
@@ -150,7 +160,10 @@ export async function sendCode(email: string, getToken: GetToken): Promise<SendR
     const result = await call(() => supabase.auth.updateUser({ email }));
     if (result.ok) return { ok: true, emailExists: false };
     const problem = result.problem;
-    if (hasCode(problem, 'email_exists')) return { ok: true, emailExists: true };
+    if (hasCode(problem, 'email_exists')) {
+      tellExistingAccount(email);
+      return { ok: true, emailExists: true };
+    }
     if (isSessionLost(problem)) {
       // A guest with nothing stored yet gets a new anonymous session and one retry.
       if (tries > 0) return { ok: false, error: 'E05' };
