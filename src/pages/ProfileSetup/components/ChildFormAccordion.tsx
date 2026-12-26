@@ -224,7 +224,11 @@ export function ChildFormAccordion({
 
               {/* Actions */}
               <div className="pt-4 border-t border-tzipur-border/30">
+                {/* Save first, so it sits on the right in Hebrew; cancel or delete on the left. */}
                 <ButtonGroup>
+                  <Button variant="primary" type="button" onClick={onSave}>
+                    {t('profile.save')}
+                  </Button>
                   {isSaved ? (
                     <Button variant="destructive" type="button" onClick={onDeleteRequest}>
                       <Trash2 size={18} strokeWidth={2.5} />
@@ -235,9 +239,6 @@ export function ChildFormAccordion({
                       {t('profile.cancel')}
                     </Button>
                   )}
-                  <Button variant="primary" type="button" onClick={onSave}>
-                    {t('profile.save')}
-                  </Button>
                 </ButtonGroup>
               </div>
             </div>
