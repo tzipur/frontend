@@ -111,7 +111,7 @@ export default function LoginPage() {
   const passwordError = errors.password ? 'login-password-error' : undefined;
 
   return (
-    <div className="flex w-full flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
       <form
         noValidate
         className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-5"

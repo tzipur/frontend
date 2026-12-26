@@ -27,7 +27,7 @@ export default function ResetPasswordPage() {
   if (signedInAtOpen) return <Navigate to="/" replace />;
 
   return (
-    <div className="flex w-full flex-1 flex-col px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 sm:py-6" dir="rtl">
       <div className="mx-auto flex w-full max-w-sm flex-col gap-5">
         {!online && <OfflineBanner />}
         <ProgressSteps step={step} steps={STEPS} labelKey="signin.reset.progress.label" />

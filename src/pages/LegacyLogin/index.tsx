@@ -17,7 +17,7 @@ export default function LegacyLoginScreen() {
   const pinTitle = error ? t('auth.error') : t('auth.pinLabel');
 
   return (
-    <div className="flex-1 w-full flex flex-col px-4 py-2 sm:px-6 sm:py-6" dir="rtl">
+    <div className="flex-1 min-h-0 w-full flex flex-col overflow-y-auto px-4 py-2 sm:px-6 sm:py-6" dir="rtl">
       <div className="flex-1 w-full flex flex-col justify-between">
         <div className="flex flex-col flex-1 justify-between space-y-4 sm:space-y-6 max-w-sm mx-auto w-full">
           <motion.div

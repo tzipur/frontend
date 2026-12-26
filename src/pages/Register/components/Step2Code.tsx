@@ -57,6 +57,10 @@ export default function Step2Code({ email, sentAt, online, actions, variant = 'r
   const left = sentAt === null ? 0 : sentAt + RESEND_AFTER_MS - now;
   const secondsLeft = Math.min(RESEND_AFTER_MS / 1000, Math.max(0, Math.ceil(left / 1000)));
   const canResend = secondsLeft === 0;
+  // E-13 counts from the first code of this visit to the step, so a resend
+  // doesn't hide it again (a clock that jumped back counts from now).
+  const [hintAt] = useState(() => (sentAt === null ? 0 : Math.min(sentAt, Date.now()) + RESEND_AFTER_MS));
+  const showHint = !recovery && now >= hintAt;
 
   const verify = async (digits: string) => {
     if (verifying || codeCooldown.coolingDown) return;
@@ -156,6 +160,18 @@ export default function Step2Code({ email, sentAt, online, actions, variant = 'r
         )}
       </div>
 
+      {/* E-13, under the code boxes: after 60 seconds on this step, and it stays. */}
+      <div aria-live="polite">
+        {showHint && (
+          <p className="rounded-2xl bg-tzipur-sand px-4 py-3 text-sm text-tzipur-brown">
+            {t(errorKey('E13'))}{' '}
+            <Link to="/login" state={{ email }} className={linkClass}>
+              {t('register.step2.login')}
+            </Link>
+          </p>
+        )}
+      </div>
+
       <Button
         type="submit"
         fullWidth
@@ -186,16 +202,6 @@ export default function Step2Code({ email, sentAt, online, actions, variant = 'r
         </button>
       </div>
 
-      <div aria-live="polite">
-        {canResend && !recovery && (
-          <p className="rounded-2xl bg-tzipur-sand px-4 py-3 text-sm text-tzipur-brown">
-            {t(errorKey('E13'))}{' '}
-            <Link to="/login" state={{ email }} className={linkClass}>
-              {t('register.step2.login')}
-            </Link>
-          </p>
-        )}
-      </div>
     </form>
   );
 }

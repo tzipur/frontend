@@ -179,6 +179,29 @@ describe('Step2Code', () => {
       expect(screen.queryByRole('link', { name: t('register.step2.login') })).toBeNull();
     });
 
+    it('keeps the login hint when a new code restarts the countdown', () => {
+      vi.useFakeTimers();
+      const loginLink = () => screen.queryByRole('link', { name: t('register.step2.login') });
+      const view = renderStep();
+      tick(RESEND_AFTER_MS);
+      expect(loginLink()).not.toBeNull();
+      view.rerender(<Step2Code email={EMAIL} sentAt={Date.now()} online actions={actions} />);
+      expect(timer()).toHaveTextContent(t('register.errors.E21', { n: 60 }));
+      expect(loginLink()).not.toBeNull();
+    });
+
+    it('shows the login hint under the code boxes, above the button', () => {
+      renderStep({ sentAt: null });
+      const hint = screen.getByText(t('register.errors.E13'), { exact: false });
+      expect(hint.compareDocumentPosition(verifyButton()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(codeInput().compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('shows no login hint when resetting a password', () => {
+      render(<Step2Code variant="recovery" email={EMAIL} sentAt={null} online actions={actions} />, { wrapper: Router });
+      expect(screen.queryByText(t('register.errors.E13'), { exact: false })).toBeNull();
+    });
+
     it('clears the typed code after a new one is sent', async () => {
       renderStep({ sentAt: null });
       typeCode('12');
