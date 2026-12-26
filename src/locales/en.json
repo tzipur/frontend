@@ -159,7 +159,10 @@
       "create": "Create a new story",
       "save": "Save story",
       "readAgain": "Read again",
-      "coachingTitle": "Tip for Parents"
+      "coachingTitle": "Tip for Parents",
+      "toChild": "To {{name}}'s shelf",
+      "toGeneral": "To the general library",
+      "saved": "The story was saved to the library"
     }
   },
   "main": {
@@ -172,7 +175,9 @@
       "title": "The library",
       "count_one": "1 story",
       "count_other": "{{count}} stories",
-      "empty": "No stories yet"
+      "empty": "No stories yet",
+      "ready_one": "1 ready to read",
+      "ready_other": "{{count}} ready to read"
     },
     "account": {
       "title": "My account",
@@ -180,36 +185,63 @@
     }
   },
   "library": {
-    "title": "The Library",
-    "empty": {
-      "text": "No stories yet",
-      "create": "Create first story"
+    "title": "The library",
+    "loading": "Loading the library…",
+    "retry": "Try again",
+    "emptyAll": "No stories yet",
+    "addChild": "Add a child",
+    "banner": {
+      "create": "Create a new story",
+      "createFor": "A new story for {{name}}"
     },
-    "guestWarning": {
-      "title": "Don't lose your stories!",
-      "message": "You're currently browsing as a guest. To save this story and return to it later, we recommend creating an account.",
-      "registerBtn": "Register Now",
-      "dismissBtn": "Maybe Later"
+    "ready": {
+      "title": "Ready to read",
+      "forChild": "For {{name}}",
+      "daysLeft_one": "1 day left",
+      "daysLeft_other": "{{count}} days left",
+      "save": "Save",
+      "read": "Read"
     },
-    "shareBanner": {
-      "title": "Share Tzipur with other families"
+    "shelves": {
+      "title": "Shelves"
     },
-    "createBanner": {
-      "title": "Create a new story"
+    "shelf": {
+      "childTitle": "{{name}}'s shelf",
+      "generalTitle": "General library",
+      "count_one": "1 story",
+      "count_other": "{{count}} stories",
+      "generalCount_one": "1 story not assigned to a child",
+      "generalCount_other": "{{count}} stories not assigned to a child",
+      "empty": "No stories on this shelf yet"
     },
-    "meta": {
-      "for": "For",
-      "speak": "Speaking",
-      "write": "Writing",
-      "createdForOn": "Created for {{child}} on {{date}}",
-      "createdOn": "Created {{date}}"
+    "card": {
+      "reads_zero": "Not read yet",
+      "reads_one": "Read once",
+      "reads_other": "Read {{count}} times"
     },
-    "dates": {
-      "today": "Today",
-      "yesterday": "Yesterday",
-      "daysAgo": "{{count}} days ago"
+    "picker": {
+      "saveTitle": "Save to which shelf?",
+      "moveTitle": "Move to which shelf?",
+      "current": "Current shelf",
+      "save": "Save",
+      "move": "Move"
     },
-    "defaultChild": "Child"
+    "toast": {
+      "savedToChild": "The story was saved to {{name}}'s shelf",
+      "savedToGeneral": "The story was saved to the general library",
+      "saved": "The story was saved to the library",
+      "movedToChild": "The story was moved to {{name}}'s shelf",
+      "movedToGeneral": "The story was moved to the general library",
+      "moved": "The story was moved"
+    },
+    "errors": {
+      "E50": "We couldn't load the library",
+      "E51": "We couldn't save the story. Try again",
+      "E52": "This story no longer exists",
+      "E53": "The change wasn't saved. Try again",
+      "E59": "The library is full. Delete stories to make room",
+      "E60": "This child is no longer on the list"
+    }
   },
   "components": {
     "topBar": {

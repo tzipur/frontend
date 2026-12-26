@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
 import i18n from '../i18n';
 import { AuthContext } from '../contexts/AuthContext';
@@ -55,7 +56,10 @@ export function renderPage(
   { path = '/', url, state, auth, history = [], withToaster = false }: Options = {},
 ) {
   const authValue = makeAuth(auth);
+  // For code that reads or writes the cache directly; the pages' hooks are mocked.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const result = render(
+    <QueryClientProvider client={queryClient}>
     <AuthContext.Provider value={authValue}>
       <MemoryRouter initialEntries={[...history, { pathname: url ?? path, state }]}>
         <Routes>
@@ -64,7 +68,8 @@ export function renderPage(
         </Routes>
       </MemoryRouter>
       {withToaster && <Toaster />}
-    </AuthContext.Provider>,
+    </AuthContext.Provider>
+    </QueryClientProvider>,
   );
-  return { ...result, auth: authValue };
+  return { ...result, auth: authValue, queryClient };
 }

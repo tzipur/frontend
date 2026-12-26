@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/useAuth';
 import { useProfile, useGenerateStory } from '../../../api';
@@ -16,6 +16,7 @@ const RETRYABLE = new Set<AnyErrorId>(['E01', 'E02']);
 
 export function useCreation() {
     const navigate = useNavigate();
+    const location = useLocation();
     const { t } = useTranslation();
     const { isLoggedIn, userId } = useAuth();
 
@@ -24,7 +25,11 @@ export function useCreation() {
 
     const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
     const [freeText, setFreeText] = useState('');
-    const [selectedChild, setSelectedChild] = useState<string>('');
+    // A shelf's banner (06) and the end page's new story open Create with their child chosen.
+    const [selectedChild, setSelectedChild] = useState<string>(() => {
+        const childId: unknown = location.state?.childId;
+        return typeof childId === 'string' ? childId : '';
+    });
 
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -89,14 +94,16 @@ export function useCreation() {
             onSuccess: (data) => {
                 // A safety block never lands here: the server answers it as an
                 // error, handled in onError below.
+                // No parent signed in: the session is the anonymous one from
+                // ensureSession, so the id the server made is a guest's, with or
+                // without guest mode. Only signing in or registering marks a
+                // parent (markSignedIn); a guest marked as one would be offered
+                // parent-only actions that answer 403, like Save (LIB 4.2).
                 if (!userId && data.user.user_id) {
-                    const newUserId = data.user.user_id;
-                    deviceStore.local.set('user_id', newUserId);
-                    if (deviceStore.session.get('guest_mode') === 'true') {
-                        deviceStore.session.set('guest_user_id', newUserId);
-                    } else {
-                        deviceStore.session.set('active_user_id', newUserId);
-                    }
+                    const guestId = data.user.user_id;
+                    deviceStore.local.set('user_id', guestId);
+                    deviceStore.session.set('guest_mode', 'true');
+                    deviceStore.session.set('guest_user_id', guestId);
                     window.dispatchEvent(new Event('auth_changed'));
                 }
 

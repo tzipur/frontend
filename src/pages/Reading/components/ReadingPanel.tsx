@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DynamicText from '../../../components/DynamicText';
 import EndPage from './EndPage';
 import type { PageInfo } from '../hooks/useReadingPage';
+import type { ReadableStory } from '../../../api/stories';
 
 interface ReadingPanelProps {
   currentPageIndex: number;
@@ -16,6 +17,8 @@ interface ReadingPanelProps {
   goFirst: () => void;
   coachingTip?: string;
   storyId?: string;
+  /** The story, for the end page's save. */
+  story?: ReadableStory;
 }
 
 const pageVariants = {
@@ -55,7 +58,8 @@ export default function ReadingPanel({
   goPrev,
   goFirst,
   coachingTip,
-  storyId
+  storyId,
+  story
 }: ReadingPanelProps) {
   // Resets per page: the panel remounts on each page (key={currentPageIndex}),
   // so an expired/broken chapter image falls back to the title alone.
@@ -139,7 +143,7 @@ export default function ReadingPanel({
           </div>
         ) : (
           /* End Page Component */
-          <EndPage goPrev={goPrev} goFirst={goFirst} coachingTip={coachingTip} storyId={storyId} />
+          <EndPage goPrev={goPrev} goFirst={goFirst} coachingTip={coachingTip} storyId={storyId} story={story} />
         )}
       </motion.main>
     </AnimatePresence>

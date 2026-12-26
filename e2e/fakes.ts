@@ -26,7 +26,16 @@ export interface FakeStory {
   created_for: string | null;
   created_at: string;
   cover_image_url: string | null;
+  /** approved: on a shelf. pending: ready to read, or a guest's story (LIB 2.1). */
+  status: 'approved' | 'pending';
+  read_count: number;
+  last_read_at: string | null;
+  chapters: { chapter_num: number; chapter_name?: string; text: string }[];
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** A ready story's days left, counted from when the app asks (LIB 3.2). */
+const READY_DAYS_LEFT = 5;
 
 export interface FakeUser {
   id: string;
@@ -136,13 +145,36 @@ export class FakeWorld {
     return this.addUser({ isAnonymous: true, ...fields });
   }
 
-  story(title: string): FakeStory {
+  /** A saved story, on the general shelf unless `created_for` says otherwise. */
+  story(title: string, fields: Partial<FakeStory> = {}): FakeStory {
     return {
       story_id: this.nextId('story'),
       title,
       created_for: null,
       created_at: '2026-12-01T18:00:00Z',
       cover_image_url: null,
+      status: 'approved',
+      read_count: 0,
+      last_read_at: null,
+      chapters: [{ chapter_num: 1, chapter_name: 'ההתחלה', text: 'היה היה פעם סיפור קצר.' }],
+      ...fields,
+    };
+  }
+
+  /** A story under ready to read (LIB 2.1), or a guest's story. */
+  ready(title: string, fields: Partial<FakeStory> = {}): FakeStory {
+    return this.story(title, { status: 'pending', ...fields });
+  }
+
+  /** A child as KIDS 4.1 lists it. */
+  child(nickname: string, avatar_id = 'lion'): Record<string, unknown> {
+    return {
+      child_user_id: this.nextId('child'),
+      child_nickname: nickname,
+      birth_year: 2020,
+      gender: null,
+      avatar_id,
+      interests: [],
     };
   }
 
@@ -381,11 +413,13 @@ export class FakeWorld {
     const route = `${method} ${path}`;
     if (route === 'GET /health') return json(200, { status: 'ok' });
     if (route === 'POST /users/me/events') return json(202, { status: 'accepted' });
-    if (!SIGNED_IN_ROUTES.has(route)) return null;
+    const storyRoute = STORY_ROUTE.exec(path);
+    if (!SIGNED_IN_ROUTES.has(route) && !storyRoute) return null;
 
     const user = this.userOf(token);
     if (!user) return json(401, { detail: 'Not authenticated' });
     const data = (body ?? {}) as Record<string, unknown>;
+    if (storyRoute) return this.storyCall(user, method, storyRoute[1], storyRoute[2] ?? '', body);
 
     switch (route) {
       case 'GET /users/me':
@@ -427,18 +461,94 @@ export class FakeWorld {
         const story = guest?.isAnonymous ? guest.heldStory : null;
         if (!guest || !story) return json(200, { moved_story_id: null });
         guest.heldStory = null;
-        user.stories.push(story);
+        // REG 2.4 / SIGN: saved, on the general shelf.
+        user.stories.push({ ...story, status: 'approved', created_for: null });
         return json(200, { moved_story_id: story.story_id });
       }
 
-      case 'GET /users/me/stories':
-        return json(200, { user_id: user.id, stories: user.stories });
+      case 'GET /users/me/stories': {
+        const newest = [...user.stories].sort((a, b) => b.created_at.localeCompare(a.created_at));
+        const expires_at = new Date(Date.now() + READY_DAYS_LEFT * DAY_MS - 60_000).toISOString();
+        return json(200, {
+          stories: newest.filter((story) => story.status === 'approved').map(summary),
+          ready: newest
+            .filter((story) => story.status === 'pending')
+            .map((story) => ({ ...summary(story), expires_at, edits_left: null })),
+        });
+      }
+
+      default:
+        return null;
+    }
+  }
+
+  /** LIB 4.2–4.6 on one story: read it, save it, move it, count a read. */
+  private storyCall(user: FakeUser, method: string, storyId: string, action: string, body: unknown): Reply | null {
+    const story = user.stories.find((each) => each.story_id === storyId)
+      ?? (user.heldStory?.story_id === storyId ? user.heldStory : undefined);
+    if (!story) return json(404, { detail: 'Story not found' });
+    const isChild = (id: unknown) => user.children.some((child) => child.child_user_id === id);
+    const route = `${method} ${action}`;
+
+    switch (route) {
+      case 'GET ':
+        return json(200, {
+          ...summary(story),
+          id: story.story_id,
+          status: story.status,
+          chapters: story.chapters,
+          coaching_tip: null,
+          edits_left: null,
+          expires_at: null,
+        });
+
+      case 'POST /reads':
+        story.read_count += 1;
+        story.last_read_at = new Date().toISOString();
+        return json(200, { read_count: story.read_count });
+
+      case 'POST /save': {
+        if (!user.registered) return json(403, { detail: 'Not registered' });
+        if (story.status === 'pending') {
+          const chosen = body !== null && typeof body === 'object' && 'created_for' in body;
+          const createdFor = chosen ? (body as { created_for: unknown }).created_for : story.created_for;
+          if (chosen && createdFor !== null && !isChild(createdFor)) return json(403, { detail: 'Not a child of the family' });
+          story.created_for = isChild(createdFor) ? (createdFor as string) : null;
+          story.status = 'approved';
+        }
+        return json(200, { message: 'saved', story_id: story.story_id, created_for: story.created_for });
+      }
+
+      case 'PATCH ': {
+        if (!user.registered) return json(403, { detail: 'Not registered' });
+        if (story.status !== 'approved') return json(409, { detail: 'not saved' });
+        const createdFor = (body as { created_for?: unknown } | null)?.created_for ?? null;
+        if (createdFor !== null && !isChild(createdFor)) return json(403, { detail: 'Not a child of the family' });
+        story.created_for = createdFor as string | null;
+        return json(200, summary(story));
+      }
 
       default:
         return null;
     }
   }
 }
+
+/** A story as LIB 4.1 lists it. */
+function summary(story: FakeStory) {
+  return {
+    story_id: story.story_id,
+    title: story.title,
+    created_for: story.created_for,
+    created_at: story.created_at,
+    cover_image_url: story.cover_image_url,
+    read_count: story.read_count,
+    last_read_at: story.last_read_at,
+  };
+}
+
+/** /users/me/stories/{id}, and its /save and /reads. */
+const STORY_ROUTE = /^\/users\/me\/stories\/([^/]+)(\/save|\/reads)?$/;
 
 /** The backend routes the fake answers for a signed-in caller. */
 const SIGNED_IN_ROUTES = new Set([

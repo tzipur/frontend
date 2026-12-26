@@ -1,31 +1,57 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, ChevronDown, Lightbulb } from 'lucide-react';
+import { Check, ChevronRight, ChevronDown, Lightbulb } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../../components/Button';
 import { ButtonGroup } from '../../../components/ButtonGroup';
 import { emitEvent } from '../../../api/events';
+import type { ReadableStory } from '../../../api/stories';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useSaveFlow } from '../../../hooks/useSaveFlow';
+import { shelfChildOf } from '../../../lib/shelves';
 
 interface EndPageProps {
   goPrev: () => void;
   goFirst: () => void;
   coachingTip?: string;
   storyId?: string;
+  /** The story read: what saving it needs (its shelf, and whether it's saved already). */
+  story?: ReadableStory;
 }
 
-export default function EndPage({ goPrev, goFirst, coachingTip, storyId }: EndPageProps) {
+/**
+ * The reader's end page (35 registered, 36 guest; GEN 3.10, 3.11). Saving is
+ * voluntary: שמירת הסיפור puts the story on a shelf (LIB 2.3, the save flow),
+ * and isn't shown for a story that is saved already.
+ */
+export default function EndPage({ goPrev, goFirst, coachingTip, storyId, story }: EndPageProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const [isTipExpanded, setIsTipExpanded] = useState(false);
   const [tipEmitted, setTipEmitted] = useState(false);
+  const [saved, setSaved] = useState(false);
+  // E-52: the story is gone, so the page has nothing left to offer.
+  const saveFlow = useSaveFlow({ onGone: () => navigate('/'), onSaved: () => setSaved(true) });
 
-  // Save story: a read story is an ephemeral draft until saved. Guests cannot
-  // save -- route them to registration/login (saving requires an account).
-  // Registered users go to the library home to pick a shelf (child) and save
-  // the story there. (The pick-shelf UI itself is a later design pass.)
-  const handleSave = () => navigate(isLoggedIn ? '/library' : '/register');
+  const wasSaved = !!story && 'status' in story && story.status === 'approved';
+  const createdFor = story?.created_for ?? null;
+  // The line under the button says where the story goes, when that is known
+  // without asking: its child's shelf, or the general one in a family with no
+  // children. A guest's invite (36) has no line.
+  const familyLoaded = saveFlow.childrenLoaded;
+  const child = shelfChildOf(createdFor, saveFlow.children);
+  const shelfLine = !isLoggedIn || !familyLoaded
+    ? null
+    : child
+      ? t('reading.end.toChild', { name: child.child_nickname ?? '' })
+      : saveFlow.children.length === 0
+        ? t('reading.end.toGeneral')
+        : null;
+
+  const handleSave = () => {
+    if (story) void saveFlow.start({ story_id: story.story_id, title: story.title, created_for: createdFor });
+  };
 
   const toggleTip = () => {
     // F-D metrics: count the first time the parent opens the coaching tip.
@@ -91,12 +117,25 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId }: EndPa
           (primary) style: after a read, saving is the main offer. "Read again"
           is the secondary action on the left. */}
       <ButtonGroup>
-        <Button
-          variant="primary"
-          onClick={handleSave}
-        >
-          {t('reading.end.save')}
-        </Button>
+        {saved ? (
+          <p role="status" className="flex items-center justify-center gap-2 font-bold text-tzipur-ok">
+            <Check aria-hidden="true" className="h-5 w-5" />
+            {t('reading.end.saved')}
+          </p>
+        ) : (
+          !wasSaved && (
+            <Button
+              variant="primary"
+              onClick={handleSave}
+              disabled={!story || saveFlow.isSaving}
+              aria-busy={saveFlow.isSaving}
+              className="flex-col !gap-0"
+            >
+              {t('reading.end.save')}
+              {shelfLine && <small className="text-xs font-normal opacity-90">{shelfLine}</small>}
+            </Button>
+          )
+        )}
         <Button
           variant="secondary"
           onClick={goFirst}
@@ -104,6 +143,14 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId }: EndPa
           {t('reading.end.readAgain')}
         </Button>
       </ButtonGroup>
+      <Button
+        variant="ghost"
+        className="mt-2 shrink-0"
+        onClick={() => navigate('/create', { state: createdFor ? { childId: createdFor } : undefined })}
+      >
+        {t('reading.end.create')}
+      </Button>
+      {saveFlow.picker}
     </div>
   );
 }

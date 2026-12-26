@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { paginateChapterText } from '../../../lib/paginateChapterText';
-import { useStory } from '../../../api';
+import { useCountRead, useStory } from '../../../api';
 import { emitEvent } from '../../../api/events';
 import type { ReadableStory, StoryChapter } from '../../../api/stories';
 
@@ -94,6 +94,19 @@ export function useReadingPage(): UseReadingPageResult {
 
   const totalPages = pages.length;
   const currentPage = pages[currentPageIndex];
+
+  // LIB 4.6: reaching the end page counts one read, once per opening. "Read
+  // again" (goFirst) starts a new opening. Silent: a failed count is lost.
+  const { mutate: countRead } = useCountRead();
+  const countedOpening = useRef(false);
+  const atEnd = !!currentPage?.isEndPage;
+  const readId = story?.story_id;
+  useEffect(() => {
+    if (atEnd && readId && !countedOpening.current) {
+      countedOpening.current = true;
+      countRead(readId);
+    }
+  }, [atEnd, readId, countRead]);
   const isFirstPage = currentPageIndex === 0;
   const isLastPage = currentPageIndex === totalPages - 1;
 
@@ -115,6 +128,7 @@ export function useReadingPage(): UseReadingPageResult {
   // Back to page 1 -- the story as it opens on a first read (the end page's
   // "read again"), so it's a backwards move however far away the reader is.
   const goFirst = () => {
+    countedOpening.current = false;
     setDirection(-1);
     setCurrentPageIndex(0);
   };

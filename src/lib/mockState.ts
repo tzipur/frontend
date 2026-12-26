@@ -1,6 +1,7 @@
 import type { Story } from '../types';
 import type {
-  FetchedStory, GeneratedStory, GenerateStoryResponse, StorySummary,
+  FetchedStory, GeneratedStory, GenerateStoryResponse, LibraryList, ReadyStory,
+  SaveStoryResponse, StorySummary,
 } from '../api/stories';
 import type { ProfileData } from '../api/profile';
 import { mockStories, mockParentProfile } from './mockData';
@@ -18,7 +19,7 @@ const toGeneratedStory = (story: Story, editsLeft: number): GeneratedStory => ({
   story_id: story.id,
   title: story.title,
   library_id: MOCK_LIBRARY_ID,
-  created_for: story.childProfileId,
+  created_for: story.childProfileId || null,
   created_at: story.createdAt,
   cover_image_url: story.coverImageUrl || '',
   chapters: story.chapters.map(ch => ({
@@ -35,18 +36,36 @@ const toFetchedStory = (story: Story, status: FetchedStory['status'],
     ...rest,
     id: story.id,
     status,
+    read_count: 0,
     // Like the server: only a draft still open for editing carries a budget.
     ...(editsLeft === undefined ? {} : { edits_left: editsLeft }),
   };
 };
 
-const toSummary = (story: Story): StorySummary => ({
+const toSummary = (story: Story, readCount: number): StorySummary => ({
   story_id: story.id,
   title: story.title,
-  created_for: story.childProfileId,
+  created_for: story.childProfileId || null,
   created_at: story.createdAt,
   cover_image_url: story.coverImageUrl || '',
+  read_count: readCount,
 });
+
+// Like the server: a ready story is kept for 7 days from when it was made (READY_STORY_DAYS).
+const READY_MS = 7 * 24 * 60 * 60 * 1000;
+
+const toReady = (story: Story, readCount: number): ReadyStory => ({
+  story_id: story.id,
+  title: story.title,
+  created_for: story.childProfileId || null,
+  created_at: story.createdAt,
+  expires_at: new Date(new Date(story.createdAt).getTime() + READY_MS).toISOString(),
+  cover_image_url: story.coverImageUrl || '',
+  read_count: readCount,
+});
+
+const notFound = (id: string) =>
+  Object.assign(new Error(`Story ${id} not found`), { response: { status: 404, data: { detail: 'not found' } } });
 
 const generated = (story: Story, editsLeft: number): GenerateStoryResponse => ({
   user: { user_id: MOCK_USER_ID },
@@ -60,6 +79,9 @@ class MockState {
   stories: Story[] = [...mockStories];
   drafts: Story[] = [];
   editsLeft: Record<string, number> = {};
+  /** Drafts finalized in the preview: "ready to read" until saved. */
+  finalized = new Set<string>();
+  reads: Record<string, number> = {};
   profile: ProfileData = {
     children: mockParentProfile.children.map(child => ({
       id: child.id,
@@ -75,18 +97,22 @@ class MockState {
   }
 
   // Stories
-  async getLibrary(): Promise<StorySummary[]> {
+  async getLibrary(): Promise<LibraryList> {
     await this.delay(300);
-    return this.stories.map(toSummary);
+    return {
+      stories: this.stories.map(s => toSummary(s, this.reads[s.id] ?? 0)),
+      ready: this.drafts.filter(s => this.finalized.has(s.id)).map(s => toReady(s, this.reads[s.id] ?? 0)),
+    };
   }
 
   async getStory(id: string): Promise<FetchedStory> {
     await this.delay(300);
     const approved = this.stories.find(s => s.id === id);
-    if (approved) return toFetchedStory(approved, 'approved');
+    if (approved) return { ...toFetchedStory(approved, 'approved'), read_count: this.reads[id] ?? 0 };
     const draft = this.drafts.find(s => s.id === id);
-    if (!draft) throw new Error(`Story ${id} not found`);
-    return toFetchedStory(draft, 'pending', this.editsLeft[id] ?? MAX_EDITS);
+    if (!draft) throw notFound(id);
+    const editsLeft = this.finalized.has(id) ? undefined : (this.editsLeft[id] ?? MAX_EDITS);
+    return { ...toFetchedStory(draft, 'pending', editsLeft), read_count: this.reads[id] ?? 0 };
   }
 
   async generateStory(brief: any): Promise<GenerateStoryResponse> {
@@ -116,13 +142,38 @@ class MockState {
     return generated(newStory, MAX_EDITS);
   }
 
+  // Like the server: finalizing keeps the story unsaved, under "ready to read".
   async approveStory(id: string): Promise<void> {
     await this.delay(300);
-    const draftIndex = this.drafts.findIndex(s => s.id === id);
-    if (draftIndex !== -1) {
-      const story = this.drafts.splice(draftIndex, 1)[0];
-      this.stories.unshift(story);
-    }
+    if (this.drafts.some(s => s.id === id)) this.finalized.add(id);
+  }
+
+  async saveStory(id: string, createdFor?: string | null): Promise<SaveStoryResponse> {
+    await this.delay(300);
+    const saved = this.stories.find(s => s.id === id);
+    if (saved) return { message: 'success', story_id: id, created_for: saved.childProfileId };
+    const index = this.drafts.findIndex(s => s.id === id);
+    if (index === -1) throw notFound(id);
+    const story = this.drafts.splice(index, 1)[0];
+    this.finalized.delete(id);
+    if (createdFor !== undefined) story.childProfileId = createdFor ?? '';
+    this.stories.unshift(story);
+    return { message: 'success', story_id: id, created_for: story.childProfileId || null };
+  }
+
+  async moveStory(id: string, createdFor: string | null): Promise<StorySummary> {
+    await this.delay(300);
+    const story = this.stories.find(s => s.id === id);
+    if (!story) throw notFound(id);
+    story.childProfileId = createdFor ?? '';
+    return toSummary(story, this.reads[id] ?? 0);
+  }
+
+  async countRead(id: string): Promise<number> {
+    await this.delay(100);
+    if (!this.stories.some(s => s.id === id) && !this.drafts.some(s => s.id === id)) throw notFound(id);
+    this.reads[id] = (this.reads[id] ?? 0) + 1;
+    return this.reads[id];
   }
 
   async editStory(id: string, updates: { edit_request: string }): Promise<GenerateStoryResponse> {

@@ -48,7 +48,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get My Stories */
+        /**
+         * Get My Stories
+         * @description The family's saved stories and the caller's own ready ones (LIB 4.1).
+         */
         get: operations["get_my_stories_users_me_stories_get"];
         put?: never;
         /**
@@ -76,7 +79,8 @@ export interface paths {
         /**
          * Get My Story
          * @description One story the caller may read. While it's still open for editing the
-         *     response carries its `edits_left`; once approved the field is omitted.
+         *     response carries its `edits_left`, and while it's unsaved its `expires_at`;
+         *     otherwise those fields are omitted.
          */
         get: operations["get_my_story_users_me_stories__story_id__get"];
         /**
@@ -101,7 +105,12 @@ export interface paths {
         delete: operations["delete_story_users_me_stories__story_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Move Story
+         * @description Put a saved story on another shelf (LIB 4.3; created_for only for now).
+         *     The same path's PUT is the unrelated edit request to the model.
+         */
+        patch: operations["move_story_users_me_stories__story_id__patch"];
         trace?: never;
     };
     "/users/me/stories/{story_id}/approve": {
@@ -115,14 +124,169 @@ export interface paths {
         put?: never;
         /**
          * Approve Story
-         * @description Approve (finalize) a pending story so it can be read, and illustrate it.
+         * @description Approve (finalize) a story so it can be read, and illustrate it.
          *
-         *     This is the read-gate step, open to any parent -- guest or registered -- not
-         *     the registered-only "save to a child's shelf" feature. Identity is the
-         *     verified JWT; the body's user_id is a cross-check. Only a parent may approve,
-         *     and only a pending story in the caller's own library.
+         *     This is the read-gate step, open to any parent -- guest or registered. It is
+         *     not saving (POST .../save): the story stays pending, under "ready to read".
+         *     Identity is the verified JWT; the body's user_id is a cross-check. Only a
+         *     parent may approve, and only their own pending story within
+         *     READY_STORY_DAYS.
          */
         post: operations["approve_story_users_me_stories__story_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/stories/{story_id}/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save Story
+         * @description Save a ready story to a shelf of the family library (LIB 4.2). The body is
+         *     optional: created_for picks the shelf (null: the general one); without it
+         *     the story goes on the shelf of the child it was made for. Registered
+         *     parents only. Pictures still missing are drawn after the response.
+         */
+        post: operations["save_story_users_me_stories__story_id__save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/stories/{story_id}/reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count Read
+         * @description Count one reading to the end (LIB 4.6), for any story the caller may open,
+         *     a guest's included. Not idempotent: the app calls it once per opening.
+         */
+        post: operations["count_read_users_me_stories__story_id__reads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Me
+         * @description Whether the caller is registered. 404 when they have no account row yet.
+         */
+        get: operations["get_me_users_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Registration
+         * @description Record the caller as a registered parent, with their consent, once Supabase
+         *     has their verified email and a password. Safe to repeat.
+         */
+        post: operations["complete_registration_users_me_registration_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/registration/existing-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notify Existing Account
+         * @description REG 4.8: registration met an address that already has an account (4.2
+         *     answered email_exists), so its owner gets an email saying so. Always 202 with
+         *     no body, and the lookup and the email happen after the response, so neither
+         *     the answer nor its timing tells whether the address has an account
+         *     (REG-LCK12).
+         */
+        post: operations["notify_existing_account_users_me_registration_existing_account_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/guest-story": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move Guest Story
+         * @description Move the story made on this device as a guest into the library of the parent
+         *     who just signed in. Null when there's nothing to move.
+         */
+        post: operations["move_guest_story_users_me_guest_story_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Children
+         * @description The family's children, with the rules and figures the form needs.
+         */
+        get: operations["list_children_users_me_children_get"];
+        put?: never;
+        /**
+         * Add Children
+         * @description Add one or more children to the caller's family, all or none.
+         */
+        post: operations["add_children_users_me_children_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -140,27 +304,6 @@ export interface paths {
         put?: never;
         /** Login */
         post: operations["login_users_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/users/register": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Register
-         * @description Register the caller. Promotes an existing guest (created on first story
-         *     generation) to a registered account, or creates one if none exists yet.
-         */
-        post: operations["register_users_register_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -233,6 +376,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/jobs/storage-sweep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Storage Sweep Job
+         * @description Remove the chapter images of stories that are gone (daily, 04:03 UTC).
+         *
+         *     dry_run=true counts what would go and deletes nothing. force=true skips the
+         *     "more than half the files look orphaned" stop, for a one-off backlog; check
+         *     the dry run first.
+         */
+        post: operations["storage_sweep_job_internal_jobs_storage_sweep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/events": {
         parameters: {
             query?: never;
@@ -280,6 +447,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddedChild */
+        AddedChild: {
+            /** Child User Id */
+            child_user_id: string;
+            /** Child Nickname */
+            child_nickname: string;
+        };
         /**
          * ApproveStoryRequest
          * @description Body for POST /users/me/stories/{story_id}/approve. `user_id` is the
@@ -321,8 +495,6 @@ export interface components {
             age: number;
             /** Gender */
             gender?: string | null;
-            /** Favorite Animal */
-            favorite_animal?: string | null;
             /** Interests */
             interests?: string[] | null;
             action: components["schemas"]["ChildAction"];
@@ -337,8 +509,6 @@ export interface components {
             age?: number | null;
             /** Gender */
             gender?: string | null;
-            /** Favorite Animal */
-            favorite_animal?: string | null;
             /**
              * Interests
              * @default []
@@ -357,6 +527,27 @@ export interface components {
             action: components["schemas"]["ChildAction"];
             /** Status */
             status: string;
+        };
+        /**
+         * ChildRules
+         * @description The limits the form shows, sent so that the client never hard-codes a
+         *     birth year that is wrong after New Year.
+         */
+        ChildRules: {
+            /** Max Children */
+            max_children: number;
+            /** Nickname Min */
+            nickname_min: number;
+            /** Nickname Max */
+            nickname_max: number;
+            /** Max Interests */
+            max_interests: number;
+            /** Interest Max Len */
+            interest_max_len: number;
+            /** Birth Year Min */
+            birth_year_min: number;
+            /** Birth Year Max */
+            birth_year_max: number;
         };
         /** ChildrenRequest */
         ChildrenRequest: {
@@ -412,6 +603,38 @@ export interface components {
          * @enum {string}
          */
         EventType: "story_read" | "parent_tip_opened";
+        /**
+         * ExistingAccountRequest
+         * @description REG 4.8: the address Supabase answered email_exists for. Only its shape is
+         *     checked here: Supabase already accepted it as an address.
+         */
+        ExistingAccountRequest: {
+            /** Email */
+            email: string;
+        };
+        /** FamilyChild */
+        FamilyChild: {
+            /** Child User Id */
+            child_user_id: string;
+            /** Child Nickname */
+            child_nickname: string | null;
+            /** Birth Year */
+            birth_year: number | null;
+            /** Gender */
+            gender: string | null;
+            /** Avatar Id */
+            avatar_id: string | null;
+            /** Interests */
+            interests: string[];
+        };
+        /** FamilyChildrenResponse */
+        FamilyChildrenResponse: {
+            /** Children */
+            children: components["schemas"]["FamilyChild"][];
+            rules: components["schemas"]["ChildRules"];
+            /** Avatar Ids */
+            avatar_ids: string[];
+        };
         /** GenerateStoryRequest */
         GenerateStoryRequest: {
             /** User Id */
@@ -423,6 +646,16 @@ export interface components {
             user: components["schemas"]["UserOut"];
             story: components["schemas"]["Story"];
         };
+        /** GuestStoryRequest */
+        GuestStoryRequest: {
+            /** Guest Token */
+            guest_token: string;
+        };
+        /** GuestStoryResponse */
+        GuestStoryResponse: {
+            /** Moved Story Id */
+            moved_story_id: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -430,14 +663,28 @@ export interface components {
         };
         /**
          * LibraryStoriesOut
-         * @description The library listing: the caller's own (internal) user_id -- never Supabase's
-         *     external_id -- plus their family's stories.
+         * @description The library listing (LIB 4.1): the family's saved stories and the caller's
+         *     own ready ones. A guest gets no saved stories and their one visible story as
+         *     ready (GEN 4.7).
          */
         LibraryStoriesOut: {
-            /** User Id */
-            user_id: string;
             /** Stories */
             stories: components["schemas"]["StorySummary"][];
+            /** Ready */
+            ready: components["schemas"]["ReadyStory"][];
+        };
+        /**
+         * MeResponse
+         * @description GET /users/me. Only these three fields, by design: never the Supabase id,
+         *     the family/library ids, the old PIN hash or the nickname.
+         */
+        MeResponse: {
+            /** User Id */
+            user_id: string;
+            /** Is Registered */
+            is_registered: boolean;
+            /** Type */
+            type: string | null;
         };
         /** MessageResponse */
         MessageResponse: {
@@ -445,6 +692,41 @@ export interface components {
             message: string;
             /** User Id */
             user_id: string;
+        };
+        /**
+         * MoveStoryRequest
+         * @description Body for PATCH /users/me/stories/{story_id}: the shelf to move a saved story
+         *     to -- a child's user_id, or null for the general shelf. The key is required.
+         */
+        MoveStoryRequest: {
+            /** Created For */
+            created_for: string | null;
+        };
+        /** NewChild */
+        NewChild: {
+            /** Child Nickname */
+            child_nickname: string;
+            /** Birth Year */
+            birth_year: number;
+            /** Gender */
+            gender?: ("boy" | "girl" | "other") | null;
+            /** Avatar Id */
+            avatar_id: string;
+            /**
+             * Interests
+             * @default []
+             */
+            interests: string[];
+        };
+        /** NewChildrenRequest */
+        NewChildrenRequest: {
+            /** Children */
+            children: components["schemas"]["NewChild"][];
+        };
+        /** NewChildrenResponse */
+        NewChildrenResponse: {
+            /** Children */
+            children: components["schemas"]["AddedChild"][];
         };
         /**
          * ProfileResponse
@@ -463,6 +745,43 @@ export interface components {
              */
             children: components["schemas"]["ChildProfile"][];
         };
+        /** ReadCountOut */
+        ReadCountOut: {
+            /** Read Count */
+            read_count: number;
+        };
+        /**
+         * ReadyStory
+         * @description One of the caller's finished stories that isn't saved yet ("ready to
+         *     read", LIB 4.1). edits_left is there only while its request is still open.
+         */
+        ReadyStory: {
+            /** Story Id */
+            story_id: string;
+            /** Title */
+            title?: string | null;
+            /** Created For */
+            created_for?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Cover Image Url */
+            cover_image_url?: string | null;
+            /**
+             * Read Count
+             * @default 0
+             */
+            read_count: number;
+            /** Edits Left */
+            edits_left?: number | null;
+        };
         /** RegisterOrLoginRequest */
         RegisterOrLoginRequest: {
             /** Nickname */
@@ -471,6 +790,42 @@ export interface components {
             code: string;
             /** User Id */
             user_id?: string | null;
+        };
+        /** RegistrationRequest */
+        RegistrationRequest: {
+            /** Terms Version */
+            terms_version: string;
+            /** Marketing Opt In */
+            marketing_opt_in: boolean;
+        };
+        /** RegistrationResponse */
+        RegistrationResponse: {
+            /** User Id */
+            user_id: string;
+            /** Is Registered */
+            is_registered: boolean;
+            /** Saved Story Id */
+            saved_story_id: string | null;
+        };
+        /**
+         * SaveStoryRequest
+         * @description Body for POST /users/me/stories/{story_id}/save, optional. created_for is
+         *     the shelf the parent picked: a child's user_id, or null for the general
+         *     shelf. Left out, the story goes on the shelf of the child it was made for.
+         *     Any other field (the old user_id) is ignored.
+         */
+        SaveStoryRequest: {
+            /** Created For */
+            created_for?: string | null;
+        };
+        /** SaveStoryResponse */
+        SaveStoryResponse: {
+            /** Message */
+            message: string;
+            /** Story Id */
+            story_id: string;
+            /** Created For */
+            created_for?: string | null;
         };
         /** Story */
         Story: {
@@ -538,6 +893,13 @@ export interface components {
             coaching_tip?: string | null;
             /** Edits Left */
             edits_left?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Read Count
+             * @default 0
+             */
+            read_count: number;
             /**
              * Story Id
              * @description Same value as `id`, under the name generate/edit use -- the reader
@@ -553,9 +915,9 @@ export interface components {
         StoryStatus: "pending" | "approved" | "failed" | "deleted";
         /**
          * StorySummary
-         * @description One row in the library listing -- just what a cover grid needs, no chapters.
-         *     `story_id` reads from the ORM `id` attribute (validation_alias) but serializes
-         *     as `story_id` for the client.
+         * @description One saved story in the library listing -- just what a cover grid needs, no
+         *     chapters. `story_id` reads from the ORM `id` attribute (validation_alias) but
+         *     serializes as `story_id` for the client.
          */
         StorySummary: {
             /** Story Id */
@@ -571,6 +933,13 @@ export interface components {
             created_at: string;
             /** Cover Image Url */
             cover_image_url?: string | null;
+            /**
+             * Read Count
+             * @default 0
+             */
+            read_count: number;
+            /** Last Read At */
+            last_read_at?: string | null;
         };
         /** UserOut */
         UserOut: {
@@ -641,9 +1010,9 @@ export interface operations {
     };
     get_my_stories_users_me_stories_get: {
         parameters: {
-            query: {
-                /** @description The caller's own user_id. Required and must be a valid UUID; the service rejects it if it doesn't match the token-resolved identity. */
-                user_id: string;
+            query?: {
+                /** @description Ignored. Older apps still send the caller's own user_id. */
+                user_id?: string | null;
             };
             header?: never;
             path?: never;
@@ -799,6 +1168,41 @@ export interface operations {
             };
         };
     };
+    move_story_users_me_stories__story_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorySummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     approve_story_users_me_stories__story_id__approve_post: {
         parameters: {
             query?: never;
@@ -834,16 +1238,18 @@ export interface operations {
             };
         };
     };
-    login_users_login_post: {
+    save_story_users_me_stories__story_id__save_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                story_id: string;
+            };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["RegisterOrLoginRequest"];
+                "application/json": components["schemas"]["SaveStoryRequest"] | null;
             };
         };
         responses: {
@@ -853,7 +1259,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MessageResponse"];
+                    "application/json": components["schemas"]["SaveStoryResponse"];
                 };
             };
             /** @description Validation Error */
@@ -867,7 +1273,208 @@ export interface operations {
             };
         };
     };
-    register_users_register_post: {
+    count_read_users_me_stories__story_id__reads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadCountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_users_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    complete_registration_users_me_registration_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_existing_account_users_me_registration_existing_account_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExistingAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_guest_story_users_me_guest_story_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuestStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuestStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_children_users_me_children_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyChildrenResponse"];
+                };
+            };
+        };
+    };
+    add_children_users_me_children_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewChildrenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewChildrenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_users_login_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -989,6 +1596,42 @@ export interface operations {
     registration_reminders_job_internal_jobs_registration_reminders_post: {
         parameters: {
             query?: never;
+            header?: {
+                "x-job-secret"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storage_sweep_job_internal_jobs_storage_sweep_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean;
+                force?: boolean;
+            };
             header?: {
                 "x-job-secret"?: string | null;
             };

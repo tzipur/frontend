@@ -174,7 +174,10 @@
       "create": "יצירת סיפור חדש",
       "save": "שמירת הסיפור",
       "readAgain": "קריאה נוספת",
-      "coachingTitle": "טיפ להורה"
+      "coachingTitle": "טיפ להורה",
+      "toChild": "למדף של {{name}}",
+      "toGeneral": "לספרייה הכללית",
+      "saved": "הסיפור נשמר בספרייה"
     },
     "fetchError": "שגיאה בטעינת הסיפור."
   },
@@ -189,7 +192,10 @@
       "count_one": "סיפור אחד",
       "count_two": "{{count}} סיפורים",
       "count_other": "{{count}} סיפורים",
-      "empty": "עוד אין סיפורים"
+      "empty": "עוד אין סיפורים",
+      "ready_one": "אחד מוכן לקריאה",
+      "ready_two": "{{count}} מוכנים לקריאה",
+      "ready_other": "{{count}} מוכנים לקריאה"
     },
     "account": {
       "title": "החשבון שלי",
@@ -197,38 +203,68 @@
     }
   },
   "library": {
-    "title": "הספריה",
-    "empty": {
-      "text": "עדיין אין סיפורים",
-      "create": "יצירת סיפור ראשון"
+    "title": "הספרייה",
+    "deleteError": "שגיאה במחיקת הסיפור.",
+    "loading": "טוען את הספרייה…",
+    "retry": "נסו שוב",
+    "emptyAll": "עוד אין סיפורים",
+    "addChild": "הוספת ילד",
+    "banner": {
+      "create": "יצירת סיפור חדש",
+      "createFor": "סיפור חדש ל{{name}}"
     },
-    "guestWarning": {
-      "title": "אל תאבדו את הסיפורים שלכם!",
-      "message": "גלישה כאורח/ת כרגע. כדי שתוכלו לחזור לסיפור הזה ולסיפורים נוספים שתצרו, נמליץ ליצור חשבון.",
-      "registerBtn": "הרשמה",
-      "dismissBtn": "אולי אחר כך"
+    "ready": {
+      "title": "מוכנים לקריאה",
+      "forChild": "ל{{name}}",
+      "daysLeft_one": "נשאר יום אחד",
+      "daysLeft_two": "נשארו {{count}} ימים",
+      "daysLeft_other": "נשארו {{count}} ימים",
+      "save": "שמירה",
+      "read": "לקריאה"
     },
-    "shareBanner": {
-      "title": "שתפו את ציפור עם משפחות אחרות"
+    "shelves": {
+      "title": "מדפים"
     },
-    "createBanner": {
-      "title": "יצירת סיפור חדש"
+    "shelf": {
+      "childTitle": "המדף של {{name}}",
+      "generalTitle": "ספרייה כללית",
+      "count_one": "סיפור אחד",
+      "count_two": "{{count}} סיפורים",
+      "count_other": "{{count}} סיפורים",
+      "generalCount_one": "סיפור אחד שלא שויך לילד",
+      "generalCount_two": "{{count}} סיפורים שלא שויכו לילד",
+      "generalCount_other": "{{count}} סיפורים שלא שויכו לילד",
+      "empty": "עוד אין סיפורים במדף הזה"
     },
-    "meta": {
-      "for": "עבור",
-      "speak": "דיבור",
-      "write": "כתיבה",
-      "createdForOn": "נוצר עבור {{child}}, {{date}}",
-      "createdOn": "נוצר {{date}}"
+    "card": {
+      "reads_zero": "עוד לא נקרא",
+      "reads_one": "נקרא פעם אחת",
+      "reads_two": "נקרא {{count}} פעמים",
+      "reads_other": "נקרא {{count}} פעמים"
     },
-    "dates": {
-      "today": "היום",
-      "yesterday": "אתמול",
-      "daysAgo": "לפני {{count}} ימים"
+    "picker": {
+      "saveTitle": "לשמור באיזה מדף?",
+      "moveTitle": "להעביר לאיזה מדף?",
+      "current": "המדף הנוכחי",
+      "save": "שמירה",
+      "move": "העברה"
     },
-    "defaultChild": "ילד/ה",
-    "fetchError": "שגיאה בטעינת הספרייה.",
-    "deleteError": "שגיאה במחיקת הסיפור."
+    "toast": {
+      "savedToChild": "הסיפור נשמר במדף של {{name}}",
+      "savedToGeneral": "הסיפור נשמר בספרייה הכללית",
+      "saved": "הסיפור נשמר בספרייה",
+      "movedToChild": "הסיפור הועבר למדף של {{name}}",
+      "movedToGeneral": "הסיפור הועבר לספרייה הכללית",
+      "moved": "הסיפור הועבר"
+    },
+    "errors": {
+      "E50": "לא הצלחנו לטעון את הספרייה",
+      "E51": "לא הצלחנו לשמור את הסיפור. נסו שוב",
+      "E52": "הסיפור הזה כבר לא קיים",
+      "E53": "השינוי לא נשמר. נסו שוב",
+      "E59": "הספרייה מלאה. מחקו סיפורים כדי לפנות מקום",
+      "E60": "הילד הזה כבר לא ברשימה"
+    }
   },
   "components": {
     "topBar": {

@@ -1,0 +1,69 @@
+{
+  "he": {
+    "library": {
+      "empty": {
+        "text": "עדיין אין סיפורים",
+        "create": "יצירת סיפור ראשון"
+      },
+      "guestWarning": {
+        "title": "אל תאבדו את הסיפורים שלכם!",
+        "message": "גלישה כאורח/ת כרגע. כדי שתוכלו לחזור לסיפור הזה ולסיפורים נוספים שתצרו, נמליץ ליצור חשבון.",
+        "registerBtn": "הרשמה",
+        "dismissBtn": "אולי אחר כך"
+      },
+      "shareBanner": {
+        "title": "שתפו את ציפור עם משפחות אחרות"
+      },
+      "createBanner": {
+        "title": "יצירת סיפור חדש"
+      },
+      "meta": {
+        "for": "עבור",
+        "speak": "דיבור",
+        "write": "כתיבה",
+        "createdForOn": "נוצר עבור {{child}}, {{date}}",
+        "createdOn": "נוצר {{date}}"
+      },
+      "dates": {
+        "today": "היום",
+        "yesterday": "אתמול",
+        "daysAgo": "לפני {{count}} ימים"
+      },
+      "defaultChild": "ילד/ה",
+      "fetchError": "שגיאה בטעינת הספרייה."
+    }
+  },
+  "en": {
+    "library": {
+      "empty": {
+        "text": "No stories yet",
+        "create": "Create first story"
+      },
+      "guestWarning": {
+        "title": "Don't lose your stories!",
+        "message": "You're currently browsing as a guest. To save this story and return to it later, we recommend creating an account.",
+        "registerBtn": "Register Now",
+        "dismissBtn": "Maybe Later"
+      },
+      "shareBanner": {
+        "title": "Share Tzipur with other families"
+      },
+      "createBanner": {
+        "title": "Create a new story"
+      },
+      "meta": {
+        "for": "For",
+        "speak": "Speaking",
+        "write": "Writing",
+        "createdForOn": "Created for {{child}} on {{date}}",
+        "createdOn": "Created {{date}}"
+      },
+      "dates": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "daysAgo": "{{count}} days ago"
+      },
+      "defaultChild": "Child"
+    }
+  }
+}

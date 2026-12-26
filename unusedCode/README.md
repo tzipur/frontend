@@ -16,3 +16,5 @@ Paths mirror where each file lived under `src`. Nothing here is built, type-chec
 | `src/api/register.snippet.ts` | `authRequests.register` and `useRegister` (POST `/users/register`) | Replaced by `registrationRequests.register` (REG 4.6) |
 | `src/locales/auth.register.json` | The old screen's strings (`auth.registerTitle`, `auth.registerError`, `auth.haveAccount`) | Replaced by `register.*` |
 | `src/hooks/useAuth.snippet.ts` | `loginAsGuest`, `login` and `logout`, returned by `useAuth` | Never called; sign-in and sign-out go through Supabase and `deviceStore` |
+| `src/pages/Library/components/CreateBanner.tsx`, `EmptyState.tsx`, `GuestWarningModal.tsx`, `LibraryHeader.tsx`, `StoryCard.tsx`, `hooks/useLibrary.ts` | The old flat grid of all stories, with a guest warning | Replaced by the library with shelves (05) and a shelf (06), LIB 3.2–3.3; guests no longer reach the library |
+| `src/locales/library.oldGrid.json` | The old grid's strings (`library.empty`, `guestWarning`, `createBanner`, `meta`, `dates`, `defaultChild`), plus `shareBanner` and `fetchError`, which nothing used before | Replaced by the new `library.*` strings |

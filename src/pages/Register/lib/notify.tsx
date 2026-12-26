@@ -44,9 +44,9 @@ export function notifyError(id: AnyErrorId, { retry, values = {} }: ErrorOptions
   );
 }
 
-/** A short confirmation, e.g. "שלחנו קוד חדש". */
-export function notifyInfo(key: string) {
-  toast.success(i18n.t(key), { id: key });
+/** A short confirmation, e.g. "שלחנו קוד חדש", with values for the message, e.g. { name: 'נועה' }. */
+export function notifyInfo(key: string, values: Record<string, unknown> = {}) {
+  toast.success(i18n.t(key, values), { id: key });
 }
 
 /**

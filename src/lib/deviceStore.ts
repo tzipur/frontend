@@ -60,9 +60,12 @@ function makeApi(scope: Scope) {
 const KNOWN_USER = 'tzipur_known_user';
 const REG_CONSENT = 'tzipur_reg_consent';
 const CHILDREN_DRAFT = 'tzipur_children_draft';
+const SAVE_INTENT = 'tzipur_save_intent';
 
 /** The registration children draft is dropped after 7 days (SEC-28). */
 export const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+/** A guest's story is theirs for 7 days (GUEST_STORY_DAYS), so the wish to save it is too. */
+export const SAVE_INTENT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface RegConsent {
   terms_version: string;
@@ -124,9 +127,33 @@ export const deviceStore = {
     local.set(CHILDREN_DRAFT, JSON.stringify({ savedAt: now, children })),
   clearChildrenDraft: () => local.remove(CHILDREN_DRAFT),
 
+  /**
+   * The story a guest asked to save before they had an account. After
+   * registration or sign-in moves it to the general shelf, the main page asks
+   * which shelf it belongs on. Null when there is none or it expired.
+   */
+  getSaveIntent(now = Date.now()): string | null {
+    const value = readJson(SAVE_INTENT);
+    if (!isRecord(value)) {
+      if (value !== null) local.remove(SAVE_INTENT);
+      return null;
+    }
+    const { savedAt, storyId } = value;
+    const fresh = typeof savedAt === 'number' && savedAt <= now && now - savedAt < SAVE_INTENT_MAX_AGE_MS;
+    if (!fresh || typeof storyId !== 'string' || !storyId) {
+      local.remove(SAVE_INTENT);
+      return null;
+    }
+    return storyId;
+  },
+  setSaveIntent: (storyId: string, now = Date.now()) =>
+    local.set(SAVE_INTENT, JSON.stringify({ savedAt: now, storyId })),
+  clearSaveIntent: () => local.remove(SAVE_INTENT),
+
   /** What logging out forgets (SEC-20). The known-user flag stays. */
   clearOnLogout() {
     local.remove(REG_CONSENT);
     local.remove(CHILDREN_DRAFT);
+    local.remove(SAVE_INTENT);
   },
 };

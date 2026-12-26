@@ -15,6 +15,7 @@ const RegisterPage = lazy(() => import('../pages/Register'));
 const ReadingPage = lazy(() => import('../pages/Reading'));
 const PreviewPage = lazy(() => import('../pages/Preview'));
 const LibraryPage = lazy(() => import('../pages/Library'));
+const ShelfPage = lazy(() => import('../pages/Shelf'));
 const MetricsPage = lazy(() => import('../pages/Metrics'));
 const TermsPage = lazy(() => import('../pages/Terms'));
 
@@ -78,6 +79,11 @@ export const router = createBrowserRouter([
       {
         path: 'library',
         element: <LibraryPage />,
+      },
+      {
+        // One shelf (06): a child's id, or "general".
+        path: 'library/shelf/:shelfId',
+        element: <ShelfPage />,
       },
       {
         // Terms and privacy (PROF 3.8): one page, opened at the section the address names.

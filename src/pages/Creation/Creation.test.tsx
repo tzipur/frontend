@@ -197,14 +197,15 @@ describe('Creation', () => {
     expect(authChanged).toHaveBeenCalled();
   });
 
-  it('outside guest mode the new id becomes the active user', async () => {
+  it('a visitor outside guest mode becomes a guest, never a signed-in parent', async () => {
     mocks.mutate.mockImplementation((_p, { onSuccess }) => onSuccess({ story: { story_id: 's-1' }, user: { user_id: 'n-3' } }));
     renderCreation();
     fireEvent.click(track('anger'));
     fireEvent.click(submit());
     await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
-    expect(sessionStorage.getItem('active_user_id')).toBe('n-3');
-    expect(sessionStorage.getItem('guest_user_id')).toBeNull();
+    expect(sessionStorage.getItem('active_user_id')).toBeNull();
+    expect(sessionStorage.getItem('guest_mode')).toBe('true');
+    expect(sessionStorage.getItem('guest_user_id')).toBe('n-3');
   });
 
   it('a signed in user never takes over an id from the response', () => {

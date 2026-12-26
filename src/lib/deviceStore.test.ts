@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { deviceStore, DRAFT_MAX_AGE_MS } from './deviceStore';
+import { deviceStore, DRAFT_MAX_AGE_MS, SAVE_INTENT_MAX_AGE_MS } from './deviceStore';
 
 const DRAFT = 'tzipur_children_draft';
 const CONSENT = 'tzipur_reg_consent';
@@ -120,5 +120,47 @@ describe('deviceStore', () => {
     expect(() => deviceStore.setChildrenDraft([])).not.toThrow();
     expect(deviceStore.getChildrenDraft()).toBeNull();
     expect(() => deviceStore.clearOnLogout()).not.toThrow();
+  });
+
+  describe('save intent', () => {
+    const INTENT = 'tzipur_save_intent';
+
+    it('returns the story within 7 days', () => {
+      deviceStore.setSaveIntent('s-1', NOW);
+      expect(deviceStore.getSaveIntent(NOW + SAVE_INTENT_MAX_AGE_MS - 1)).toBe('s-1');
+    });
+
+    it('drops a wish that is 7 days old', () => {
+      deviceStore.setSaveIntent('s-1', NOW);
+      expect(deviceStore.getSaveIntent(NOW + SAVE_INTENT_MAX_AGE_MS)).toBeNull();
+      expect(localStorage.getItem(INTENT)).toBeNull();
+    });
+
+    it('drops a wish dated in the future', () => {
+      deviceStore.setSaveIntent('s-1', NOW + 1000);
+      expect(deviceStore.getSaveIntent(NOW)).toBeNull();
+      expect(localStorage.getItem(INTENT)).toBeNull();
+    });
+
+    it.each([
+      ['not JSON', '{oops'],
+      ['an array', '[]'],
+      ['without a date', JSON.stringify({ storyId: 's-1' })],
+      ['without a story', JSON.stringify({ savedAt: NOW })],
+      ['with an empty story', JSON.stringify({ savedAt: NOW, storyId: '' })],
+    ])('drops a value that is %s', (_, raw) => {
+      localStorage.setItem(INTENT, raw);
+      expect(deviceStore.getSaveIntent(NOW)).toBeNull();
+      expect(localStorage.getItem(INTENT)).toBeNull();
+    });
+
+    it('clears, and logging out forgets it', () => {
+      deviceStore.setSaveIntent('s-1');
+      deviceStore.clearSaveIntent();
+      expect(deviceStore.getSaveIntent()).toBeNull();
+      deviceStore.setSaveIntent('s-2');
+      deviceStore.clearOnLogout();
+      expect(deviceStore.getSaveIntent()).toBeNull();
+    });
   });
 });

@@ -16,8 +16,13 @@ export type FetchedStory = Schemas['StoryOut'];
 /** What the preview and reader render: handed over from generate/edit, or fetched. */
 export type ReadableStory = GeneratedStory | FetchedStory;
 export type StoryChapter = ReadableStory['chapters'] extends (infer C)[] | null | undefined ? C : never;
-/** One row of the library listing. */
+/** One saved story in the library listing (LIB 4.1 `stories`). */
 export type StorySummary = Schemas['StorySummary'];
+/** One of the parent's own unsaved stories, "ready to read" for 7 days (LIB 4.1 `ready`). */
+export type ReadyStory = Schemas['ReadyStory'];
+/** GET /users/me/stories: the family's saved stories and the caller's ready ones. */
+export type LibraryList = Schemas['LibraryStoriesOut'];
+export type SaveStoryResponse = Schemas['SaveStoryResponse'];
 export type GenerateStoryResponse = Schemas['GenerateStoryResponse'];
 
 export interface GenerateStoryPayload {
@@ -35,13 +40,11 @@ export interface EditStoryPayload {
 }
 
 export const storyRequests = {
-  // The server wraps the list as {user_id, stories}; callers only need the rows.
-  getLibrary: async (userId: string): Promise<StorySummary[]> => {
+  /** LIB 4.1. The caller is the bearer token; no user id is sent. */
+  getLibrary: async (): Promise<LibraryList> => {
     if (isOffline) return mockState.getLibrary();
-    const response = await api.get<Schemas['LibraryStoriesOut']>('/users/me/stories', {
-      params: { user_id: userId },
-    });
-    return response.data.stories;
+    const response = await api.get<LibraryList>('/users/me/stories');
+    return response.data;
   },
 
   getStory: async (storyId: string): Promise<FetchedStory> => {
@@ -69,6 +72,35 @@ export const storyRequests = {
     if (isOffline) return mockState.approveStory(storyId);
     const userId = getUserId();
     await api.post(`/users/me/stories/${storyId}/approve`, { user_id: userId });
+  },
+
+  /**
+   * Save a ready story to a shelf (LIB 4.2): registered parents only. With no
+   * `createdFor` the story goes to the shelf it was made for; a string or null
+   * (the general shelf) is the parent's own choice. The answer's created_for
+   * is where it went: null when that child is no longer active.
+   */
+  saveStory: async ({ storyId, createdFor }: { storyId: string; createdFor?: string | null }): Promise<SaveStoryResponse> => {
+    if (isOffline) return mockState.saveStory(storyId, createdFor);
+    const body = createdFor === undefined ? undefined : { created_for: createdFor };
+    // A 403 here is a chosen child gone (E-60), not a lost session: the save flow handles it.
+    const response = await api.post<SaveStoryResponse>(`/users/me/stories/${storyId}/save`, body, { handlesAuthErrors: true });
+    return response.data;
+  },
+
+  /** Move a saved story to another shelf (LIB 4.3); null is the general shelf. */
+  moveStory: async ({ storyId, createdFor }: { storyId: string; createdFor: string | null }): Promise<StorySummary> => {
+    if (isOffline) return mockState.moveStory(storyId, createdFor);
+    const response = await api.patch<StorySummary>(`/users/me/stories/${storyId}`, { created_for: createdFor }, { handlesAuthErrors: true });
+    return response.data;
+  },
+
+  /** Count one read to the end (LIB 4.6). Returns the new count. */
+  countRead: async (storyId: string): Promise<number> => {
+    if (isOffline) return mockState.countRead(storyId);
+    // Silent (LIB 4.6): a failed count never signs the reader out.
+    const response = await api.post<Schemas['ReadCountOut']>(`/users/me/stories/${storyId}/reads`, undefined, { handlesAuthErrors: true });
+    return response.data.read_count;
   },
 
   deleteStory: async (storyId: string): Promise<void> => {

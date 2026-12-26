@@ -8,6 +8,7 @@ import type { StorySummary } from '../../api/stories';
 import { figureArt } from '../../lib/children';
 import { generateUniqueGradient } from '../../lib/coverGradient';
 import { useHeadingFocus } from '../Register/hooks/useHeadingFocus';
+import { useSaveIntent } from './useSaveIntent';
 
 /** How many covers and figures a card shows (LIB 3.1). */
 const PREVIEW_COUNT = 3;
@@ -23,15 +24,18 @@ export default function MainPage() {
   const { userId } = useAuth();
   // The list and the children load in parallel. If the list fails, the library card shows
   // without its counts (LIB E-50); if the children fail, no figures.
-  const library = useLibraryStories(userId, { quiet: true });
+  const library = useLibraryStories(userId);
   const family = useFamilyChildren();
+  const intent = useSaveIntent(library.data, family.isSuccess ? family.data.children : family.isError ? [] : undefined);
 
-  const stories = library.data;
-  const libraryLine = stories
-    ? stories.length
-      ? t('main.library.count', { count: stories.length })
-      : t('main.library.empty')
-    : undefined;
+  const stories = library.data?.stories;
+  const readyCount = library.data?.ready.length ?? 0;
+  // "11 סיפורים · 2 מוכנים לקריאה": saved, then ready, each left out at zero.
+  const parts = [
+    stories?.length ? t('main.library.count', { count: stories.length }) : null,
+    readyCount ? t('main.library.ready', { count: readyCount }) : null,
+  ].filter(Boolean);
+  const libraryLine = library.data ? (parts.length ? parts.join(' · ') : t('main.library.empty')) : undefined;
   const figures = family.data?.children.slice(0, PREVIEW_COUNT) ?? [];
 
   return (
@@ -84,6 +88,7 @@ export default function MainPage() {
           }
         />
       </div>
+      {intent.picker}
     </div>
   );
 }
