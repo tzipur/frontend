@@ -153,6 +153,8 @@
     "notFound": "Story not found",
     "backHome": "Back to Home",
     "approveError": "We couldn't prepare the story for reading. Please try again.",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
     "end": {
       "title": "The End...",
       "subtitle": "We hope this was a connecting read. We invite you to read the 'Tip for Parents' to continue the conversation.",

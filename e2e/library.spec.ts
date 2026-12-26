@@ -11,8 +11,7 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name }
 
 /** The one-chapter fake story: its title page, its text, then the end page. */
 async function readToEnd(page: Page) {
-  // The page-turn arrows have no name yet; the next one is the arrow at the page's end edge.
-  const next = page.locator('button.end-4:has(svg.lucide-chevron-left)');
+  const next = page.getByRole('button', { name: 'לעמוד הבא' });
   // While a page turns, the old page and its arrow are still there: wait for one.
   await expect(heading(page, 'ההתחלה')).toBeVisible();
   await expect(next).toHaveCount(1);

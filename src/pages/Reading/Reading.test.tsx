@@ -36,11 +36,11 @@ const story = {
   ],
 };
 
-/** The previous and next arrows, in that order. They have no accessible name. */
-const arrows = () => {
-  const [prev, next] = screen.getAllByRole('button');
-  return { prev, next };
-};
+/** The previous and next arrows, found by their names. */
+const arrows = () => ({
+  prev: screen.getByRole('button', { name: t('reading.prevPage') }),
+  next: screen.getByRole('button', { name: t('reading.nextPage') }),
+});
 
 function renderReading(state: unknown = { story }, auth = {}) {
   return renderPage(<ReadingPage />, { path: '/read/:storyId', url: '/read/s-1', state, auth, withToaster: true });
@@ -124,8 +124,7 @@ describe('Reading', () => {
   it('the back button on the end page returns to the last text page', () => {
     renderReading();
     goForward(5);
-    // The end page's first button is its back arrow.
-    fireEvent.click(screen.getAllByRole('button')[0]);
+    fireEvent.click(screen.getByRole('button', { name: t('reading.prevPage') }));
     expect(screen.getByText('סוף טוב')).toBeInTheDocument();
   });
 
@@ -253,7 +252,7 @@ describe('Reading', () => {
     expect(mocks.countRead).not.toHaveBeenCalled();
     goForward(5);
     expect(mocks.countRead).toHaveBeenCalledWith('s-1');
-    fireEvent.click(screen.getAllByRole('button')[0]);
+    fireEvent.click(screen.getByRole('button', { name: t('reading.prevPage') }));
     goForward(1);
     expect(mocks.countRead).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: t('reading.end.readAgain') }));

@@ -68,6 +68,7 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId, story }
       <div className="flex flex-row items-center justify-center gap-3 shrink-0 mb-6">
         <button
           onClick={goPrev}
+          aria-label={t('reading.prevPage')}
           className="p-1 sm:p-1.5 text-tzipur-brown/70 hover:bg-tzipur-sand hover:text-tzipur-brown rounded-full transition-colors"
         >
           <ChevronRight className="w-[clamp(1.5rem,4dvh,2rem)] h-[clamp(1.5rem,4dvh,2rem)]" strokeWidth={2.5} />

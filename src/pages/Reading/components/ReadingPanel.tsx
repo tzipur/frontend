@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DynamicText from '../../../components/DynamicText';
@@ -64,6 +65,7 @@ export default function ReadingPanel({
   // Resets per page: the panel remounts on each page (key={currentPageIndex}),
   // so an expired/broken chapter image falls back to the title alone.
   const [titleImgError, setTitleImgError] = useState(false);
+  const { t } = useTranslation();
   return (
     <AnimatePresence mode="popLayout" custom={direction}>
       <motion.main 
@@ -90,7 +92,8 @@ export default function ReadingPanel({
             <button
               onClick={goPrev}
               disabled={isFirstPage}
-              className={`absolute start-4 bottom-2 z-20 p-2 text-tzipur-brown/70/50 hover:text-tzipur-brown/70 transition-colors ${
+              aria-label={t('reading.prevPage')}
+              className={`absolute start-4 bottom-2 z-20 p-2 text-tzipur-brown/50 hover:text-tzipur-brown/70 transition-colors ${
                 isFirstPage ? 'opacity-0 cursor-default pointer-events-none' : ''
               }`}
             >
@@ -101,7 +104,8 @@ export default function ReadingPanel({
             <button
               onClick={goNext}
               disabled={isLastPage}
-              className={`absolute end-4 bottom-2 z-20 p-2 text-tzipur-brown/70/50 hover:text-tzipur-brown/70 transition-colors ${
+              aria-label={t('reading.nextPage')}
+              className={`absolute end-4 bottom-2 z-20 p-2 text-tzipur-brown/50 hover:text-tzipur-brown/70 transition-colors ${
                 isLastPage ? 'opacity-0 cursor-default pointer-events-none' : ''
               }`}
             >
@@ -109,7 +113,7 @@ export default function ReadingPanel({
             </button>
 
             {/* Page Number (Centered bottom) */}
-            <span className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 text-tzipur-brown/70/60 font-sans font-medium text-base">
+            <span className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 text-tzipur-brown/60 font-sans font-medium text-base">
               {currentPageIndex + 1}
             </span>
 
