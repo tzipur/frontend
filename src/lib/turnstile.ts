@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+/** Its origin must stay in script-src and frame-src of the CSP in vercel.json. */
+export const TURNSTILE_SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
@@ -30,7 +31,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
   if (!loading) {
     loading = new Promise<TurnstileApi>((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = SCRIPT_URL;
+      script.src = TURNSTILE_SCRIPT_URL;
       script.async = true;
       const fail = () => {
         loading = null;

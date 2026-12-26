@@ -10,11 +10,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="preload" as="image" type="image/png" href="src/assets/tzipur_logo.png" />
     <link rel="apple-touch-icon" href="src/assets/tzipur_logo.png" />
-    <script>
-      if (localStorage.getItem('theme') === 'dark') {
-        document.documentElement.classList.add('dark');
-      }
-    </script>
+    <!-- A file, not an inline script, so the Content-Security-Policy in vercel.json can refuse every inline script. -->
+    <script src="/theme.js"></script>
     <title>ציפור — סיפורים שמרפאים</title>
   </head>
   <body class="bg-tzipur-cream text-tzipur-brown antialiased transition-colors duration-300 min-h-screen">

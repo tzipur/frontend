@@ -8,6 +8,7 @@ declare module 'axios' {
   }
 }
 
+/** Must stay in connect-src of the CSP in vercel.json. */
 export const API_BASE_URL = 'https://backend-gfjm.onrender.com';
 
 export const api = axios.create({
