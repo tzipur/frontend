@@ -73,6 +73,12 @@ describe('Reading', () => {
     expect(arrows().next).toBeEnabled();
   });
 
+  it('writes הקודם and הבא on the page buttons (mockup 34)', () => {
+    renderReading();
+    expect(arrows().prev).toHaveTextContent(t('reading.prev'));
+    expect(arrows().next).toHaveTextContent(t('reading.next'));
+  });
+
   it('splits a chapter into pages of 20 words', () => {
     renderReading();
     goForward(1);

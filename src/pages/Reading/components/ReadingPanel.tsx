@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DynamicText from '../../../components/DynamicText';
+import { Button } from '../../../components/Button';
 import EndPage from './EndPage';
 import type { PageInfo } from '../hooks/useReadingPage';
 import type { ReadableStory } from '../../../api/stories';
@@ -87,36 +87,7 @@ export default function ReadingPanel({
       >
         {/* Navigation + Text Container (For Normal Pages) */}
         {!currentPage?.isEndPage ? (
-          <div className="relative flex-1 min-h-0 flex flex-col w-full px-2 overflow-hidden pb-12">
-            {/* RIGHT arrow = PREVIOUS page (RTL Start edge, bottom) */}
-            <button
-              onClick={goPrev}
-              disabled={isFirstPage}
-              aria-label={t('reading.prevPage')}
-              className={`absolute start-4 bottom-2 z-20 p-2 text-tzipur-brown/50 hover:text-tzipur-brown/70 transition-colors ${
-                isFirstPage ? 'opacity-0 cursor-default pointer-events-none' : ''
-              }`}
-            >
-              <ChevronRight size={28} strokeWidth={2} />
-            </button>
-
-            {/* LEFT arrow = NEXT page (RTL End edge, bottom) */}
-            <button
-              onClick={goNext}
-              disabled={isLastPage}
-              aria-label={t('reading.nextPage')}
-              className={`absolute end-4 bottom-2 z-20 p-2 text-tzipur-brown/50 hover:text-tzipur-brown/70 transition-colors ${
-                isLastPage ? 'opacity-0 cursor-default pointer-events-none' : ''
-              }`}
-            >
-              <ChevronLeft size={28} strokeWidth={2} />
-            </button>
-
-            {/* Page Number (Centered bottom) */}
-            <span className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 text-tzipur-brown/60 font-sans font-medium text-base">
-              {currentPageIndex + 1}
-            </span>
-
+          <div className="relative flex-1 min-h-0 flex flex-col w-full px-2 overflow-hidden">
             {/* Story Text */}
             <div className="flex-1 w-full flex items-center justify-center text-center px-4 relative z-0 pointer-events-none [perspective:1200px] min-h-0 overflow-hidden">
               {currentPage?.isTitlePage ? (
@@ -143,6 +114,33 @@ export default function ReadingPanel({
                   className="font-sans font-medium text-tzipur-brown/90 leading-[1.8]"
                 />
               )}
+            </div>
+
+            {/* Page number, then הקודם and הבא (mockup 34). The name adds "page" for screen readers. */}
+            <div className="relative z-20 shrink-0 flex flex-col items-center gap-2 pt-2">
+              <span className="text-tzipur-brown/60 font-sans font-medium text-base">
+                {currentPageIndex + 1}
+              </span>
+              <div className="flex w-full gap-3">
+                <Button
+                  variant="secondary"
+                  onClick={goPrev}
+                  disabled={isFirstPage}
+                  aria-label={t('reading.prevPage')}
+                  className={`flex-1 ${isFirstPage ? 'invisible' : ''}`}
+                >
+                  {t('reading.prev')}
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={goNext}
+                  disabled={isLastPage}
+                  aria-label={t('reading.nextPage')}
+                  className={`flex-1 ${isLastPage ? 'invisible' : ''}`}
+                >
+                  {t('reading.next')}
+                </Button>
+              </div>
             </div>
           </div>
         ) : (
