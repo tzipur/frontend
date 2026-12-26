@@ -234,7 +234,7 @@ describe('Step2Code', () => {
     });
   });
 
-  it('goes back to the email on כתובת שגויה?', () => {
+  it('goes back to the email on הכתובת שגויה?', () => {
     renderStep();
     fireEvent.click(screen.getByRole('button', { name: t('register.step2.wrongEmail') }));
     expect(actions.backToEmail).toHaveBeenCalledOnce();

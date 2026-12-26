@@ -15,7 +15,7 @@ import { isValidEmail } from '../lib/validation';
 import { fieldErrorClass, headingClass, inputClass, labelClass, linkClass, subtitleClass } from './styles';
 
 interface Props {
-  /** The address to start with, e.g. after "כתובת שגויה?". */
+  /** The address to start with, e.g. after "הכתובת שגויה?". */
   email: string;
   consent: RegConsent | null;
   /** Only the checkboxes: the email is verified but 4.6 has no consent to record (REG 2.3). */

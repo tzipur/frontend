@@ -10,7 +10,7 @@ import { isValidEmail } from '../../Register/lib/validation';
 import type { ResetActions } from '../hooks/useResetPassword';
 
 interface Props {
-  /** Filled in from Login, or kept after "כתובת שגויה?". */
+  /** Filled in from Login, or kept after "הכתובת שגויה?". */
   email: string;
   online: boolean;
   actions: Pick<ResetActions, 'sendCode' | 'report'>;
