@@ -75,4 +75,6 @@ Tzipur is proudly developed as part of the **Tech Heal** initiative. It is an AI
 - `npm run build` - Type-checks the project and builds the production bundle (including PWA service workers).
 - `npm run preview` - Boots up a local static web server to preview the production build.
 - `npm run lint` - Runs Oxlint for extremely fast code quality and linting checks.
+- `npm test` - Runs the unit tests (Vitest).
+- `npm run e2e` - Runs the end-to-end tests (Playwright, `e2e/`): builds the app into `node_modules/.e2e-dist`, serves it on port 4174 and drives it in your installed Microsoft Edge. Supabase, the backend and the Turnstile CAPTCHA are fakes (`e2e/fakes.ts`), so the tests need no network, no accounts and no browser download. Set `E2E_CHANNEL=chrome` to use Chrome instead (CI does).
 - `npm run gen:api` - Regenerates `src/api/schema.d.ts` (the backend's response types) from a locally running backend (`http://localhost:8000`). Run it after any backend schema change and commit the result; `npm run build` then fails wherever the frontend reads a field the backend no longer sends.

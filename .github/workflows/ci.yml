@@ -1,9 +1,9 @@
 name: CI
 
-# Lint + unit tests + type check + production build on every pull request (including
-# Dependabot's weekly update PRs) and on every push to main, so nothing is
-# merged blind. `npm run build` runs `tsc -b`, which checks the UI against the
-# backend's response types (src/api/schema.d.ts).
+# Lint + unit tests + type check + production build + end-to-end tests on every
+# pull request (including Dependabot's weekly update PRs) and on every push to
+# main, so nothing is merged blind. `npm run build` runs `tsc -b`, which checks
+# the UI against the backend's response types (src/api/schema.d.ts).
 
 on:
   pull_request:
@@ -12,6 +12,10 @@ on:
 
 permissions:
   contents: read
+
+env:
+  # The end-to-end tests use the runner's own Chrome, so no browser is downloaded.
+  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
 
 jobs:
   check:
@@ -35,3 +39,17 @@ jobs:
 
       - name: Type check + build
         run: npm run build
+
+      # The built app against fake Supabase and backend (e2e/fakes.ts).
+      - name: End-to-end tests
+        run: npm run e2e
+        env:
+          E2E_CHANNEL: chrome
+
+      - name: Keep the end-to-end traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-test-results
+          path: test-results/
+          retention-days: 7
