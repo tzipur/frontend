@@ -17,10 +17,24 @@ export const supabase = {
     verifyOtp: vi.fn(),
     resend: vi.fn(),
     refreshSession: vi.fn(),
+    setSession: vi.fn(),
     signOut: vi.fn(),
     onAuthStateChange: vi.fn(),
   },
 };
+
+/** The memory-only client a recovery code signs in (lib/recoverySession). Every new one is this object. */
+export const recovery = {
+  auth: {
+    getSession: vi.fn(),
+    verifyOtp: vi.fn(),
+    updateUser: vi.fn(),
+    signOut: vi.fn(),
+    stopAutoRefresh: vi.fn(),
+  },
+};
+
+export const createRecoveryClient = vi.fn(() => recovery);
 
 export function resetSupabaseMock() {
   const a = supabase.auth;
@@ -32,8 +46,17 @@ export function resetSupabaseMock() {
   a.verifyOtp.mockReset().mockImplementation(() => ok({ session: null, user: null }));
   a.resend.mockReset().mockImplementation(() => ok({}));
   a.refreshSession.mockReset().mockImplementation(() => ok({ session: null, user: null }));
+  a.setSession.mockReset().mockImplementation(() => ok({ session: null, user: null }));
   a.signOut.mockReset().mockImplementation(() => Promise.resolve({ error: null }));
   a.onAuthStateChange.mockReset().mockImplementation(() => ({
     data: { subscription: { unsubscribe: () => {} } },
   }));
+
+  const r = recovery.auth;
+  r.getSession.mockReset().mockImplementation(() => ok({ session: null }));
+  r.verifyOtp.mockReset().mockImplementation(() => ok({ session: null, user: null }));
+  r.updateUser.mockReset().mockImplementation(() => ok({ user: null }));
+  r.signOut.mockReset().mockImplementation(() => Promise.resolve({ error: null }));
+  r.stopAutoRefresh.mockReset().mockImplementation(() => Promise.resolve());
+  createRecoveryClient.mockClear();
 }

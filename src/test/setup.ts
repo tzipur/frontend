@@ -4,6 +4,7 @@ import { act, cleanup } from '@testing-library/react';
 import toast from 'react-hot-toast';
 import '../i18n';
 import { resetSupabaseMock } from './supabaseMock';
+import { recoverySession } from '../lib/recoverySession';
 
 vi.mock('../lib/supabase', () => import('./supabaseMock'));
 vi.mock('framer-motion', () => import('./framerMotionMock'));
@@ -45,6 +46,8 @@ if (!Element.prototype.scrollIntoView) {
 
 beforeEach(() => {
   resetSupabaseMock();
+  // A recovery session is module state; each test starts without one.
+  recoverySession.release();
 });
 
 afterEach(() => {

@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { AuthApiError, AuthRetryableFetchError, AuthWeakPasswordError } from '@supabase/supabase-js';
-import { supabase } from '../../../test/supabaseMock';
+import { createRecoveryClient, recovery, supabase } from '../../../test/supabaseMock';
 import { TimeoutError } from '../../../lib/requestTimeout';
 import { deviceStore } from '../../../lib/deviceStore';
 import { guestToken } from '../../../lib/guestToken';
+import { recoverySession } from '../../../lib/recoverySession';
 import {
+  adoptRecoverySession,
   finishSignIn,
   moveHeldGuestStory,
   sendRecoveryCode,
@@ -145,24 +147,34 @@ describe('sendRecoveryCode (SIGN 4.2)', () => {
 describe('verifyRecoveryCode (SIGN 4.3)', () => {
   it('checks the code as a recovery code and marks the device as known', async () => {
     await expect(verifyRecoveryCode(EMAIL, '123456')).resolves.toBeNull();
-    expect(auth.verifyOtp).toHaveBeenCalledWith({ email: EMAIL, token: '123456', type: 'recovery' });
+    expect(recovery.auth.verifyOtp).toHaveBeenCalledWith({ email: EMAIL, token: '123456', type: 'recovery' });
     expect(deviceStore.isKnownUser()).toBe(true);
   });
 
-  it('copies the guest token first', async () => {
+  it('holds the session apart and leaves the device\'s own as it is', async () => {
     asGuest();
     await verifyRecoveryCode(EMAIL, '123456');
-    expect(guestToken.peek()).toBe(GUEST_JWT);
+    expect(recoverySession.current()).toBe(recovery);
+    expect(auth.verifyOtp).not.toHaveBeenCalled();
+    expect(auth.setSession).not.toHaveBeenCalled();
+    expect(guestToken.peek()).toBeNull();
+  });
+
+  it('checks a second code on the same held client', async () => {
+    recovery.auth.verifyOtp.mockResolvedValueOnce(failed(api(403, 'otp_expired')));
+    await verifyRecoveryCode(EMAIL, '111111');
+    await verifyRecoveryCode(EMAIL, '123456');
+    expect(createRecoveryClient).toHaveBeenCalledOnce();
   });
 
   it('answers E-20 for a wrong or expired code', async () => {
-    auth.verifyOtp.mockResolvedValue(failed(api(403, 'otp_expired')));
+    recovery.auth.verifyOtp.mockResolvedValue(failed(api(403, 'otp_expired')));
     await expect(verifyRecoveryCode(EMAIL, '123456')).resolves.toBe('E20');
   });
 
-  it('after a lost answer, counts the code as used when this address is signed in', async () => {
-    auth.verifyOtp.mockResolvedValue(failed(api(403, 'otp_expired')));
-    auth.getSession.mockResolvedValue(ok({ session: { user: { is_anonymous: false, email: 'Dana@Example.com' } } }));
+  it('after a lost answer, counts the code as used when the held session is this address', async () => {
+    recovery.auth.verifyOtp.mockResolvedValue(failed(api(403, 'otp_expired')));
+    recovery.auth.getSession.mockResolvedValue(ok({ session: { user: { is_anonymous: false, email: 'Dana@Example.com' } } }));
     await expect(verifyRecoveryCode(EMAIL, '123456', { afterLostResponse: true })).resolves.toBeNull();
   });
 
@@ -172,15 +184,25 @@ describe('verifyRecoveryCode (SIGN 4.3)', () => {
     ['too many tries', api(429), 'E03'],
     ['a lost session', api(401, 'bad_jwt'), 'E05'],
   ])('maps %s', async (_name, error, expected) => {
-    auth.verifyOtp.mockResolvedValue(failed(error));
+    recovery.auth.verifyOtp.mockResolvedValue(failed(error));
     await expect(verifyRecoveryCode(EMAIL, '123456')).resolves.toBe(expected);
   });
 });
 
 describe('setNewPassword (SIGN 4.4)', () => {
-  it('saves the password', async () => {
+  beforeEach(() => {
+    recoverySession.client();
+  });
+
+  it('saves the password with the held session', async () => {
     await expect(setNewPassword('Bird!Tree7Lamp')).resolves.toBeNull();
-    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'Bird!Tree7Lamp' });
+    expect(recovery.auth.updateUser).toHaveBeenCalledWith({ password: 'Bird!Tree7Lamp' });
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it('answers E-05 when no code\'s session is held', async () => {
+    recoverySession.release();
+    await expect(setNewPassword('Bird!Tree7Lamp')).resolves.toBe('E05');
   });
 
   it.each([
@@ -190,8 +212,80 @@ describe('setNewPassword (SIGN 4.4)', () => {
     ['a too short password', new AuthWeakPasswordError('weak', 422, ['length']), 'E30'],
     ['a lost session', api(401), 'E05'],
   ])('maps %s', async (_name, error, expected) => {
-    auth.updateUser.mockResolvedValue(failed(error));
+    recovery.auth.updateUser.mockResolvedValue(failed(error));
     await expect(setNewPassword('Bird!Tree7Lamp')).resolves.toBe(expected);
+  });
+});
+
+describe('adoptRecoverySession (after SIGN 4.4)', () => {
+  const RECOVERED = { access_token: 'parent-access', refresh_token: 'parent-refresh', user: { id: 'p-1' } };
+
+  beforeEach(() => {
+    recoverySession.client();
+    recovery.auth.getSession.mockResolvedValue(ok({ session: RECOVERED }));
+  });
+
+  it('copies the guest token, then makes the held session the device\'s', async () => {
+    asGuest();
+    auth.setSession.mockImplementation(async () => {
+      expect(guestToken.peek()).toBe(GUEST_JWT);
+      return ok({ session: RECOVERED, user: RECOVERED.user });
+    });
+    await expect(adoptRecoverySession()).resolves.toBeNull();
+    expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'parent-access', refresh_token: 'parent-refresh' });
+    expect(recoverySession.current()).toBeNull();
+    // Handed over, not ended: the device uses this session now.
+    expect(recovery.auth.signOut).not.toHaveBeenCalled();
+    expect(recovery.auth.stopAutoRefresh).toHaveBeenCalled();
+  });
+
+  it('does nothing once handed over, so a retry is safe', async () => {
+    recoverySession.release();
+    await expect(adoptRecoverySession()).resolves.toBeNull();
+    expect(auth.setSession).not.toHaveBeenCalled();
+  });
+
+  it('answers E-05 when the held client has no session', async () => {
+    recovery.auth.getSession.mockResolvedValue(ok({ session: null }));
+    await expect(adoptRecoverySession()).resolves.toBe('E05');
+    expect(auth.setSession).not.toHaveBeenCalled();
+  });
+
+  it('only releases the client when the device holds the session already', async () => {
+    auth.getSession.mockResolvedValue(ok({ session: RECOVERED }));
+    await expect(adoptRecoverySession()).resolves.toBeNull();
+    expect(auth.setSession).not.toHaveBeenCalled();
+    expect(recoverySession.current()).toBeNull();
+  });
+
+  it('keeps the session held and drops the guest token when the hand-over is refused', async () => {
+    asGuest();
+    auth.setSession.mockResolvedValue(failed(api(403, 'bad_jwt')));
+    await expect(adoptRecoverySession()).resolves.toBe('E05');
+    expect(recoverySession.current()).toBe(recovery);
+    expect(guestToken.peek()).toBeNull();
+  });
+
+  it('keeps the guest token after a timeout, since the hand-over may still land', async () => {
+    asGuest();
+    auth.setSession.mockRejectedValue(new TimeoutError());
+    await expect(adoptRecoverySession()).resolves.toBe('E01');
+    expect(guestToken.peek()).toBe(GUEST_JWT);
+  });
+
+  it.each([
+    ['no connection', new AuthRetryableFetchError('Failed to fetch', 0), 'E00'],
+    ['a used refresh token', api(400, 'refresh_token_already_used'), 'E05'],
+    ['a missing refresh token', api(400, 'refresh_token_not_found'), 'E05'],
+    ['anything else', api(500), 'E02'],
+  ])('maps %s', async (_name, error, expected) => {
+    auth.setSession.mockResolvedValue(failed(error));
+    await expect(adoptRecoverySession()).resolves.toBe(expected);
+  });
+
+  it('maps a refused refresh of the held session to E-05', async () => {
+    recovery.auth.getSession.mockResolvedValue(failed(api(400, 'refresh_token_not_found')));
+    await expect(adoptRecoverySession()).resolves.toBe('E05');
   });
 });
 

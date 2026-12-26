@@ -2,6 +2,7 @@ import { supabase } from '../../../lib/supabase';
 import { withTimeout } from '../../../lib/requestTimeout';
 import { deviceStore } from '../../../lib/deviceStore';
 import { guestToken } from '../../../lib/guestToken';
+import { recoverySession } from '../../../lib/recoverySession';
 import { fetchMe, markSignedIn } from '../../../lib/account';
 import { registrationRequests } from '../../../api/registration';
 import {
@@ -16,6 +17,7 @@ import {
   unexpected,
   withCaptcha,
   type GetToken,
+  type Problem,
 } from '../../Register/lib/authFlow';
 import type { AnyErrorId, ErrorId } from '../../Register/lib/errors';
 
@@ -65,10 +67,12 @@ export async function sendRecoveryCode(
   return commonError(problem) ?? unexpected(problem);
 }
 
-/** True when the device now holds a non-anonymous session for this address. */
-async function signedInAs(email: string): Promise<boolean> {
+type Auth = ReturnType<typeof recoverySession.client>['auth'];
+
+/** True when this client now holds a non-anonymous session for this address. */
+async function signedInAs(auth: Auth, email: string): Promise<boolean> {
   try {
-    const { data } = await withTimeout(supabase.auth.getSession());
+    const { data } = await withTimeout(auth.getSession());
     const user = data.session?.user;
     return !!user && !user.is_anonymous && user.email?.toLowerCase() === email;
   } catch {
@@ -77,18 +81,20 @@ async function signedInAs(email: string): Promise<boolean> {
 }
 
 /**
- * SIGN 4.3: checks the recovery code; a correct one signs the parent in.
- * The guest token is copied first. After a lost response the code may already
- * have worked, so a refused code is checked against the session first.
+ * SIGN 4.3: checks the recovery code. A correct one opens the parent's
+ * session in recoverySession only; this device's own session, a guest's or
+ * none, stays as it is until the new password is saved. After a lost response
+ * the code may already have worked, so a refused code is checked against the
+ * held session first.
  */
 export async function verifyRecoveryCode(
   email: string,
   code: string,
   { afterLostResponse = false } = {},
 ): Promise<ErrorId | null> {
-  if (!afterLostResponse) await guestToken.copy();
-  const result = await call(() => supabase.auth.verifyOtp({ email, token: code, type: 'recovery' }));
-  if (result.ok || (afterLostResponse && (await signedInAs(email)))) {
+  const auth = recoverySession.client().auth;
+  const result = await call(() => auth.verifyOtp({ email, token: code, type: 'recovery' }));
+  if (result.ok || (afterLostResponse && (await signedInAs(auth, email)))) {
     deviceStore.setKnownUser();
     return null;
   }
@@ -101,9 +107,14 @@ export async function verifyRecoveryCode(
   return unexpected(problem);
 }
 
-/** SIGN 4.4: the new password. Unlike registration, the same password again is an error (E-32). */
+/**
+ * SIGN 4.4: the new password, saved with the session the code opened.
+ * Unlike registration, the same password again is an error (E-32).
+ */
 export async function setNewPassword(password: string): Promise<AnyErrorId | null> {
-  const result = await call(() => supabase.auth.updateUser({ password }));
+  const held = recoverySession.current();
+  if (!held) return 'E05';
+  const result = await call(() => held.auth.updateUser({ password }));
   if (result.ok) return null;
   const problem = result.problem;
   if (hasCode(problem, 'same_password')) return 'SIGN_E32';
@@ -116,6 +127,55 @@ export async function setNewPassword(password: string): Promise<AnyErrorId | nul
   if (common) return common;
   if (isSessionLost(problem)) return 'E05';
   return unexpected(problem);
+}
+
+/** Why handing the session over failed. A refresh token that no longer works means it is gone (E-05). */
+function adoptError(problem: Problem): ErrorId {
+  const common = commonError(problem);
+  if (common) return common;
+  if (isSessionLost(problem) || hasCode(problem, 'refresh_token_not_found') || hasCode(problem, 'refresh_token_already_used')) {
+    return 'E05';
+  }
+  return unexpected(problem);
+}
+
+/**
+ * After SIGN 4.4: the session the code opened becomes this device's session,
+ * so the parent is signed in only now, with the code and the new password
+ * both done. The guest token is copied first, since this replaces the guest
+ * session. Nothing held means it was handed over already, so a retry is safe.
+ */
+export async function adoptRecoverySession(): Promise<ErrorId | null> {
+  const held = recoverySession.current();
+  if (!held) return null;
+  const current = await call(() => held.auth.getSession());
+  if (!current.ok) return adoptError(current.problem);
+  const session = current.data.session;
+  if (!session) return 'E05';
+  const { access_token, refresh_token } = session;
+  // A retry after an answer that came too late: the device may hold it already.
+  if (await deviceHolds(access_token)) {
+    recoverySession.release();
+    return null;
+  }
+  await guestToken.copy();
+  const result = await call(() => supabase.auth.setSession({ access_token, refresh_token }));
+  if (!result.ok) {
+    // After a timeout the hand-over may still land, so the token stays for the retry.
+    if (result.problem.kind !== 'timeout') guestToken.drop();
+    return adoptError(result.problem);
+  }
+  recoverySession.release();
+  return null;
+}
+
+async function deviceHolds(accessToken: string): Promise<boolean> {
+  try {
+    const { data } = await withTimeout(supabase.auth.getSession());
+    return data.session?.access_token === accessToken;
+  } catch {
+    return false;
+  }
 }
 
 /** SIGN 4.5: ends the account's other sessions. A lost session is refreshed once. False on failure (E-33). */
@@ -172,7 +232,7 @@ export type FinishOutcome =
   | { kind: 'failed'; error: ErrorId };
 
 /**
- * After a sign-in or a recovery code (SIGN 2.2 steps 5–7): REG 2.3 asks
+ * After a sign-in or a new password (SIGN 2.2 steps 5–7): REG 2.3 asks
  * whether the account is registered. A registered parent is marked signed in
  * here and gets the guest story moved; an unregistered one finishes
  * Registration first, which moves the story after REG 4.6.

@@ -193,7 +193,8 @@ export class FakeWorld {
         iat: now,
         exp: now + 3600,
       }),
-      'e2e-signature',
+      // supabase-js checks each part is base64url, as in a real token.
+      Buffer.from('e2e-signature').toString('base64url'),
     ].join('.');
     const refresh = this.nextId('refresh');
     this.accessTokens.set(access, user.id);

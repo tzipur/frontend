@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { signOutOnDevice } from '../../../lib/account';
+import { recoverySession } from '../../../lib/recoverySession';
 import type { GetToken } from '../../Register/lib/authFlow';
 import type { AnyErrorId, ErrorId } from '../../Register/lib/errors';
 import { notifyError, notifyInfo, notifyWelcome } from '../../Register/lib/notify';
 import { normalizeEmail } from '../../Register/lib/validation';
 import {
+  adoptRecoverySession,
   finishSignIn,
   sendRecoveryCode,
   setNewPassword,
@@ -44,7 +46,10 @@ function reportSignOutFailure() {
 /**
  * Forgot password (SIGN 3.6): which step shows and the calls behind each
  * button. 04a→04b pushes a history entry, so back returns to 04a; 04c
- * replaces it, and back there opens the main page (SIGN-TBD7).
+ * replaces it, so back there returns to 04a as well. Only the code and a
+ * saved password sign the parent in (SIGN-TBD7): until the password is
+ * saved the code's session is held apart (lib/recoverySession), and leaving
+ * 04c any other way ends it.
  */
 export function useResetPassword(getToken: GetToken) {
   const navigate = useNavigate();
@@ -58,6 +63,8 @@ export function useResetPassword(getToken: GetToken) {
   const lostResponse = useRef(false);
   /** 4.4 succeeded: saving again would only get "same password", so the button finishes the sign-in. */
   const passwordSaved = useRef(false);
+  /** The 04c checkbox when the password was saved, for finishing by back. */
+  const signOutChoice = useRef(true);
   const lastKey = useRef(location.key);
 
   const setStep = (next: ResetStep) => {
@@ -73,7 +80,10 @@ export function useResetPassword(getToken: GetToken) {
   const report = (error: AnyErrorId, retry?: () => void) => {
     if (error === 'E05') {
       // SIGN 4.4 case 5: the recovered session is gone; start again from 04a.
-      void signOutOnDevice({ lost: true });
+      // Before the hand-over only the held session is gone, and the device
+      // keeps its own; after it, the device's session is the lost one.
+      if (recoverySession.current()) recoverySession.abandon();
+      else void signOutOnDevice({ lost: true });
       notifyError('E05');
       passwordSaved.current = false;
       setSentAt(null);
@@ -84,10 +94,16 @@ export function useResetPassword(getToken: GetToken) {
   };
 
   /**
-   * SIGN 2.3 steps 6–7: REG 2.3, the guest story, then the main page.
-   * `toastKey` is null when leaving 04c by back, with the password unchanged.
+   * Once 4.4 is done: the code's session becomes the device's, 4.5 when
+   * asked, then SIGN 2.3 steps 6–7: REG 2.3, the guest story, the main page.
+   * Each step that succeeded is skipped on a retry.
    */
-  const finish = async (toastKey: string | null): Promise<AnyErrorId | null> => {
+  const finish = async (signOutOtherDevices: boolean): Promise<AnyErrorId | null> => {
+    if (recoverySession.current()) {
+      const error = await adoptRecoverySession();
+      if (error) return error;
+      if (signOutOtherDevices && !(await signOutOthers())) reportSignOutFailure();
+    }
     const outcome = await finishSignIn();
     if (outcome.kind === 'failed') return outcome.error;
     if (outcome.kind === 'unregistered') {
@@ -95,7 +111,7 @@ export function useResetPassword(getToken: GetToken) {
       return null;
     }
     navigate('/', { replace: true });
-    if (toastKey) notifyWelcome(outcome.movedStoryId, toastKey);
+    notifyWelcome(outcome.movedStoryId, 'signin.toast.reset');
     if (outcome.moveError) notifyError(outcome.moveError);
     return null;
   };
@@ -108,11 +124,18 @@ export function useResetPassword(getToken: GetToken) {
     if (target === current) return;
     if (current === 2 && target === 1) setStep(1);
     else if (current === 1 && target === 2 && sentAt !== null) setStep(2);
-    else if (current === 3) {
-      // Signed in by the code already: the main page, password unchanged (SIGN-TBD7).
-      void finish(passwordSaved.current ? 'signin.toast.reset' : null).then((error) => {
+    else if (current === 3 && passwordSaved.current) {
+      // The code and the password are both done: signed in, as by the button.
+      void finish(signOutChoice.current).then((error) => {
         if (error) navigate('/', { replace: true });
       });
+    } else if (current === 3) {
+      // The code alone signs nobody in (SIGN-TBD7): its session ends, and
+      // 04a sends a new code, since this one is used.
+      recoverySession.abandon();
+      lostResponse.current = false;
+      setSentAt(null);
+      setStep(1);
     }
   };
   useEffect(() => {
@@ -120,6 +143,9 @@ export function useResetPassword(getToken: GetToken) {
     lastKey.current = location.key;
     onHistory.current();
   }, [location.key]);
+
+  // Leaving the page another way, like the logo, ends a session not yet handed over.
+  useEffect(() => () => recoverySession.abandon(), []);
 
   const actions = {
     report,
@@ -141,7 +167,7 @@ export function useResetPassword(getToken: GetToken) {
       return null;
     },
 
-    /** 04b: 4.3; a correct code signs the parent in. */
+    /** 04b: 4.3; a correct code opens 04c, still signed in as before. */
     async verify(code: string): Promise<ErrorId | null> {
       const error = await verifyRecoveryCode(email, code, { afterLostResponse: lostResponse.current });
       lostResponse.current = error === 'E00' || error === 'E01';
@@ -173,15 +199,15 @@ export function useResetPassword(getToken: GetToken) {
       navigate(-1);
     },
 
-    /** 04c: 4.4, 4.5 when asked, then the main page. */
+    /** 04c: 4.4, then signed in, 4.5 when asked, and the main page. */
     async savePassword(password: string, signOutOtherDevices: boolean): Promise<AnyErrorId | null> {
       if (!passwordSaved.current) {
         const error = await setNewPassword(password);
         if (error) return error;
         passwordSaved.current = true;
-        if (signOutOtherDevices && !(await signOutOthers())) reportSignOutFailure();
       }
-      return finish('signin.toast.reset');
+      signOutChoice.current = signOutOtherDevices;
+      return finish(signOutOtherDevices);
     },
   };
 

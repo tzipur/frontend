@@ -3,7 +3,8 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { useNavigate } from 'react-router-dom';
 import ResetPasswordPage from '.';
 import { renderPage, t } from '../../test/renderPage';
-import { supabase } from '../../test/supabaseMock';
+import { recovery, supabase } from '../../test/supabaseMock';
+import { recoverySession } from '../../lib/recoverySession';
 import type * as SignInFlow from '../Login/lib/signInFlow';
 import { loadScorer } from '../Register/lib/passwordStrength';
 
@@ -11,6 +12,7 @@ const flow = vi.hoisted(() => ({
   sendRecoveryCode: vi.fn<typeof SignInFlow.sendRecoveryCode>(),
   verifyRecoveryCode: vi.fn<typeof SignInFlow.verifyRecoveryCode>(),
   setNewPassword: vi.fn<typeof SignInFlow.setNewPassword>(),
+  adoptRecoverySession: vi.fn<typeof SignInFlow.adoptRecoverySession>(),
   signOutOthers: vi.fn<typeof SignInFlow.signOutOthers>(),
   finishSignIn: vi.fn<typeof SignInFlow.finishSignIn>(),
 }));
@@ -61,17 +63,26 @@ async function savePassword(password = PASSWORD) {
 }
 
 async function renderAtStep3() {
-  await renderReset();
+  const view = await renderReset();
   await sendCode();
   await typeCode();
+  return view;
 }
 
 describe('Forgot password (04a–04c)', () => {
   beforeEach(async () => {
     await loadScorer();
     flow.sendRecoveryCode.mockReset().mockResolvedValue(null);
-    flow.verifyRecoveryCode.mockReset().mockResolvedValue(null);
+    // A correct code leaves its session held, as the real 4.3 does; the hand-over releases it.
+    flow.verifyRecoveryCode.mockReset().mockImplementation(async () => {
+      recoverySession.client();
+      return null;
+    });
     flow.setNewPassword.mockReset().mockResolvedValue(null);
+    flow.adoptRecoverySession.mockReset().mockImplementation(async () => {
+      recoverySession.release();
+      return null;
+    });
     flow.signOutOthers.mockReset().mockResolvedValue(true);
     flow.finishSignIn.mockReset().mockResolvedValue({ kind: 'registered', movedStoryId: null, moveError: null });
   });
@@ -197,10 +208,12 @@ describe('Forgot password (04a–04c)', () => {
       expect(flow.setNewPassword).not.toHaveBeenCalled();
     });
 
-    it('saves, signs the other devices out and opens the main page', async () => {
+    it('saves, signs in, signs the other devices out and opens the main page', async () => {
       await renderAtStep3();
+      expect(flow.adoptRecoverySession).not.toHaveBeenCalled();
       await savePassword();
       expect(flow.setNewPassword).toHaveBeenCalledWith(PASSWORD);
+      expect(flow.adoptRecoverySession).toHaveBeenCalledOnce();
       expect(flow.signOutOthers).toHaveBeenCalledOnce();
       expect(location()).toHaveTextContent(/^\/$/);
       expect(await screen.findByText(t('signin.toast.reset'))).toBeInTheDocument();
@@ -236,24 +249,85 @@ describe('Forgot password (04a–04c)', () => {
       expect(await screen.findByText(t('register.errors.E02'))).toBeInTheDocument();
       await press(t('register.retry'));
       expect(flow.setNewPassword).toHaveBeenCalledOnce();
+      expect(flow.adoptRecoverySession).toHaveBeenCalledOnce();
+      expect(flow.signOutOthers).toHaveBeenCalledOnce();
       expect(location()).toHaveTextContent(/^\/$/);
     });
 
-    it('starts over from 04a when the session is lost (E-05)', async () => {
+    it('hands the session over again when that failed, without saving again', async () => {
+      flow.adoptRecoverySession.mockResolvedValueOnce('E01');
+      await renderAtStep3();
+      await savePassword();
+      expect(await screen.findByText(t('register.errors.E01'))).toBeInTheDocument();
+      expect(flow.finishSignIn).not.toHaveBeenCalled();
+      await press(t('register.retry'));
+      expect(flow.setNewPassword).toHaveBeenCalledOnce();
+      expect(flow.adoptRecoverySession).toHaveBeenCalledTimes(2);
+      expect(location()).toHaveTextContent(/^\/$/);
+    });
+
+    it('starts over from 04a when the code\'s session is lost, keeping the device\'s own (E-05)', async () => {
       flow.setNewPassword.mockResolvedValue('E05');
       await renderAtStep3();
       await savePassword();
       expect(heading('signin.reset.title')).toBeInTheDocument();
-      expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(recovery.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(supabase.auth.signOut).not.toHaveBeenCalled();
+      expect(recoverySession.current()).toBeNull();
       expect(await screen.findByText(t('register.errors.E05'))).toBeInTheDocument();
     });
 
-    it('opens the main page on back, signed in by the code (SIGN-TBD7)', async () => {
+    it('signs the device out when its session is lost after the hand-over (E-05)', async () => {
+      flow.finishSignIn.mockResolvedValue({ kind: 'failed', error: 'E05' });
+      await renderAtStep3();
+      await savePassword();
+      expect(heading('signin.reset.title')).toBeInTheDocument();
+      expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+    });
+  });
+
+  describe('leaving 04c (SIGN-TBD7)', () => {
+    it('returns to 04a on back, signing nobody in', async () => {
       await renderAtStep3();
       await press('browser-back');
+      expect(heading('signin.reset.title')).toBeInTheDocument();
+      expect(screen.getByLabelText(t('signin.login.email'))).toHaveValue(EMAIL);
+      expect(flow.adoptRecoverySession).not.toHaveBeenCalled();
+      expect(flow.finishSignIn).not.toHaveBeenCalled();
+      expect(recovery.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(recoverySession.current()).toBeNull();
+    });
+
+    it('sends a new code after going back, since the first one is used', async () => {
+      await renderAtStep3();
+      await press('browser-back');
+      await press(t('signin.reset.send'));
+      expect(flow.sendRecoveryCode).toHaveBeenCalledTimes(2);
+      expect(heading('signin.reset.codeTitle')).toBeInTheDocument();
+    });
+
+    it('finishes signing in on back once the password is saved', async () => {
+      flow.finishSignIn.mockResolvedValueOnce({ kind: 'failed', error: 'E02' });
+      await renderAtStep3();
+      await savePassword();
+      await press('browser-back');
+      expect(flow.finishSignIn).toHaveBeenCalledTimes(2);
       expect(location()).toHaveTextContent(/^\/$/);
-      expect(flow.setNewPassword).not.toHaveBeenCalled();
-      expect(screen.queryByText(t('signin.toast.reset'))).not.toBeInTheDocument();
+      expect(recovery.auth.signOut).not.toHaveBeenCalled();
+    });
+
+    it('ends the code\'s session when the page closes before the password is saved', async () => {
+      const view = await renderAtStep3();
+      view.unmount();
+      expect(recovery.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+      expect(recoverySession.current()).toBeNull();
+    });
+
+    it('keeps the session once it is the device\'s', async () => {
+      const view = await renderAtStep3();
+      await savePassword();
+      view.unmount();
+      expect(recovery.auth.signOut).not.toHaveBeenCalled();
     });
   });
 

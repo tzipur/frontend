@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { RECOVERY_CODE, SESSION_KEY } from './fakes';
+import type { BrowserContext, Page } from '@playwright/test';
+import { RECOVERY_CODE, SESSION_KEY, type FakeWorld } from './fakes';
 import { STRONG_PASSWORD, expect, reopen, test } from './fixtures';
 
 /** SIGN 2.1–2.3 and 3.6: signing in, the guest story, and a forgotten password. */
@@ -109,5 +109,50 @@ test.describe('sign-in', () => {
     expect(world.findByEmail(EMAIL)?.password).toBe(STRONG_PASSWORD);
     expect(world.authCallsTo('/auth/v1/logout')).toHaveLength(1);
     expect(await page.evaluate((key) => window.localStorage.getItem(key) !== null, SESSION_KEY)).toBe(true);
+  });
+
+  /** Up to 04c with a guest on the device. */
+  async function codeTypedAsGuest(page: Page, context: BrowserContext, world: FakeWorld) {
+    world.addParent(EMAIL, PASSWORD, { stories: [world.story('הדרקון שפחד מהחושך')] });
+    const guest = world.addGuest();
+    await world.seedSession(context, guest);
+    await world.skipSlides(context);
+    await page.goto('/login');
+    await page.locator('#login-email').fill(EMAIL);
+    await page.getByRole('link', { name: 'שכחתי סיסמה' }).click();
+    await page.getByRole('button', { name: 'שליחת קוד' }).click();
+    await page.getByLabel('קוד אימות').fill(RECOVERY_CODE);
+    await expect(page.locator('#reset-password')).toBeVisible();
+    return guest;
+  }
+
+  const storedUserId = (page: Page) =>
+    page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? '{}').user?.id as string | undefined, SESSION_KEY);
+
+  test('forgot password: back on 04c returns to 04a, still a guest (SIGN-TBD7)', async ({ page, context, world }) => {
+    const guest = await codeTypedAsGuest(page, context, world);
+
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(heading(page, 'שכחת סיסמה?')).toBeVisible();
+    // The code's session was ended, and the device kept the guest's.
+    expect(world.authCallsTo('/auth/v1/logout')).toHaveLength(1);
+    expect(await storedUserId(page)).toBe(guest.id);
+
+    // Not signed in: the landing, not the parent's main page.
+    const again = await reopen(page);
+    await expect(again.getByRole('button', { name: 'הרשמה' })).toBeVisible();
+    await expect(heading(again, 'מה נעשה היום?')).toHaveCount(0);
+    expect(await storedUserId(again)).toBe(guest.id);
+  });
+
+  test('forgot password: reloading 04c signs nobody in', async ({ page, context, world }) => {
+    const guest = await codeTypedAsGuest(page, context, world);
+
+    await page.reload();
+    await expect(heading(page, 'שכחת סיסמה?')).toBeVisible();
+    expect(await storedUserId(page)).toBe(guest.id);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'הרשמה' })).toBeVisible();
+    await expect(heading(page, 'מה נעשה היום?')).toHaveCount(0);
   });
 });
