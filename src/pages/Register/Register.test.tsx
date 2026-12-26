@@ -305,6 +305,8 @@ describe('Register', () => {
       await renderRegister();
       await sendCode();
       await typeCode();
+      // The retry button is in the toast, which can draw a moment later.
+      expect(await toast('E01')).toBeInTheDocument();
       await press('register.retry');
       expect(flow.verifyCode).toHaveBeenLastCalledWith(EMAIL, '123456', { afterLostResponse: true });
     });
