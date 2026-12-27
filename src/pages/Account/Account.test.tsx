@@ -13,7 +13,6 @@ const child = (id: string, birth_year: number, avatar_id: string) => ({
   child_user_id: id, child_nickname: id, birth_year, gender: null, avatar_id, interests: [],
 });
 const parent = { isLoggedIn: true, userId: 'u-1', session: { user: { email: 'parent@example.com' } } as never };
-const pinParent = { isLoggedIn: true, userId: 'u-2', session: { user: {} } as never };
 
 describe('My account (08)', () => {
   beforeEach(() => {
@@ -44,14 +43,6 @@ describe('My account (08)', () => {
     expect(screen.queryByText(t('account.noChildren'))).not.toBeInTheDocument();
     const row = screen.getByRole('link', { name: new RegExp(t('account.children')) });
     expect(row.querySelectorAll('[aria-hidden="true"] > span')).toHaveLength(3);
-  });
-
-  it('offers only log out to an account with no email', () => {
-    renderPage(<AccountPage />, { path: '/account', auth: pinParent });
-    expect(screen.queryByRole('link', { name: t('account.changeEmail') })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: t('account.changePassword') })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: t('account.delete') })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t('menu.logout') })).toBeInTheDocument();
   });
 
   it('opens the logout dialog (10)', () => {

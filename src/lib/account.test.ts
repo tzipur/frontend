@@ -111,7 +111,7 @@ describe('signOutOnDevice', () => {
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
-  it('keeps a guest session, where an account from the nickname-and-PIN days may live', async () => {
+  it('keeps a guest session, which the guest story belongs to', async () => {
     auth.getSession.mockResolvedValue(ok({ session: { user: { is_anonymous: true } } }));
     await signOutOnDevice();
     expect(auth.signOut).not.toHaveBeenCalled();

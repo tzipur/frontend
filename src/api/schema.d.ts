@@ -690,7 +690,7 @@ export interface components {
         /**
          * MeResponse
          * @description GET /users/me. Only these three fields, by design: never the Supabase id,
-         *     the family/library ids, the old PIN hash or the nickname.
+         *     the family/library ids or the nickname.
          */
         MeResponse: {
             /** User Id */

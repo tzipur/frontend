@@ -29,17 +29,15 @@ export default function AccountPage() {
 
   return (
     <Page title={t('account.title')}>
-      {email && (
-        <div className="flex items-center gap-3 px-1">
-          <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tzipur-sand text-tzipur-brown">
-            <User className="h-6 w-6" strokeWidth={1.8} />
-          </span>
-          <p className="flex min-w-0 flex-col">
-            <span className="text-sm text-tzipur-muted">{t('menu.signedInAs')}</span>
-            <bdi dir="ltr" className="truncate text-start font-bold text-tzipur-brown">{email}</bdi>
-          </p>
-        </div>
-      )}
+      <div className="flex items-center gap-3 px-1">
+        <span aria-hidden="true" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-tzipur-sand text-tzipur-brown">
+          <User className="h-6 w-6" strokeWidth={1.8} />
+        </span>
+        <p className="flex min-w-0 flex-col">
+          <span className="text-sm text-tzipur-muted">{t('menu.signedInAs')}</span>
+          <bdi dir="ltr" className="truncate text-start font-bold text-tzipur-brown">{email}</bdi>
+        </p>
+      </div>
 
       <ListCard>
         <ListRow
@@ -67,17 +65,14 @@ export default function AccountPage() {
 
       <h2 className="px-1 text-xs font-bold text-tzipur-muted">{t('account.details')}</h2>
       <ListCard>
-        {/* 11, 12 and 13a confirm with the email's password: an account from the nickname-and-PIN days has none until it registers. */}
-        {email && <ListRow icon={icon(Mail)} label={t('account.changeEmail')} to="/account/email" />}
-        {email && <ListRow icon={icon(Lock)} label={t('account.changePassword')} to="/account/password" />}
+        <ListRow icon={icon(Mail)} label={t('account.changeEmail')} to="/account/email" />
+        <ListRow icon={icon(Lock)} label={t('account.changePassword')} to="/account/password" />
         <ListRow icon={icon(LogOut)} label={t('menu.logout')} onClick={openLogout} />
       </ListCard>
 
-      {email && (
-        <ListCard className="mt-auto">
-          <ListRow icon={icon(Trash2)} label={t('account.delete')} to="/account/delete" danger />
-        </ListCard>
-      )}
+      <ListCard className="mt-auto">
+        <ListRow icon={icon(Trash2)} label={t('account.delete')} to="/account/delete" danger />
+      </ListCard>
     </Page>
   );
 }

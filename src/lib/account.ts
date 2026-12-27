@@ -81,8 +81,7 @@ interface SignOutOptions {
  * Logging out on this device (PROF 2.5, SEC-20), or after a lost session.
  * Keeps the known-user flag. An email session is signed out of Supabase; a
  * new guest session waits for the first action that needs one (REG-LCK3).
- * A guest session is kept unless it is lost: an account from the nickname-and-PIN
- * days may live on it, and Registration adds an email to it there (REG-TBD9).
+ * A guest session is kept unless it is lost, since the guest's story belongs to it.
  */
 export async function signOutOnDevice({ forgetAccount = false, lost = false }: SignOutOptions = {}) {
   deviceStore.clearOnLogout();
@@ -120,21 +119,17 @@ export const LOGOUT_TIMEOUT_MS = 5_000;
  * The menu's logout (PROF 2.4): end the session at Supabase, clear the device
  * but for the few keys PROF 2.5 keeps, and start over at '/'. The device is
  * cleared whatever Supabase answers, and offline Supabase isn't asked.
- * A nickname-and-code parent's anonymous session stays: that account lives on
- * it, and Registration adds an email to it there (REG-TBD9).
  */
 export async function logOutAndReload() {
-  let keepAuthSession = false;
   try {
     const { data } = await withTimeout(supabase.auth.getSession(), LOGOUT_TIMEOUT_MS);
-    keepAuthSession = data.session?.user.is_anonymous === true;
-    if (data.session && !keepAuthSession && navigator.onLine) {
+    if (data.session && navigator.onLine) {
       await withTimeout(supabase.auth.signOut({ scope: 'local' }), LOGOUT_TIMEOUT_MS);
     }
   } catch {
     // No answer in time: the device is cleared all the same.
   }
-  deviceStore.clearForSignOut({ keepAuthSession });
+  deviceStore.clearForSignOut();
   pageLoad.reloadAt('/');
 }
 

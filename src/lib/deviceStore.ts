@@ -86,8 +86,6 @@ const SAVE_INTENT = 'tzipur_save_intent';
 const KEPT_ON_LOGOUT: ReadonlySet<string> = new Set([KNOWN_USER, 'has_seen_onboarding', 'theme']);
 /** What deleting the account leaves (ACC 2.6): device preferences only. */
 const KEPT_AFTER_DELETION: ReadonlySet<string> = new Set(['has_seen_onboarding', 'theme']);
-/** supabase-js's session key, sb-<project>-auth-token, and its code-verifier twin. */
-const AUTH_SESSION_KEY = /^sb-.+-auth-token(-code-verifier)?$/;
 
 /** The registration children draft is dropped after 7 days (SEC-28). */
 export const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -188,13 +186,10 @@ export const deviceStore = {
    * Clears the device for logout (PROF 2.4 step 5) or after the account was
    * deleted (ACC 2.6), which removes the known-user flag and the old identity
    * keys as well. Session storage holds nothing that outlives the account.
-   * `keepAuthSession` keeps supabase-js's own key: an account from the
-   * nickname-and-code days lives on its anonymous session, and Registration
-   * adds an email to it there (REG-TBD9).
    */
-  clearForSignOut({ accountDeleted = false, keepAuthSession = false } = {}) {
+  clearForSignOut({ accountDeleted = false } = {}) {
     const kept = accountDeleted ? KEPT_AFTER_DELETION : KEPT_ON_LOGOUT;
-    local.removeAllBut((key) => kept.has(key) || (keepAuthSession && AUTH_SESSION_KEY.test(key)));
+    local.removeAllBut((key) => kept.has(key));
     session.removeAllBut(() => false);
   },
 };

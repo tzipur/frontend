@@ -25,7 +25,7 @@ vi.mock('../../api', () => ({ useLibraryStories: mocks.useLibraryStories, useFam
 
 const EMAIL = 'parent@example.com';
 const parent = { isLoggedIn: true, userId: 'u-1', session: { user: { email: EMAIL } } as never };
-const pinParent = { isLoggedIn: true, userId: 'u-2', session: { user: {} } as never };
+const noEmail = { isLoggedIn: true, userId: 'u-2', session: { user: {} } as never };
 
 beforeEach(() => {
   Object.values(mocks).forEach((mock) => mock.mockReset());
@@ -44,7 +44,7 @@ describe('Change password (12)', () => {
   const save = () => fireEvent.click(screen.getByRole('button', { name: t('account.password.save') }));
 
   it('sends an account with no email back to 08', () => {
-    open(pinParent);
+    open(noEmail);
     expect(screen.getByTestId('location')).toHaveTextContent('/account');
   });
 
@@ -132,7 +132,7 @@ describe('Delete account (13a)', () => {
   };
 
   it('sends an account with no email back to 08', () => {
-    open(pinParent);
+    open(noEmail);
     expect(screen.getByTestId('location')).toHaveTextContent('/account');
   });
 
