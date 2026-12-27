@@ -73,10 +73,15 @@ describe('Reading', () => {
     expect(arrows().next).toBeEnabled();
   });
 
-  it('writes הקודם and הבא on the page buttons (mockup 34)', () => {
+  it('writes הקודם and הבא above the page arrows (mockup 34)', () => {
     renderReading();
     expect(arrows().prev).toHaveTextContent(t('reading.prev'));
     expect(arrows().next).toHaveTextContent(t('reading.next'));
+    // The arrows stay, under their words.
+    for (const arrow of [arrows().prev, arrows().next]) {
+      expect(arrow.firstElementChild).toHaveTextContent(/\S/);
+      expect(arrow.lastElementChild?.tagName.toLowerCase()).toBe('svg');
+    }
   });
 
   it('splits a chapter into pages of 20 words', () => {
@@ -292,6 +297,44 @@ describe('Reading', () => {
     fireEvent.error(screen.getByRole('img', { name: 'Story Illustration' }));
     expect(screen.queryByRole('img', { name: 'Story Illustration' })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: story.title })).toBeInTheDocument();
+  });
+
+  // LIB 2.5: links are signed for an hour. A failed picture fetches the story
+  // once for fresh links; a second failure shows the placeholder.
+  it('a failed cover fetches the story, and shows its fresh link', () => {
+    const fresh = { ...story, cover_image_url: 'https://cdn.example/fresh.png' };
+    mocks.useStory.mockImplementation((id: string | null) =>
+      ({ data: id ? fresh : undefined, isLoading: false }));
+    renderReading();
+    expect(mocks.useStory).toHaveBeenLastCalledWith(null);   // the handed-over story is read as is
+
+    fireEvent.error(screen.getByRole('img', { name: 'Story Illustration' }));
+
+    expect(mocks.useStory).toHaveBeenLastCalledWith('s-1');
+    expect(screen.getByRole('img', { name: 'Story Illustration' })).toHaveAttribute('src', fresh.cover_image_url);
+
+    fireEvent.error(screen.getByRole('img', { name: 'Story Illustration' }));
+    expect(screen.queryByRole('img', { name: 'Story Illustration' })).not.toBeInTheDocument();
+  });
+
+  it('each chapter picture gets its own retry', () => {
+    const pictured = {
+      ...story,
+      chapters: [
+        { ...story.chapters[0], image_url: 'https://cdn.example/ch1.png' },
+        { ...story.chapters[1], image_url: 'https://cdn.example/ch2.png' },
+      ],
+    };
+    mocks.useStory.mockImplementation((id: string | null) =>
+      ({ data: id ? pictured : undefined, isLoading: false }));
+    const { container } = renderReading({ story: pictured });
+
+    // The fresh fetch brings the same broken link: the title shows alone.
+    fireEvent.error(container.querySelector('img[src="https://cdn.example/ch1.png"]')!);
+    expect(container.querySelector('img[src="https://cdn.example/ch1.png"]')).toBeNull();
+
+    goForward(3);
+    expect(container.querySelector('img[src="https://cdn.example/ch2.png"]')).not.toBeNull();
   });
 
   it('shows the placeholder when the story has no cover', () => {

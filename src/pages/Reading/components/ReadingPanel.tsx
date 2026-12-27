@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import DynamicText from '../../../components/DynamicText';
-import { Button } from '../../../components/Button';
+import { useSignedImage } from '../../../lib/useSignedImage';
 import EndPage from './EndPage';
 import type { PageInfo } from '../hooks/useReadingPage';
 import type { ReadableStory } from '../../../api/stories';
@@ -20,6 +21,8 @@ interface ReadingPanelProps {
   storyId?: string;
   /** The story, for the end page's save. */
   story?: ReadableStory;
+  /** Fetches the story again for fresh links, after a picture failed once (LIB 2.5). */
+  onImageExpired: () => void;
 }
 
 const pageVariants = {
@@ -60,11 +63,9 @@ export default function ReadingPanel({
   goFirst,
   coachingTip,
   storyId,
-  story
+  story,
+  onImageExpired,
 }: ReadingPanelProps) {
-  // Resets per page: the panel remounts on each page (key={currentPageIndex}),
-  // so an expired/broken chapter image falls back to the title alone.
-  const [titleImgError, setTitleImgError] = useState(false);
   const { t } = useTranslation();
   return (
     <AnimatePresence mode="popLayout" custom={direction}>
@@ -92,16 +93,7 @@ export default function ReadingPanel({
             <div className="flex-1 w-full flex items-center justify-center text-center px-4 relative z-0 pointer-events-none [perspective:1200px] min-h-0 overflow-hidden">
               {currentPage?.isTitlePage ? (
                 <div className="flex flex-col items-center justify-center gap-5 pointer-events-auto max-h-full">
-                  {currentPage.imageUrl && !titleImgError && (
-                    <img
-                      src={currentPage.imageUrl}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      onError={() => setTitleImgError(true)}
-                      className="w-auto max-w-[min(72%,18rem)] max-h-[42dvh] aspect-square object-cover rounded-3xl shadow-md border border-tzipur-border"
-                    />
-                  )}
+                  <ChapterImage src={currentPage.imageUrl} onExpired={onImageExpired} />
                   <h2 className="font-sans text-4xl sm:text-5xl font-bold text-tzipur-sky leading-[1.8]">
                     {currentPage.text}
                   </h2>
@@ -116,31 +108,27 @@ export default function ReadingPanel({
               )}
             </div>
 
-            {/* Page number, then הקודם and הבא (mockup 34). The name adds "page" for screen readers. */}
-            <div className="relative z-20 shrink-0 flex flex-col items-center gap-2 pt-2">
-              <span className="text-tzipur-brown/60 font-sans font-medium text-base">
+            {/* The page arrows, each with a small הקודם / הבא above it, and the page
+                number between them (mockup 34). In RTL the previous page is on the
+                right. The name adds "page" for screen readers. */}
+            <div className="relative z-20 shrink-0 flex items-end justify-between px-2 pt-2">
+              <PageArrow
+                label={t('reading.prev')}
+                name={t('reading.prevPage')}
+                onClick={goPrev}
+                hidden={isFirstPage}
+                icon={<ChevronRight size={28} strokeWidth={2} aria-hidden="true" />}
+              />
+              <span className="pb-3 text-tzipur-brown/60 font-sans font-medium text-base">
                 {currentPageIndex + 1}
               </span>
-              <div className="flex w-full gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={goPrev}
-                  disabled={isFirstPage}
-                  aria-label={t('reading.prevPage')}
-                  className={`flex-1 ${isFirstPage ? 'invisible' : ''}`}
-                >
-                  {t('reading.prev')}
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={goNext}
-                  disabled={isLastPage}
-                  aria-label={t('reading.nextPage')}
-                  className={`flex-1 ${isLastPage ? 'invisible' : ''}`}
-                >
-                  {t('reading.next')}
-                </Button>
-              </div>
+              <PageArrow
+                label={t('reading.next')}
+                name={t('reading.nextPage')}
+                onClick={goNext}
+                hidden={isLastPage}
+                icon={<ChevronLeft size={28} strokeWidth={2} aria-hidden="true" />}
+              />
             </div>
           </div>
         ) : (
@@ -149,5 +137,43 @@ export default function ReadingPanel({
         )}
       </motion.main>
     </AnimatePresence>
+  );
+}
+
+/**
+ * A chapter's picture on its title page. It sits inside the page keyed by its index, so each
+ * page gets its own retry: a failed link fetches the story again once, and a second failure
+ * shows the title alone (LIB 2.5).
+ */
+function ChapterImage({ src, onExpired }: { src?: string; onExpired: () => void }) {
+  const image = useSignedImage(src, onExpired);
+  if (!image.src) return null;
+  return (
+    <img
+      src={image.src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      onError={image.onError}
+      className="w-auto max-w-[min(72%,18rem)] max-h-[42dvh] aspect-square object-cover rounded-3xl shadow-md border border-tzipur-border"
+    />
+  );
+}
+
+/** One page arrow with its word above it. Hidden but still holding its place on the first or last page, so the other arrow doesn't move. */
+function PageArrow({ label, name, onClick, hidden, icon }: {
+  label: string; name: string; onClick: () => void; hidden: boolean; icon: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={hidden}
+      aria-label={name}
+      className={`flex min-w-11 flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-tzipur-brown/60 transition-colors hover:text-tzipur-brown/80 ${hidden ? 'invisible' : ''}`}
+    >
+      <span className="font-sans text-xs font-medium">{label}</span>
+      {icon}
+    </button>
   );
 }

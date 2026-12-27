@@ -16,6 +16,7 @@ export default function ReadingPage() {
     goNext,
     goPrev,
     goFirst,
+    refreshImages,
   } = useReadingPage();
   const { t } = useTranslation();
 
@@ -45,6 +46,7 @@ export default function ReadingPage() {
         title={story.title ?? ''}
         imageUrl={story.cover_image_url ?? undefined}
         seed={story.story_id}
+        onImageExpired={refreshImages}
       />
       <ReadingPanel 
         currentPageIndex={currentPageIndex}
@@ -58,6 +60,7 @@ export default function ReadingPage() {
         coachingTip={story.coaching_tip ?? undefined}
         storyId={story.story_id}
         story={story}
+        onImageExpired={refreshImages}
       />
     </motion.div>
   );

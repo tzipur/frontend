@@ -50,7 +50,8 @@ export interface paths {
         };
         /**
          * Get My Stories
-         * @description The family's saved stories and the caller's own ready ones (LIB 4.1).
+         * @description The family's saved stories and the caller's own ready ones (LIB 4.1),
+         *     their covers signed in one batch (LIB 2.5).
          */
         get: operations["get_my_stories_users_me_stories_get"];
         put?: never;
@@ -1006,10 +1007,7 @@ export interface operations {
     };
     get_my_stories_users_me_stories_get: {
         parameters: {
-            query?: {
-                /** @description Ignored. Older apps still send the caller's own user_id. */
-                user_id?: string | null;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1023,15 +1021,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LibraryStoriesOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

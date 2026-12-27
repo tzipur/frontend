@@ -1,17 +1,18 @@
-import { useState } from 'react';
 import { StoryCoverPlaceholder } from '../../../components/StoryCoverPlaceholder';
+import { useSignedImage } from '../../../lib/useSignedImage';
 
 interface ReadingHeroProps {
   title: string;
-  /** The story's cover_image_url, as served by the backend. */
+  /** The story's cover_image_url, as served by the backend (signed for an hour). */
   imageUrl?: string;
   /** Seeds the placeholder gradient when there is no cover to show. */
   seed?: string;
+  /** Fetches the story again for fresh links, after the cover failed once (LIB 2.5). */
+  onImageExpired: () => void;
 }
 
-export default function ReadingHero({ title, imageUrl, seed }: ReadingHeroProps) {
-  const [imgError, setImgError] = useState(false);
-  const showCover = Boolean(imageUrl) && !imgError;
+export default function ReadingHero({ title, imageUrl, seed, onImageExpired }: ReadingHeroProps) {
+  const cover = useSignedImage(imageUrl, onImageExpired);
 
   return (
     <div className="bg-tzipur-sand rounded-b-2xl shadow-sm relative z-10 flex flex-col items-center pb-2 mb-2">
@@ -21,14 +22,14 @@ export default function ReadingHero({ title, imageUrl, seed }: ReadingHeroProps)
         </h1>
       </div>
       <div className="w-full h-[clamp(10rem,25dvh,16rem)] rounded-2xl overflow-hidden shadow-inner border border-tzipur-border shrink-0">
-        {showCover ? (
+        {cover.src ? (
           <img
-            src={imageUrl}
+            src={cover.src}
             className="w-full h-full object-cover"
             alt="Story Illustration"
             loading="lazy"
             decoding="async"
-            onError={() => setImgError(true)}
+            onError={cover.onError}
           />
         ) : (
           <StoryCoverPlaceholder seed={seed} iconSize={40} />

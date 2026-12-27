@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { paginateChapterText } from '../../../lib/paginateChapterText';
 import { useCountRead, useStory } from '../../../api';
 import { emitEvent } from '../../../api/events';
@@ -32,6 +33,8 @@ interface UseReadingPageResult {
   goNext: () => void;
   goPrev: () => void;
   goFirst: () => void;
+  /** LIB 2.5: a picture's signed link failed; fetch the story again, which signs again. */
+  refreshImages: () => void;
   navigate: ReturnType<typeof useNavigate>;
 }
 
@@ -46,9 +49,19 @@ export function useReadingPage(): UseReadingPageResult {
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
   const [direction, setDirection] = useState(0); // -1 = going back, 1 = going forward
 
-  const { data: fetchedStory, isLoading: isFetching } = useStory(stateStory ? null : (storyId || null));
-  const story = stateStory || fetchedStory;
+  // A story handed over by the previous screen is read as is, until one of its
+  // pictures fails: then it's fetched, for fresh links (LIB 2.5).
+  const [wantFresh, setWantFresh] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: fetchedStory, isLoading: isFetching } = useStory(
+    stateStory && !wantFresh ? null : (storyId || null),
+  );
+  const story = (wantFresh && fetchedStory) || stateStory || fetchedStory;
   const isLoading = stateStory ? false : isFetching;
+  const refreshImages = () => {
+    if (stateStory && !wantFresh) setWantFresh(true);
+    else void queryClient.invalidateQueries({ queryKey: ['story', storyId] }, { cancelRefetch: false });
+  };
 
   // F-D metrics: a story was opened for reading. Emit once per story id so a
   // re-read (goFirst) or re-render doesn't double-count within a mount.
@@ -147,6 +160,7 @@ export function useReadingPage(): UseReadingPageResult {
     goNext,
     goPrev,
     goFirst,
+    refreshImages,
     navigate,
   };
 }
