@@ -80,10 +80,10 @@ const SAVE_INTENT = 'tzipur_save_intent';
 /**
  * What logging out leaves on the device (PROF 2.5). Everything else goes, the
  * Supabase session included, so a new key is cleared unless it is added here on
- * purpose. user_id and nickname stay while the nickname-and-code screen (SIGN
- * 3.4) still reads them.
+ * purpose. user_id and nickname go too, now that the nickname-and-code screen
+ * (SIGN 3.4) that read them is gone (SIGN section 10).
  */
-const KEPT_ON_LOGOUT: ReadonlySet<string> = new Set([KNOWN_USER, 'has_seen_onboarding', 'theme', 'user_id', 'nickname']);
+const KEPT_ON_LOGOUT: ReadonlySet<string> = new Set([KNOWN_USER, 'has_seen_onboarding', 'theme']);
 /** What deleting the account leaves (ACC 2.6): device preferences only. */
 const KEPT_AFTER_DELETION: ReadonlySet<string> = new Set(['has_seen_onboarding', 'theme']);
 /** supabase-js's session key, sb-<project>-auth-token, and its code-verifier twin. */
@@ -188,8 +188,9 @@ export const deviceStore = {
    * Clears the device for logout (PROF 2.4 step 5) or after the account was
    * deleted (ACC 2.6), which removes the known-user flag and the old identity
    * keys as well. Session storage holds nothing that outlives the account.
-   * `keepAuthSession` keeps supabase-js's own key: a nickname-and-code account
-   * lives on its anonymous session, and SIGN 3.4 signs in with it again.
+   * `keepAuthSession` keeps supabase-js's own key: an account from the
+   * nickname-and-code days lives on its anonymous session, and Registration
+   * adds an email to it there (REG-TBD9).
    */
   clearForSignOut({ accountDeleted = false, keepAuthSession = false } = {}) {
     const kept = accountDeleted ? KEPT_AFTER_DELETION : KEPT_ON_LOGOUT;

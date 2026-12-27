@@ -67,7 +67,7 @@ export default function AccountPage() {
 
       <h2 className="px-1 text-xs font-bold text-tzipur-muted">{t('account.details')}</h2>
       <ListCard>
-        {/* 11, 12 and 13a confirm with the email's password: a nickname-and-PIN account adds an email first. */}
+        {/* 11, 12 and 13a confirm with the email's password: an account from the nickname-and-PIN days has none until it registers. */}
         {email && <ListRow icon={icon(Mail)} label={t('account.changeEmail')} to="/account/email" />}
         {email && <ListRow icon={icon(Lock)} label={t('account.changePassword')} to="/account/password" />}
         <ListRow icon={icon(LogOut)} label={t('menu.logout')} onClick={openLogout} />

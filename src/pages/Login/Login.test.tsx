@@ -46,9 +46,7 @@ describe('Login (02)', () => {
     expect(passwordInput()).toHaveAttribute('autocomplete', 'current-password');
     expect(screen.getByRole('link', { name: t('signin.login.forgot') })).toHaveAttribute('href', '/reset-password');
     expect(screen.getByRole('link', { name: t('signin.login.register') })).toHaveAttribute('href', '/register');
-    expect(screen.getByRole('link', { name: t('signin.login.legacy') })).toHaveAttribute('href', '/login/pin');
     expect(screen.getByText(t('signin.turnstile'))).toBeInTheDocument();
-    expect(screen.queryByLabelText(t('auth.nicknameLoginLabel'))).not.toBeInTheDocument();
   });
 
   it('pings the backend when it opens, so signing in finds it awake', async () => {

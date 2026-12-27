@@ -44,7 +44,6 @@ type AuthContextType = {
   /** App open found a signed-in account that never finished registering (SIGN 2.1). */
   needsRegistration: boolean;
   enterGuestMode: () => void;
-  exitGuestMode: () => void;
   refreshMockSession: () => void;
 };
 
@@ -58,7 +57,6 @@ export const AuthContext = createContext<AuthContextType>({
   hasSavedId: false,
   needsRegistration: false,
   enterGuestMode: () => {},
-  exitGuestMode: () => {},
   refreshMockSession: () => {},
 });
 
@@ -85,13 +83,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   /** Enter guest mode — sets the flag and syncs state */
   const enterGuestMode = useCallback(() => {
     deviceStore.session.set('guest_mode', 'true');
-    syncAuthState();
-  }, [syncAuthState]);
-
-  /** Exit guest mode — clears guest flags and syncs state */
-  const exitGuestMode = useCallback(() => {
-    deviceStore.session.remove('guest_mode');
-    deviceStore.session.remove('guest_user_id');
     syncAuthState();
   }, [syncAuthState]);
 
@@ -212,7 +203,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ session, user, userId, isInitializing, isLoggedIn, isGuest, hasSavedId, needsRegistration, enterGuestMode, exitGuestMode, refreshMockSession }}>
+    <AuthContext.Provider value={{ session, user, userId, isInitializing, isLoggedIn, isGuest, hasSavedId, needsRegistration, enterGuestMode, refreshMockSession }}>
       {children}
     </AuthContext.Provider>
   );

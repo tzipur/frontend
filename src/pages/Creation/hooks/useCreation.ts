@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../hooks/useAuth';
-import { useProfile, useGenerateStory } from '../../../api';
+import { useFamilyChildren, useGenerateStory } from '../../../api';
 import { deviceStore } from '../../../lib/deviceStore';
 import { useTurnstile } from '../../../lib/turnstile';
 import { useCooldown } from '../../Register/hooks/useCooldown';
@@ -20,8 +20,9 @@ export function useCreation() {
     const { t } = useTranslation();
     const { isLoggedIn, userId } = useAuth();
 
-    const { data: profileData } = useProfile(userId, isLoggedIn);
-    const children = profileData?.children || [];
+    // KIDS 4.1: the family's children for the child picker. A failure leaves the picker out.
+    const { data: family } = useFamilyChildren(isLoggedIn && !!userId);
+    const children = (family?.children ?? []).map((child) => ({ id: child.child_user_id, nickname: child.child_nickname }));
 
     const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
     const [freeText, setFreeText] = useState('');

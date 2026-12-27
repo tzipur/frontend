@@ -9,10 +9,11 @@ import { errorKey } from '../Register/lib/errors';
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   isPending: false,
-  profile: undefined as { children: Array<{ id: string; nickname: string }> } | undefined,
+  family: undefined as { children: Array<{ child_user_id: string; child_nickname: string }> } | undefined,
 }));
 vi.mock('../../api', () => ({
-  useProfile: () => ({ data: mocks.profile }),
+  // Like react-query: a query that isn't enabled has no data.
+  useFamilyChildren: (enabled: boolean) => ({ data: enabled ? mocks.family : undefined }),
   useGenerateStory: () => ({ mutate: mocks.mutate, isPending: mocks.isPending }),
 }));
 
@@ -43,7 +44,7 @@ describe('Creation', () => {
   beforeEach(() => {
     mocks.mutate.mockReset();
     mocks.isPending = false;
-    mocks.profile = undefined;
+    mocks.family = undefined;
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
@@ -81,14 +82,14 @@ describe('Creation', () => {
   });
 
   it('a guest sees the signup hint and no child picker', () => {
-    mocks.profile = { children: [{ id: 'c1', nickname: 'נועה' }] };
+    mocks.family = { children: [{ child_user_id: 'c1', child_nickname: 'נועה' }] };
     renderCreation();
     expect(screen.getByRole('link', { name: t('creation.signupHintAction') })).toHaveAttribute('href', '/register');
     expect(screen.queryByText(t('creation.forWhom'))).not.toBeInTheDocument();
   });
 
   it('a logged in parent with children picks a child, and the story is sent for that child', () => {
-    mocks.profile = { children: [{ id: 'c1', nickname: 'נועה' }, { id: 'c2', nickname: 'איתי' }] };
+    mocks.family = { children: [{ child_user_id: 'c1', child_nickname: 'נועה' }, { child_user_id: 'c2', child_nickname: 'איתי' }] };
     renderCreation(loggedIn);
     expect(screen.queryByRole('link', { name: t('creation.signupHintAction') })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: t('creation.selectChildPlaceholder', 'ללא שיוך לילד ספציפי') }));
@@ -102,7 +103,7 @@ describe('Creation', () => {
   });
 
   it('a logged in parent without children sees no child picker', () => {
-    mocks.profile = { children: [] };
+    mocks.family = { children: [] };
     renderCreation(loggedIn);
     expect(screen.queryByText(t('creation.forWhom'))).not.toBeInTheDocument();
   });

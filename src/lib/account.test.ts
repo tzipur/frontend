@@ -91,7 +91,7 @@ describe('signOutOnDevice', () => {
     deviceStore.setKnownUser();
   });
 
-  it('keeps the saved id for a nickname-and-PIN login, and the known flag', async () => {
+  it('keeps the saved id unless asked, and the known flag', async () => {
     await signOutOnDevice();
     expect(localStorage.getItem('user_id')).toBe('u-1');
     expect(sessionStorage.getItem('active_user_id')).toBeNull();
@@ -111,7 +111,7 @@ describe('signOutOnDevice', () => {
     expect(auth.signInAnonymously).not.toHaveBeenCalled();
   });
 
-  it('keeps a guest session, where a nickname-and-PIN account lives', async () => {
+  it('keeps a guest session, where an account from the nickname-and-PIN days may live', async () => {
     auth.getSession.mockResolvedValue(ok({ session: { user: { is_anonymous: true } } }));
     await signOutOnDevice();
     expect(auth.signOut).not.toHaveBeenCalled();

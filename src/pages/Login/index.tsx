@@ -229,9 +229,6 @@ export default function LoginPage() {
               {t('signin.login.register')}
             </Link>
           </p>
-          <Link to="/login/pin" className={`${linkClass} inline-flex min-h-12 items-center`}>
-            {t('signin.login.legacy')}
-          </Link>
         </div>
       </form>
     </div>

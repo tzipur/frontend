@@ -17,7 +17,7 @@ import { signOutOnDevice } from '../lib/account';
 const PUBLIC_PAGES = new Set(['/terms', '/privacy', '/accessibility', '/tips', '/faq', '/contact']);
 
 /** Screens a device with a saved, signed-out account may still open. */
-const OPEN_WHEN_LOCKED = new Set(['/login', '/login/pin', '/register', '/reset-password', '/welcome', ...PUBLIC_PAGES]);
+const OPEN_WHEN_LOCKED = new Set(['/login', '/register', '/reset-password', '/welcome', ...PUBLIC_PAGES]);
 
 const withMenu = (state: unknown, menu: boolean) => ({
   ...(typeof state === 'object' && state !== null ? state : {}),

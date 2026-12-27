@@ -23,48 +23,6 @@
       "guest": "Continue as guest"
     }
   },
-  "auth": {
-    "title": "Welcome",
-    "explainerTitle": "Why connect to an account:",
-    "explainerBullets": [
-      "Create personalized stories for you and each of your children",
-      "Save stories in a family library"
-    ],
-    "nicknameLabel": "Choose a family name or nickname (used for connecting to Tzipur)",
-    "nicknamePlaceholder": "e.g., The Cohens",
-    "pinLabel": "Secret PIN (4 digits)",
-    "error": "Incorrect code",
-    "submit": "Continue",
-    "loginError": "Login error.",
-    "notYou": "Not you? Switch account"
-  },
-  "profile": {
-    "title": "Family Profile",
-    "nickname": {
-      "label": "Child's nickname",
-      "placeholder": "For example: Ronnie"
-    },
-    "age": {
-      "label": "Age (used to adapt the story)"
-    },
-    "animal": {
-      "label": "Favorite animal (may appear in the story)"
-    },
-    "hobby": {
-      "label": "Hobby",
-      "placeholder": "For example: Drawing, football, dancing"
-    },
-    "save": "Save",
-    "addChild": "Add Child",
-    "delete": "Delete",
-    "cancel": "Cancel",
-    "noChildren": "No profiles yet.",
-    "startCreating": "Create a Story",
-    "goToLibrary": "Go to Library",
-    "deleteConfirmTitle": "Delete Profile?",
-    "deleteConfirmMessage": "This action will permanently delete the profile and cannot be undone.",
-    "confirmDelete": "Delete"
-  },
   "animals": {
     "dog": "Dog",
     "cat": "Cat",
@@ -462,8 +420,7 @@
       "forgot": "Forgot password",
       "submit": "Log in",
       "noAccount": "Don't have an account?",
-      "register": "Sign up",
-      "legacy": "Signed up with a nickname and code?"
+      "register": "Sign up"
     },
     "turnstile": "Protected by Cloudflare Turnstile",
     "reset": {
@@ -482,10 +439,6 @@
         "code": "Code",
         "password": "New password"
       }
-    },
-    "legacy": {
-      "title": "Log in with nickname and code",
-      "subtitle": "After you log in, we'll add an email and a password to your account. Your stories stay"
     },
     "toast": {
       "login": "You're logged in",

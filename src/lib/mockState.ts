@@ -3,8 +3,7 @@ import type {
   FetchedStory, GeneratedStory, GenerateStoryResponse, LibraryList, ReadyStory,
   SaveStoryResponse, StoryChanges, StorySummary,
 } from '../api/stories';
-import type { ProfileData } from '../api/profile';
-import { mockStories, mockParentProfile } from './mockData';
+import { mockStories } from './mockData';
 
 // Generate a random ID helper
 const generateId = () => Math.random().toString(36).substring(2, 9);
@@ -86,15 +85,6 @@ class MockState {
   reads: Record<string, number> = {};
   favorites = new Set<string>();
   labels: Record<string, string[]> = {};
-  profile: ProfileData = {
-    children: mockParentProfile.children.map(child => ({
-      id: child.id,
-      nickname: child.nickname,
-      age: child.age,
-      hobby: child.hobby,
-      favoriteAnimal: child.favoriteAnimal,
-    })),
-  };
 
   async delay(ms: number = 500) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -239,25 +229,6 @@ class MockState {
     this.stories = this.stories.filter(s => s.id !== id);
     this.drafts = this.drafts.filter(s => s.id !== id);
     this.finalized.delete(id);
-  }
-
-  // Profile
-  async getProfile(): Promise<ProfileData> {
-    await this.delay(300);
-    return this.profile;
-  }
-
-  async updateProfile(data: ProfileData): Promise<ProfileData> {
-    await this.delay(500);
-    
-    // Assign IDs to new children
-    const newChildren = data.children.map(child => ({
-      ...child,
-      id: child.id || `child-${generateId()}`
-    }));
-    
-    this.profile.children = newChildren;
-    return this.profile;
   }
 }
 

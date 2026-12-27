@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 
 interface ChildSelectorDropdownProps {
-  childrenList: any[];
+  childrenList: Array<{ id: string; nickname: string }>;
   selectedChild: string;
   setSelectedChild: (childId: string) => void;
   isDropdownOpen: boolean;
@@ -72,7 +72,7 @@ export function ChildSelectorDropdown({
                 <button
                   key={child.id}
                   onClick={() => {
-                    setSelectedChild(child.id!);
+                    setSelectedChild(child.id);
                     setIsDropdownOpen(false);
                   }}
                   className={`px-5 py-3 text-right w-full transition-colors ${

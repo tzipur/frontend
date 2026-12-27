@@ -89,10 +89,9 @@ describe('RootLayout', () => {
 
   it('stops listening once it is gone', () => {
     deviceStore.setConsent({ terms_version: '2026-10-01', marketing_opt_in: false });
-    const { auth, unmount } = renderLayout();
+    const { unmount } = renderLayout();
     unmount();
     window.dispatchEvent(new Event('auth_error'));
     expect(deviceStore.getConsent()).not.toBeNull();
-    expect(auth.exitGuestMode).not.toHaveBeenCalled();
   });
 });

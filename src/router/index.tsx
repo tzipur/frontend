@@ -14,7 +14,6 @@ import {
   ContactPage,
   CreationPage,
   FaqPage,
-  LegacyLoginPage,
   LibraryPage,
   LoginPage,
   MetricsPage,
@@ -55,11 +54,6 @@ export const router = createBrowserRouter([
       {
         path: 'login',
         element: <LoginPage />,
-      },
-      {
-        // Nickname and PIN, for parents from before email accounts; they then add an email.
-        path: 'login/pin',
-        element: <LegacyLoginPage />,
       },
       {
         path: 'reset-password',

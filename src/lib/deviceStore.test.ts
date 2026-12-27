@@ -123,7 +123,7 @@ describe('deviceStore', () => {
       seed();
       deviceStore.clearForSignOut();
       expect(Object.keys(localStorage).sort()).toEqual(
-        ['has_seen_onboarding', 'nickname', 'theme', 'tzipur_known_user', 'user_id'],
+        ['has_seen_onboarding', 'theme', 'tzipur_known_user'],
       );
       expect(sessionStorage.length).toBe(0);
     });

@@ -1,4 +1,4 @@
-import type { Story, ChildProfile, ParentProfile } from '../types';
+import type { Story } from '../types';
 import mockStoriesData from './mockStories.json';
 
 /**
@@ -23,32 +23,3 @@ export const mockStories: Story[] = (mockStoriesData as any[]).map(story => ({
     illustrationUrl: ch.image_url,
   }))
 }));
-
-/**
- * Mock child profiles referenced by stories.
- */
-export const mockChildProfiles: ChildProfile[] = [
-  {
-    id: 'child-001',
-    nickname: 'נועם',
-    age: 4,
-    hobby: 'ציור',
-    favoriteAnimal: 'ציפור',
-  },
-  {
-    id: 'child-002',
-    nickname: 'מיכל',
-    age: 6,
-    hobby: 'ריקוד',
-    favoriteAnimal: 'דוב',
-  },
-];
-
-/**
- * Mock parent profile for the current "logged-in" user.
- */
-export const mockParentProfile: ParentProfile = {
-  id: 'parent-001',
-  nickname: 'אבא',
-  children: mockChildProfiles,
-};

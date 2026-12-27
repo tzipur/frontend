@@ -71,7 +71,7 @@ export async function fetchMe(): Promise<MeOutcome> {
 }
 
 interface SignOutOptions {
-  /** Also forget the saved user id. A nickname-and-PIN login needs it, so plain logout keeps it. */
+  /** Also forget the saved user id, which otherwise keeps the device on the sign-in pages (RootLayout). */
   forgetAccount?: boolean;
   /** The session can't be refreshed (REG E-05): end it even when it is a guest's. */
   lost?: boolean;
@@ -81,7 +81,8 @@ interface SignOutOptions {
  * Logging out on this device (PROF 2.5, SEC-20), or after a lost session.
  * Keeps the known-user flag. An email session is signed out of Supabase; a
  * new guest session waits for the first action that needs one (REG-LCK3).
- * A guest session is kept unless it is lost: a nickname-and-PIN account lives on it.
+ * A guest session is kept unless it is lost: an account from the nickname-and-PIN
+ * days may live on it, and Registration adds an email to it there (REG-TBD9).
  */
 export async function signOutOnDevice({ forgetAccount = false, lost = false }: SignOutOptions = {}) {
   deviceStore.clearOnLogout();
@@ -120,7 +121,7 @@ export const LOGOUT_TIMEOUT_MS = 5_000;
  * but for the few keys PROF 2.5 keeps, and start over at '/'. The device is
  * cleared whatever Supabase answers, and offline Supabase isn't asked.
  * A nickname-and-code parent's anonymous session stays: that account lives on
- * it (SIGN 3.4).
+ * it, and Registration adds an email to it there (REG-TBD9).
  */
 export async function logOutAndReload() {
   let keepAuthSession = false;

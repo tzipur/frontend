@@ -1,18 +1,9 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { authRequests, type AuthRequest } from './auth';
 import {
   storyRequests, type GenerateStoryPayload, type EditStoryPayload, type FetchedStory, type LibraryList,
   type StoryChanges, type StorySummary,
 } from './stories';
 import { addToList, changeInList, countInList, removeFromList, replaceInList, saveInList } from './libraryCache';
-
-// Auth Mutations
-export const useLogin = () => {
-  return useMutation({
-    mutationFn: (data: AuthRequest) => authRequests.login(data),
-    meta: { errorMessage: 'auth.loginError' },
-  });
-};
 
 // Story Mutations
 export const useGenerateStory = () => {

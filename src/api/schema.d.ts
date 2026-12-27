@@ -366,69 +366,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/users/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Login */
-        post: operations["login_users_login_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/users/profile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Profile
-         * @description Return the caller's own profile plus their children.
-         *
-         *     Identity comes from the verified JWT (external_id); the caller must be an
-         *     active, registered parent. The real work lives in services/profile.py.
-         */
-        get: operations["get_profile_users_profile_get"];
-        put?: never;
-        /**
-         * Save Profile
-         * @description Manage the caller's children in one batch (a save/delete `action` per
-         *     entry). Identity comes from the verified JWT; the body's user_id is only a
-         *     cross-check. The real work lives in services/profile.py.
-         */
-        post: operations["save_profile_users_profile_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/users/delete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete User */
-        delete: operations["delete_user_users_delete_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/internal/jobs/registration-reminders": {
         parameters: {
             query?: never;
@@ -554,54 +491,6 @@ export interface components {
             image_url: string;
         };
         /**
-         * ChildAction
-         * @enum {string}
-         */
-        ChildAction: "save" | "delete";
-        /** ChildInput */
-        ChildInput: {
-            /** Child Nickname */
-            child_nickname: string;
-            /** Child User Id */
-            child_user_id?: string | null;
-            /** Age */
-            age: number;
-            /** Gender */
-            gender?: string | null;
-            /** Interests */
-            interests?: string[] | null;
-            action: components["schemas"]["ChildAction"];
-        };
-        /** ChildProfile */
-        ChildProfile: {
-            /** Child User Id */
-            child_user_id: string;
-            /** Child Nickname */
-            child_nickname?: string | null;
-            /** Age */
-            age?: number | null;
-            /** Gender */
-            gender?: string | null;
-            /**
-             * Interests
-             * @default []
-             */
-            interests: string[];
-        };
-        /**
-         * ChildResult
-         * @description The outcome of one child op, echoed back to the client.
-         */
-        ChildResult: {
-            /** Child User Id */
-            child_user_id: string;
-            /** Child Nickname */
-            child_nickname: string;
-            action: components["schemas"]["ChildAction"];
-            /** Status */
-            status: string;
-        };
-        /**
          * ChildRules
          * @description The limits the form shows, sent so that the client never hard-codes a
          *     birth year that is wrong after New Year.
@@ -621,20 +510,6 @@ export interface components {
             birth_year_min: number;
             /** Birth Year Max */
             birth_year_max: number;
-        };
-        /** ChildrenRequest */
-        ChildrenRequest: {
-            /** User Id */
-            user_id: string;
-            /** Children */
-            children?: components["schemas"]["ChildInput"][] | null;
-        };
-        /** ChildrenResponse */
-        ChildrenResponse: {
-            /** User Id */
-            user_id: string;
-            /** Children */
-            children: components["schemas"]["ChildResult"][];
         };
         /**
          * DuplicateStoryRequest
@@ -825,13 +700,6 @@ export interface components {
             /** Type */
             type: string | null;
         };
-        /** MessageResponse */
-        MessageResponse: {
-            /** Message */
-            message: string;
-            /** User Id */
-            user_id: string;
-        };
         /** NewChild */
         NewChild: {
             /** Child Nickname */
@@ -857,23 +725,6 @@ export interface components {
         NewChildrenResponse: {
             /** Children */
             children: components["schemas"]["AddedChild"][];
-        };
-        /**
-         * ProfileResponse
-         * @description The caller's own profile plus their children (GET /users/profile).
-         */
-        ProfileResponse: {
-            /** User Id */
-            user_id: string;
-            /** Nickname */
-            nickname?: string | null;
-            /** Type */
-            type?: string | null;
-            /**
-             * Children
-             * @default []
-             */
-            children: components["schemas"]["ChildProfile"][];
         };
         /** ReadCountOut */
         ReadCountOut: {
@@ -911,15 +762,6 @@ export interface components {
             read_count: number;
             /** Edits Left */
             edits_left?: number | null;
-        };
-        /** RegisterOrLoginRequest */
-        RegisterOrLoginRequest: {
-            /** Nickname */
-            nickname: string;
-            /** Code */
-            code: string;
-            /** User Id */
-            user_id?: string | null;
         };
         /** RegistrationRequest */
         RegistrationRequest: {
@@ -1777,125 +1619,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    login_users_login_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterOrLoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_profile_users_profile_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfileResponse"];
-                };
-            };
-        };
-    };
-    save_profile_users_profile_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChildrenRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChildrenResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_user_users_delete_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegisterOrLoginRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MessageResponse"];
-                };
             };
             /** @description Validation Error */
             422: {
