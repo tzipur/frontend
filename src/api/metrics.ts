@@ -67,6 +67,7 @@ export interface MetricsReport {
 // The jobs that delete data (app/enums.py CleanupJob).
 export type CleanupJob =
   | 'guest_story_ttl'
+  | 'story_cleanup'
   | 'guest_inactivity'
   | 'unfinished_registration'
   | 'storage_sweep';

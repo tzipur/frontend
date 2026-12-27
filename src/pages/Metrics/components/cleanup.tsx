@@ -94,31 +94,33 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
           </tbody>
         </table>
       </div>
-      <table className="text-xs mt-3">
-        <thead>
-          <tr className="border-b border-slate-200">
-            <th className={rowHead} />
-            <th className={th}>Avg</th>
-            <th className={th}>p50</th>
-            <th className={th}>p90</th>
-            <th className={th}>Max</th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.perUser.map(([entity, label]) => {
-            const s = report[entity].per_user;
-            return (
-              <tr key={entity}>
-                <th scope="row" className={rowHead}>{label}</th>
-                <td className={td}>{fmt(s.avg)}</td>
-                <td className={td}>{fmt(s.p50)}</td>
-                <td className={td}>{fmt(s.p90)}</td>
-                <td className={td}>{fmt(s.max)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {view.perUser.length > 0 && (
+        <table className="text-xs mt-3">
+          <thead>
+            <tr className="border-b border-slate-200">
+              <th className={rowHead} />
+              <th className={th}>Avg</th>
+              <th className={th}>p50</th>
+              <th className={th}>p90</th>
+              <th className={th}>Max</th>
+            </tr>
+          </thead>
+          <tbody>
+            {view.perUser.map(([entity, label]) => {
+              const s = report[entity].per_user;
+              return (
+                <tr key={entity}>
+                  <th scope="row" className={rowHead}>{label}</th>
+                  <td className={td}>{fmt(s.avg)}</td>
+                  <td className={td}>{fmt(s.p50)}</td>
+                  <td className={td}>{fmt(s.p90)}</td>
+                  <td className={td}>{fmt(s.max)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
       {view.storageCalls && (
         <p className="text-[11px] text-slate-400 mt-2">
           Storage calls: {report.storage_calls.ok} ok, <Failed n={report.storage_calls.failed} /> failed.

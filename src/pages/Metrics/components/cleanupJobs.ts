@@ -28,6 +28,13 @@ export const CLEANUP_JOBS: JobView[] = [
     perUser: [['stories', 'Stories per guest family']],
   },
   {
+    job: 'story_cleanup',
+    title: 'Deleted, failed and expired stories',
+    schedule: '03:45 UTC',
+    rows: [['stories', 'Stories']],
+    perUser: [],
+  },
+  {
     job: 'guest_inactivity',
     title: 'Guests inactive for 30 days',
     schedule: '04:00 UTC',

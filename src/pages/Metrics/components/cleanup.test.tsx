@@ -38,11 +38,12 @@ describe('CleanupCards', () => {
     const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(titles).toEqual([
       'Guest stories older than 7 days · 03:30 UTC',
+      'Deleted, failed and expired stories · 03:45 UTC',
       'Guests inactive for 30 days · 04:00 UTC',
       'Storage sweep (images of deleted stories) · 04:03 UTC',
       'Unfinished registrations (day 7) · 04:30 UTC',
     ]);
-    expect(screen.getAllByText(/never ran in this window/)).toHaveLength(4);
+    expect(screen.getAllByText(/never ran in this window/)).toHaveLength(5);
   });
 
   it('shows the counts, the times and the last run of a job', () => {
@@ -62,6 +63,11 @@ describe('CleanupCards', () => {
     expect(screen.getByText(/too_many_orphans/)).toBeInTheDocument();
     expect(screen.getByText(/Storage calls: 2 ok/)).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /^Images per family folder/ })).toHaveTextContent('4');
+  });
+
+  it('shows no per-user table for a job that has none', () => {
+    render(<CleanupCards cleanup={{ story_cleanup: report() }} />);
+    expect(screen.getAllByRole('table')).toHaveLength(1);
   });
 
   it('leaves out a job the backend did not report', () => {
