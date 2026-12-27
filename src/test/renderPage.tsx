@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { createMemoryRouter, MemoryRouter, parsePath, Route, RouterProvider, Routes, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { vi } from 'vitest';
@@ -49,24 +49,39 @@ interface Options {
   history?: string[];
   /** Renders the toasts, for pages that report errors with react-hot-toast. */
   withToaster?: boolean;
+  /** A data router, for pages with a leave guard (useBlocker needs one). */
+  dataRouter?: boolean;
 }
 
 export function renderPage(
   page: ReactElement,
-  { path = '/', url, state, auth, history = [], withToaster = false }: Options = {},
+  { path = '/', url, state, auth, history = [], withToaster = false, dataRouter = false }: Options = {},
 ) {
   const authValue = makeAuth(auth);
+  const entries = [...history, { ...parsePath(url ?? path), state }];
   // For code that reads or writes the cache directly; the pages' hooks are mocked.
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const result = render(
     <QueryClientProvider client={queryClient}>
     <AuthContext.Provider value={authValue}>
-      <MemoryRouter initialEntries={[...history, { pathname: url ?? path, state }]}>
-        <Routes>
-          <Route path={path} element={page} />
-          <Route path="*" element={<LocationProbe />} />
-        </Routes>
-      </MemoryRouter>
+      {dataRouter ? (
+        <RouterProvider
+          router={createMemoryRouter(
+            [
+              { path, element: page },
+              { path: '*', element: <LocationProbe /> },
+            ],
+            { initialEntries: entries, initialIndex: history.length },
+          )}
+        />
+      ) : (
+        <MemoryRouter initialEntries={entries}>
+          <Routes>
+            <Route path={path} element={page} />
+            <Route path="*" element={<LocationProbe />} />
+          </Routes>
+        </MemoryRouter>
+      )}
       {withToaster && <Toaster />}
     </AuthContext.Provider>
     </QueryClientProvider>,

@@ -1,19 +1,26 @@
+import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useStoryActions } from '../../hooks/useStoryActions';
 import { useFamilyChildren, useLibraryStories } from '../../api';
 import { figureArt } from '../../lib/children';
+import { applyView, isViewActive } from '../../lib/libraryView';
+import { useLibraryView } from '../../lib/useLibraryView';
 import { GENERAL_SHELF, groupShelves } from '../../lib/shelves';
 import { useHeadingFocus } from '../Register/hooks/useHeadingFocus';
 import NewStoryBanner from '../../components/library/NewStoryBanner';
 import LibraryLoadError from '../../components/library/LibraryLoadError';
-import ShelfStoryCard from '../../components/library/ShelfStoryCard';
+import LibraryToolbar from '../../components/library/LibraryToolbar';
+import SortFilterSheet from '../../components/library/SortFilterSheet';
+import StoryGrid from '../../components/library/StoryGrid';
 
 /**
  * Shelf (06, LIB 3.3): one child's saved stories, or the general shelf's, two
- * per row, newest first. A shelf whose child is no longer active opens the
- * library instead.
+ * per row, newest first, with search, sort and filter (2.4) and each card's
+ * star and ⋯ (20). A shelf whose child is no longer active opens the library
+ * instead.
  */
 export default function ShelfPage() {
   const { t } = useTranslation();
@@ -22,11 +29,15 @@ export default function ShelfPage() {
   const { isLoggedIn, userId } = useAuth();
   const library = useLibraryStories(isLoggedIn ? userId : null);
   const family = useFamilyChildren(isLoggedIn);
+  const children = family.data?.children ?? [];
+  const viewKey = `${userId ?? ''}:shelf:${shelfId}`;
+  const [view, setView] = useLibraryView(viewKey);
+  const [filtering, setFiltering] = useState(false);
+  const actions = useStoryActions({ stories: library.data?.stories ?? [], children });
 
   if (!isLoggedIn) return <Navigate to="/" replace />;
 
   const isGeneral = shelfId === GENERAL_SHELF;
-  const children = family.data?.children ?? [];
   const child = isGeneral ? null : children.find((each) => each.child_user_id === shelfId) ?? null;
 
   // A child's shelf needs the children: wait for them, and leave when the child is gone.
@@ -42,18 +53,25 @@ export default function ShelfPage() {
   );
 
   let body;
+  let shelfStories = null;
   if (!isGeneral && !child) {
     body = spinner;
   } else if (library.data) {
     const { childShelves, general } = groupShelves(library.data.stories, children);
     const stories = child ? childShelves.find((shelf) => shelf.child?.child_user_id === child.child_user_id)?.stories ?? [] : general.stories;
+    shelfStories = stories;
     body = stories.length ? (
-      <ul className="grid grid-cols-2 gap-4">
-        {stories.map((story) => (
-          <ShelfStoryCard key={story.story_id} story={story} />
-        ))}
-      </ul>
+      <>
+        <LibraryToolbar key={viewKey} view={view} setView={setView} placeholder={t('library.search.shelf')} onFilters={() => setFiltering(true)} />
+        <StoryGrid
+          stories={applyView(stories, view)}
+          counted={isViewActive(view)}
+          onFavorite={actions.toggleFavorite}
+          onActions={actions.openActions}
+        />
+      </>
     ) : (
+      // An empty shelf: nothing to search or filter (3.3).
       <p className="py-6 text-center text-tzipur-muted">{t('library.shelf.empty')}</p>
     );
   } else if (library.isError) {
@@ -81,6 +99,18 @@ export default function ShelfPage() {
         />
         {body}
       </div>
+      {filtering && shelfStories && (
+        <SortFilterSheet
+          stories={shelfStories}
+          view={view}
+          onApply={(filters) => {
+            setView((before) => ({ ...before, ...filters }));
+            setFiltering(false);
+          }}
+          onClose={() => setFiltering(false)}
+        />
+      )}
+      {actions.sheets}
     </div>
   );
 }

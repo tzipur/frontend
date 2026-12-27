@@ -13,12 +13,29 @@ export type ErrorId =
  */
 export type SignErrorId = 'SIGN_E10' | 'SIGN_E11' | 'SIGN_E12' | 'SIGN_E32' | 'SIGN_E33' | 'SIGN_E40' | 'SIGN_E41';
 /** The library's own errors (LIB 9.2), under library.errors.<id>. */
-export type LibErrorId = 'LIB_E50' | 'LIB_E51' | 'LIB_E52' | 'LIB_E53' | 'LIB_E59' | 'LIB_E60';
-export type AnyErrorId = ErrorId | SignErrorId | LibErrorId;
+export type LibErrorId =
+  | 'LIB_E50' | 'LIB_E51' | 'LIB_E52' | 'LIB_E53' | 'LIB_E54' | 'LIB_E55'
+  | 'LIB_E56' | 'LIB_E57' | 'LIB_E58' | 'LIB_E59' | 'LIB_E60';
+/** The children screens' own errors (KIDS 9.2), under children.errors.<id>. */
+export type KidsErrorId = 'KIDS_E70' | 'KIDS_E71' | 'KIDS_E72' | 'KIDS_E73';
+/** The contact form's own errors (PROF 9), under contact.errors.<id>. */
+export type ProfErrorId = 'PROF_E80' | 'PROF_E81';
+/** The account screens' own errors (ACC 9.2), under account.errors.<id>. */
+export type AccErrorId = 'ACC_E90' | 'ACC_E91' | 'ACC_E92' | 'ACC_E93' | 'ACC_E94';
+export type AnyErrorId = ErrorId | SignErrorId | LibErrorId | KidsErrorId | ProfErrorId | AccErrorId;
+
+const NAMESPACES: [prefix: string, namespace: string][] = [
+  ['SIGN_', 'signin'],
+  ['LIB_', 'library'],
+  ['KIDS_', 'children'],
+  ['PROF_', 'contact'],
+  ['ACC_', 'account'],
+];
 
 export const errorKey = (id: AnyErrorId) => {
-  if (id.startsWith('SIGN_')) return `signin.errors.${id.slice('SIGN_'.length)}`;
-  if (id.startsWith('LIB_')) return `library.errors.${id.slice('LIB_'.length)}`;
+  for (const [prefix, namespace] of NAMESPACES) {
+    if (id.startsWith(prefix)) return `${namespace}.errors.${id.slice(prefix.length)}`;
+  }
   return `register.errors.${id}`;
 };
 

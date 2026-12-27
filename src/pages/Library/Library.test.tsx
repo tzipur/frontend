@@ -2,16 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import LibraryPage from '.';
 import { renderPage, t } from '../../test/renderPage';
+import { resetLibraryViews } from '../../lib/useLibraryView';
 
 const mocks = vi.hoisted(() => ({
   useLibraryStories: vi.fn(),
   useFamilyChildren: vi.fn(),
   save: vi.fn(),
+  update: vi.fn(),
 }));
 vi.mock('../../api', () => ({
   useLibraryStories: mocks.useLibraryStories,
   useFamilyChildren: mocks.useFamilyChildren,
   useSaveStory: () => ({ mutate: mocks.save, isPending: false }),
+  useUpdateStory: () => ({ mutate: mocks.update, isPending: false }),
+  useDuplicateStory: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteStory: () => ({ mutate: vi.fn(), isPending: false }),
   familyChildrenQuery: {
     queryKey: ['familyChildren'],
     queryFn: () => Promise.resolve(mocks.useFamilyChildren().data),
@@ -29,6 +34,8 @@ const saved = (id: string, created_for: string | null, cover?: string) => ({
   cover_image_url: cover,
   read_count: 0,
   last_read_at: null,
+  is_favorite: false,
+  labels: [] as string[],
 });
 const ready = (id: string, overrides = {}) => ({
   ...saved(id, null),
@@ -51,6 +58,8 @@ const shelvesSection = () => screen.getByRole('region', { name: t('library.shelv
 
 describe('Library (05)', () => {
   beforeEach(() => {
+    resetLibraryViews();
+    mocks.update.mockReset();
     mocks.useLibraryStories.mockReset().mockReturnValue(
       list([saved('s-1', 'c1', 'https://cdn.example/1.png'), saved('s-2', 'gone'), saved('s-3', null)]),
     );
@@ -119,7 +128,7 @@ describe('Library (05)', () => {
     renderLibrary();
     const rows = within(shelvesSection()).getAllByRole('link');
     expect(rows[0]).toHaveTextContent(t('library.addChild'));
-    expect(rows[0]).toHaveAttribute('href', '/profile');
+    expect(rows[0]).toHaveAttribute('href', '/children?new=1');
     expect(rows[1]).toHaveAttribute('href', '/library/shelf/general');
     expect(rows[1]).toHaveTextContent(t('library.shelf.generalCount', { count: 3 }));
   });
@@ -130,11 +139,64 @@ describe('Library (05)', () => {
     expect(screen.queryByRole('link', { name: t('library.addChild') })).not.toBeInTheDocument();
   });
 
-  it('with nothing saved and nothing ready, says the library is empty', () => {
+  it('with nothing saved and nothing ready, says the library is empty, with nothing to search', () => {
     mocks.useLibraryStories.mockReturnValue(list([]));
     renderLibrary();
     expect(shelvesSection()).toHaveTextContent(t('library.emptyAll'));
     expect(within(shelvesSection()).queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+  });
+
+  describe('search and filter (2.4)', () => {
+    beforeEach(() => {
+      mocks.useLibraryStories.mockReturnValue(
+        list(
+          [
+            { ...saved('s-1', 'c1'), title: 'נועה והחושך', labels: ['שינה'], is_favorite: true },
+            { ...saved('s-2', 'gone'), title: 'ארנב בגן' },
+            { ...saved('s-3', null), title: 'לילה טוב', labels: ['שינה'] },
+          ],
+          [ready('r-1', { title: 'שינה ערבה' })],
+        ),
+      );
+    });
+
+    it('a search swaps the shelves and ready stories for one grid, each card naming its shelf', async () => {
+      renderLibrary();
+      expect(screen.getByRole('searchbox', { name: t('library.search.library') })).toBeInTheDocument();
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'שינה' } });
+      await waitFor(() => expect(screen.queryByRole('region', { name: t('library.shelves.title') })).not.toBeInTheDocument());
+      // Ready stories are never searched.
+      expect(screen.queryByRole('region', { name: t('library.ready.title') })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(t('library.results.count', { count: 2 }));
+      const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/read/'));
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(['/read/s-1', '/read/s-3']);
+      expect(links[0].closest('li')).toHaveTextContent(t('library.shelf.childTitle', { name: 'נועה' }));
+      expect(links[1].closest('li')).toHaveTextContent(t('library.shelf.generalTitle'));
+      // Back to the shelves once the search is cleared.
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+      expect(await screen.findByRole('region', { name: t('library.shelves.title') })).toBeInTheDocument();
+    });
+
+    it('a filter from the sheet also shows the results; a story gone elsewhere names the general shelf', () => {
+      renderLibrary();
+      fireEvent.click(screen.getByRole('button', { name: t('library.filter.title') }));
+      const sheet = screen.getByRole('dialog', { name: t('library.filter.title') });
+      fireEvent.click(within(sheet).getByRole('radio', { name: t('library.filter.sort.title') }));
+      fireEvent.click(within(sheet).getByRole('button', { name: t('library.filter.show', { count: 3 }) }));
+      const links = screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('/read/'));
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(['/read/s-2', '/read/s-3', '/read/s-1']);
+      expect(links[0].closest('li')).toHaveTextContent(t('library.shelf.generalTitle'));
+    });
+
+    it('the star works on a result', () => {
+      renderLibrary();
+      fireEvent.click(screen.getByRole('button', { name: t('library.filter.title') }));
+      fireEvent.click(screen.getByRole('checkbox', { name: t('library.filter.favoritesOnly') }));
+      fireEvent.click(screen.getByRole('button', { name: t('library.filter.show', { count: 1 }) }));
+      fireEvent.click(screen.getByRole('button', { name: t('library.card.favorite') }));
+      expect(mocks.update).toHaveBeenCalledWith({ storyId: 's-1', changes: { is_favorite: false } }, expect.anything());
+    });
   });
 
   describe('ready to read', () => {

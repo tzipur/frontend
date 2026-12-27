@@ -221,14 +221,19 @@
     "card": {
       "reads_zero": "Not read yet",
       "reads_one": "Read once",
-      "reads_other": "Read {{count}} times"
+      "reads_other": "Read {{count}} times",
+      "favorite": "Add to favorites",
+      "actions": "Actions for {{title}}",
+      "moreTags": "+{{count}}"
     },
     "picker": {
       "saveTitle": "Save to which shelf?",
       "moveTitle": "Move to which shelf?",
       "current": "Current shelf",
       "save": "Save",
-      "move": "Move"
+      "move": "Move",
+      "duplicateTitle": "Duplicate to which shelf?",
+      "duplicate": "Duplicate"
     },
     "toast": {
       "savedToChild": "The story was saved to {{name}}'s shelf",
@@ -236,7 +241,11 @@
       "saved": "The story was saved to the library",
       "movedToChild": "The story was moved to {{name}}'s shelf",
       "movedToGeneral": "The story was moved to the general library",
-      "moved": "The story was moved"
+      "moved": "The story was moved",
+      "duplicatedToChild": "The story was duplicated to {{name}}'s shelf",
+      "duplicatedToGeneral": "The story was duplicated to the general library",
+      "duplicated": "The story was duplicated",
+      "deleted": "The story was deleted"
     },
     "errors": {
       "E50": "We couldn't load the library",
@@ -244,7 +253,63 @@
       "E52": "This story no longer exists",
       "E53": "The change wasn't saved. Try again",
       "E59": "The library is full. Delete stories to make room",
-      "E60": "This child is no longer on the list"
+      "E60": "This child is no longer on the list",
+      "E54": "We couldn't duplicate the story. Try again",
+      "E55": "We couldn't delete the story. Try again",
+      "E56": "A tag can have up to 20 characters",
+      "E57": "The story already has this tag",
+      "E58": "A story can have up to 5 tags"
+    },
+    "search": {
+      "library": "Search by title or tag",
+      "shelf": "Search this shelf"
+    },
+    "filter": {
+      "title": "Sort and filter",
+      "sortLabel": "Sort",
+      "sort": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "mostRead": "Most read",
+        "title": "A–Z"
+      },
+      "favoritesOnly": "Favorites only",
+      "tags": "Tags",
+      "show_one": "Show 1 story",
+      "show_other": "Show {{count}} stories",
+      "none": "No matching stories",
+      "clear": "Clear",
+      "favoritesChip": "Favorites",
+      "removeChip": "Remove {{name}}"
+    },
+    "results": {
+      "count_one": "1 story found",
+      "count_other": "{{count}} stories found",
+      "none": "No stories found"
+    },
+    "actions": {
+      "favoriteAdd": "Add to favorites",
+      "favoriteRemove": "Remove from favorites",
+      "editTags": "Edit tags",
+      "tagCount": "{{count}}/5",
+      "move": "Move to another shelf",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "meta": "{{shelf}} · {{date}}"
+    },
+    "delete": {
+      "title": "Delete the story?",
+      "body": "\"{{title}}\" will be removed from the library. This can't be undone",
+      "confirm": "Delete"
+    },
+    "tags": {
+      "title": "Story tags",
+      "count": "{{count}} of 5",
+      "field": "New tag",
+      "add": "Add",
+      "yours": "Your tags",
+      "save": "Save",
+      "remove": "Remove the tag {{tag}}"
     }
   },
   "components": {
@@ -253,7 +318,10 @@
       "create": "Create",
       "library": "Library",
       "install": "Install App",
-      "profile": "Profile"
+      "profile": "Profile",
+      "appName": "Tzipur",
+      "back": "Back",
+      "menu": "Menu"
     },
     "error": {
       "title": "Oops, something went wrong...",
@@ -266,7 +334,14 @@
     "error": "Oops, something went wrong",
     "disclaimer": "Stories are generated using AI and are not a substitute for professional advice or therapy. Please review them carefully before reading together.",
     "rights": "© {{year}} Tzipur. All rights reserved.",
-    "rateLimited": "Too many requests right now. Please try again in a moment."
+    "rateLimited": "Too many requests right now. Please try again in a moment.",
+    "cancel": "Cancel",
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "Unsaved changes will be lost.",
+      "confirm": "Leave without saving",
+      "stay": "Stay"
+    }
   },
   "register": {
     "progress": {
@@ -437,6 +512,51 @@
       "bear": "Bear",
       "unicorn": "Unicorn",
       "default": "Bird"
+    },
+    "title": "My children",
+    "age": {
+      "boy": "Boy, {{age}}",
+      "girl": "Girl, {{age}}",
+      "other": "Age {{age}}"
+    },
+    "rowName": "{{name}}, {{age}}",
+    "removeChild": "Delete {{name}}",
+    "removeForm": "Remove the form",
+    "save": "Save",
+    "saved": "{{name}}'s details were saved",
+    "removed": "{{name}}'s details were deleted",
+    "add": "Add a child",
+    "draft": "Draft from sign-up",
+    "draftRemove": "Remove",
+    "remove": {
+      "title": "Delete {{name}}?",
+      "confirm": "Delete {{name}}",
+      "body": {
+        "boy": "{{name}}'s details and his shelf will be deleted.",
+        "girl": "{{name}}'s details and her shelf will be deleted.",
+        "other": "{{name}}'s details and shelf will be deleted."
+      },
+      "question": {
+        "boy_one": "What should happen to his story?",
+        "boy_other": "What should happen to his {{count}} stories?",
+        "girl_one": "What should happen to her story?",
+        "girl_other": "What should happen to her {{count}} stories?",
+        "other_one": "What should happen to the story?",
+        "other_other": "What should happen to the {{count}} stories?"
+      },
+      "questionUnknown": {
+        "boy": "What should happen to his stories?",
+        "girl": "What should happen to her stories?",
+        "other": "What should happen to the stories?"
+      },
+      "move": "Move them to the general library",
+      "delete": "Delete them for good"
+    },
+    "errors": {
+      "E70": "We couldn't save the details. Try again",
+      "E71": "We couldn't delete the details. Try again",
+      "E72": "We couldn't load the children list",
+      "E73": "This child is no longer on the list"
     }
   },
   "legal": {
@@ -451,5 +571,183 @@
       "title": "Privacy policy",
       "placeholder": "The full privacy policy will be published here soon."
     }
+  },
+  "menu": {
+    "label": "Menu",
+    "close": "Close the menu",
+    "signedInAs": "Signed in as",
+    "home": "Home",
+    "library": "Library",
+    "create": "New story",
+    "account": "Account",
+    "myAccount": "My account",
+    "help": "Help and information",
+    "tips": "Tips for a good story",
+    "faq": "Questions and answers",
+    "contact": "Contact us",
+    "terms": "Terms and privacy",
+    "accessibility": "Accessibility statement",
+    "logout": "Log out",
+    "darkMode": "Dark mode",
+    "install": "Install the app",
+    "guest": {
+      "title": "You're browsing as a guest",
+      "body": "Sign up to save stories and get a shelf for each child.",
+      "register": "Sign up",
+      "haveAccount": "Already signed up?",
+      "login": "Log in"
+    },
+    "logoutDialog": {
+      "title": "Log out?",
+      "body": "Your stories and children stay in the account. You can log in again with your email and password."
+    }
+  },
+  "account": {
+    "title": "My account",
+    "children": "My children",
+    "noChildren": "No children added yet",
+    "details": "Account details",
+    "changeEmail": "Change email",
+    "changePassword": "Change password",
+    "delete": "Delete account",
+    "cancel": "Cancel",
+    "deleted": "Your account was deleted",
+    "email": {
+      "title": "Change email",
+      "progress": "Step {{n}} of 2",
+      "stepAddress": "New address",
+      "stepCodes": "Verify",
+      "current": "Current address:",
+      "new": "New address",
+      "send": "Send codes",
+      "sendNote": "A code goes to the current address and to the new one",
+      "codesSent": "To protect the account, we sent a code to both addresses",
+      "currentCode": "Code from the current address",
+      "newCode": "Code from the new address",
+      "verified": "Verified",
+      "codeVerified": "Code verified",
+      "resend": "Send new codes",
+      "changeAddress": "Change the address",
+      "confirm": "Confirm the change",
+      "confirmNote": "The address changes only after both codes are verified",
+      "changed": "Your email address was updated"
+    },
+    "password": {
+      "title": "Change password",
+      "current": "Current password",
+      "new": "New password",
+      "signOutOthers": "Sign out all other devices",
+      "save": "Save",
+      "forgot": "I forgot my current password",
+      "changed": "Your password was updated"
+    },
+    "deleteAccount": {
+      "title": "Delete account",
+      "heading": "Delete permanently",
+      "stories": "All stories and all pictures will be deleted",
+      "storiesCount_one": "All stories and all pictures will be deleted (1 story)",
+      "storiesCount_other": "All stories and all pictures will be deleted ({{count}} stories)",
+      "children": "The children's details and their shelves will be deleted",
+      "childrenCount_one": "The children's details and their shelves will be deleted (1 child)",
+      "childrenCount_other": "The children's details and their shelves will be deleted ({{count}} children)",
+      "noChildren": "All account details will be deleted",
+      "email": "The email will be removed and can't be restored",
+      "password": "Enter your password to confirm",
+      "understand": "I understand this can't be undone",
+      "submit": "Delete account"
+    },
+    "errors": {
+      "E90": "Wrong password. Try again",
+      "E91": "We couldn't delete the account. Try again",
+      "E92": "Too much time has passed since you entered your password. Enter it again",
+      "E93": "This is the current address. Enter a different one",
+      "E94": "No codes? Check your spam folder. If the new address is already registered with Tzipur, no code is sent. You can go back and choose another address."
+    }
+  },
+  "contact": {
+    "title": "Contact us",
+    "topic": "Topic",
+    "topicPlaceholder": "Choose a topic",
+    "topics": {
+      "question": "A question about the app",
+      "technical": "A technical problem",
+      "my_data": "A request about my data",
+      "feedback": "A suggestion or feedback",
+      "other": "Other"
+    },
+    "message": "Message",
+    "counter": "{{count}}/{{max}}",
+    "replyToMe": "Reply to me at ",
+    "replyEmail": "Email for a reply (optional)",
+    "send": "Send",
+    "direct": "Or write to us directly:",
+    "copy": "Copy the address",
+    "copied": "Address copied",
+    "sent": {
+      "title": "Message sent, thank you!",
+      "replyTo": "We'll reply to ",
+      "noReply": "You didn't leave an email, so we can't reply.",
+      "back": "Back"
+    },
+    "errors": {
+      "E80": "We couldn't send the message. Try again, or write to us directly at {{email}}",
+      "E81": "You've reached today's message limit. Try again tomorrow, or write to us directly at {{email}}"
+    }
+  },
+  "tips": {
+    "title": "Tips for a good story",
+    "items": {
+      "what": {
+        "title": "Tell what happened, not only what you felt",
+        "text": "One concrete detail (where, who was there) helps the story connect to the real moment."
+      },
+      "short": {
+        "title": "A sentence or two is enough",
+        "text": "You can pick up to 3 quick topics and add a few words of your own."
+      },
+      "forWhom": {
+        "title": "Choose who the story is for",
+        "text": "A story for a particular child fits that child's age and interests."
+      },
+      "edit": {
+        "title": "Editing is about the plot",
+        "text": "For example: \"the character finds a friend\" or \"a softer tone\". There are 3 rounds of editing."
+      },
+      "read": {
+        "title": "Read together, at your own pace",
+        "text": "Stop to ask what the character feels. The tip for the parent at the end of the story will help."
+      }
+    }
+  },
+  "faq": {
+    "title": "Questions and answers",
+    "items": {
+      "illustrations": {
+        "q": "Can I edit the illustrations?",
+        "a": "No. The illustrations are made once, from the story's final text, after you finish editing."
+      },
+      "leaving": {
+        "q": "What happens if I leave while a story is being made?",
+        "a": "The story keeps being made. If you registered, it waits in the library under \"Ready to read\". Guests find it on the create screen, on the same device. It is kept there for 7 days."
+      },
+      "safe": {
+        "q": "Are the stories safe for children?",
+        "a": "Every story is written for the child's age, with clear guidelines for gentle, suitable content. What you write in the form is checked too before the story is made. Read the story before you read it to your child. If something doesn't fit, you can edit it or write to us."
+      },
+      "childData": {
+        "q": "What do you keep about the children?",
+        "a": "A nickname, birth year and a drawn figure, and if you chose to add them: boy or girl, and up to 3 interests. No full name, no photo and no date of birth. The nickname is not sent to the AI service that writes the stories. You can change or delete the details on \"My children\", and delete the whole account on \"My account\"."
+      },
+      "noCode": {
+        "q": "I didn't get a code by email",
+        "a": "Check your spam folder. You can ask for a new code after 60 seconds. If you already have an account with this address, no code is sent: sign in, or choose \"Forgot password\"."
+      }
+    },
+    "notFound": "Didn't find an answer?",
+    "contact": "Contact us"
+  },
+  "accessibility": {
+    "title": "Accessibility statement",
+    "placeholder": "The full accessibility statement will be published here soon"
   }
 }

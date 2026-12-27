@@ -5,6 +5,7 @@ import { guestToken } from './guestToken';
 import { withTimeout } from './requestTimeout';
 import { registrationRequests } from '../api/registration';
 import type { ErrorId } from '../pages/Register/lib/errors';
+import { resetLibraryViews } from './useLibraryView';
 
 /**
  * Who is signed in on this device. The Supabase session is the identity
@@ -84,6 +85,8 @@ interface SignOutOptions {
  */
 export async function signOutOnDevice({ forgetAccount = false, lost = false }: SignOutOptions = {}) {
   deviceStore.clearOnLogout();
+  // The library's searches and filters are this parent's (LIB 2.4).
+  resetLibraryViews();
   if (forgetAccount) deviceStore.local.remove('user_id');
   deviceStore.session.remove('active_user_id');
   deviceStore.session.remove('guest_mode');
@@ -99,4 +102,47 @@ export async function signOutOnDevice({ forgetAccount = false, lost = false }: S
   } catch {
     // No connection: the device keys above are already cleared.
   }
+}
+
+/** Full-page loads, in one place so tests can watch them. */
+export const pageLoad = {
+  /** Loads `path` afresh: the in-memory caches and the Supabase client start over. */
+  reloadAt(path: string) {
+    window.location.assign(path);
+  },
+};
+
+/** Logout waits this long for Supabase (PROF 2.4 step 2). */
+export const LOGOUT_TIMEOUT_MS = 5_000;
+
+/**
+ * The menu's logout (PROF 2.4): end the session at Supabase, clear the device
+ * but for the few keys PROF 2.5 keeps, and start over at '/'. The device is
+ * cleared whatever Supabase answers, and offline Supabase isn't asked.
+ * A nickname-and-code parent's anonymous session stays: that account lives on
+ * it (SIGN 3.4).
+ */
+export async function logOutAndReload() {
+  let keepAuthSession = false;
+  try {
+    const { data } = await withTimeout(supabase.auth.getSession(), LOGOUT_TIMEOUT_MS);
+    keepAuthSession = data.session?.user.is_anonymous === true;
+    if (data.session && !keepAuthSession && navigator.onLine) {
+      await withTimeout(supabase.auth.signOut({ scope: 'local' }), LOGOUT_TIMEOUT_MS);
+    }
+  } catch {
+    // No answer in time: the device is cleared all the same.
+  }
+  deviceStore.clearForSignOut({ keepAuthSession });
+  pageLoad.reloadAt('/');
+}
+
+/**
+ * After the account was deleted (ACC 2.6): clear the device as logout does,
+ * the known-user flag too, with no call to Supabase (the user is gone or
+ * banned), and open Landing, which says so.
+ */
+export function leaveDeletedAccount() {
+  deviceStore.clearForSignOut({ accountDeleted: true });
+  pageLoad.reloadAt('/?account_deleted=1');
 }

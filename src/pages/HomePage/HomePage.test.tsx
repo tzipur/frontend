@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
+import { useLocation } from 'react-router-dom';
 import HomePage from '.';
 import { renderPage, t } from '../../test/renderPage';
 
@@ -51,6 +52,15 @@ describe('HomePage', () => {
     act(() => { vi.advanceTimersByTime(5000); });
     expect(screen.queryByText(t('components.installBanner.text'))).not.toBeInTheDocument();
     expect(sessionStorage.getItem('pwa_banner_seen')).toBe('1');
+  });
+
+  it('says the account was deleted, once, after 13a (ACC 2.6)', async () => {
+    function Search() {
+      return <output data-testid="search">{useLocation().search}</output>;
+    }
+    renderPage(<><HomePage /><Search /></>, { url: '/?account_deleted=1', withToaster: true });
+    expect(await screen.findByText(t('account.deleted'))).toBeInTheDocument();
+    expect(screen.getByTestId('search')).toBeEmptyDOMElement();
   });
 
   it('shows no install banner on iOS once it was seen this session', () => {

@@ -26,7 +26,7 @@ interface Options {
 type HttpError = { response?: { status?: number; data?: { detail?: unknown } } };
 
 /** The toast that names the shelf a story went to (LIB 2.3 step 4). */
-export function notifyShelf(kind: 'saved' | 'moved', createdFor: string | null, children: ShelfChild[]) {
+export function notifyShelf(kind: 'saved' | 'moved' | 'duplicated', createdFor: string | null, children: ShelfChild[]) {
   const child = shelfChildOf(createdFor, children);
   if (child) notifyInfo(`library.toast.${kind}ToChild`, { name: child.child_nickname ?? '' });
   else if (createdFor === null) notifyInfo(`library.toast.${kind}ToGeneral`);

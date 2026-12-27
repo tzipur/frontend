@@ -2,9 +2,9 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 import { authRequests, type AuthRequest } from './auth';
 import {
   storyRequests, type GenerateStoryPayload, type EditStoryPayload, type FetchedStory, type LibraryList,
+  type StoryChanges, type StorySummary,
 } from './stories';
-import { countInList, moveInList, replaceInList, saveInList } from './libraryCache';
-import { profileRequests, type ProfileData } from './profile';
+import { addToList, changeInList, countInList, removeFromList, replaceInList, saveInList } from './libraryCache';
 
 // Auth Mutations
 export const useLogin = () => {
@@ -86,33 +86,52 @@ export const useSaveStory = () => {
   });
 };
 
-interface MoveContext {
+/** The cached lists as they were before an optimistic change, to put back if the call fails. */
+interface ListsBefore {
   lists: [readonly unknown[], LibraryList | undefined][];
 }
 
+/** Change every cached list at once, and keep what they were (LIB 2.6). */
+async function changeLists(queryClient: QueryClient, change: (list: LibraryList) => LibraryList): Promise<ListsBefore> {
+  await queryClient.cancelQueries({ queryKey: LIBRARY_KEY });
+  const lists = queryClient.getQueriesData<LibraryList>({ queryKey: LIBRARY_KEY });
+  updateLists(queryClient, change);
+  return { lists };
+}
+
+const restoreLists = (queryClient: QueryClient, before: ListsBefore | undefined) => {
+  for (const [key, list] of before?.lists ?? []) queryClient.setQueryData(key, list);
+};
+
 /**
- * Move a saved story to another shelf (LIB 4.3). The cached list changes at
- * once and goes back if the call fails (2.6); the caller shows the toasts.
+ * Change a saved story's favorite, tags or shelf (LIB 4.3). The cached list
+ * changes at once and goes back if the call fails (2.6); the caller shows the
+ * toasts.
  */
-export const useMoveStory = () => {
+export const useUpdateStory = () => {
   const queryClient = useQueryClient();
-  return useMutation<Awaited<ReturnType<typeof storyRequests.moveStory>>, unknown,
-    { storyId: string; createdFor: string | null }, MoveContext>({
-    mutationFn: storyRequests.moveStory,
+  return useMutation<StorySummary, unknown, { storyId: string; changes: StoryChanges }, ListsBefore>({
+    mutationFn: storyRequests.updateStory,
     meta: { suppressErrorToast: true },
-    onMutate: async ({ storyId, createdFor }) => {
-      await queryClient.cancelQueries({ queryKey: LIBRARY_KEY });
-      const lists = queryClient.getQueriesData<LibraryList>({ queryKey: LIBRARY_KEY });
-      updateLists(queryClient, (list) => moveInList(list, storyId, createdFor));
-      return { lists };
-    },
-    onError: (_error, _variables, context) => {
-      for (const [key, list] of context?.lists ?? []) queryClient.setQueryData(key, list);
-    },
+    onMutate: ({ storyId, changes }) => changeLists(queryClient, (list) => changeInList(list, storyId, changes)),
+    onError: (_error, _variables, before) => restoreLists(queryClient, before),
     onSuccess: (summary, { storyId }) => {
       updateLists(queryClient, (list) => replaceInList(list, summary));
       updateStory(queryClient, storyId, (story) => ({ ...story, created_for: summary.created_for ?? null }));
     },
+  });
+};
+
+/**
+ * Copy a saved story onto a shelf (LIB 4.4). Not optimistic: the copy joins
+ * the cached list from the answer. The caller shows the toasts.
+ */
+export const useDuplicateStory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: storyRequests.duplicateStory,
+    meta: { suppressErrorToast: true },
+    onSuccess: (copy) => updateLists(queryClient, (list) => addToList(list, copy)),
   });
 };
 
@@ -133,27 +152,17 @@ export const useCountRead = () => {
   });
 };
 
+/**
+ * Delete a story (LIB 4.5). The card leaves the cached list at once and comes
+ * back if the call fails (2.6, E-55); the caller shows the toasts.
+ */
 export const useDeleteStory = () => {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (storyId: string) => storyRequests.deleteStory(storyId),
-    meta: { errorMessage: 'library.deleteError' },
-    onSuccess: () => {
-      // Invalidate library queries to reflect deletion
-      queryClient.invalidateQueries({ queryKey: ['libraryStories'] });
-    },
-  });
-};
-
-// Profile Mutations
-export const useUpdateProfile = () => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: ProfileData) => profileRequests.updateProfile(data),
-    meta: { errorMessage: 'profile.updateError' },
-    onSuccess: () => {
-      // Invalidate profile query to refetch updated data
-      queryClient.invalidateQueries({ queryKey: ['profile'] });
-    },
+  return useMutation<void, unknown, string, ListsBefore>({
+    mutationFn: storyRequests.deleteStory,
+    meta: { suppressErrorToast: true },
+    onMutate: (storyId) => changeLists(queryClient, (list) => removeFromList(list, storyId)),
+    onError: (_error, _storyId, before) => restoreLists(queryClient, before),
+    onSuccess: (_answer, storyId) => queryClient.removeQueries({ queryKey: ['story', storyId] }),
   });
 };

@@ -29,11 +29,15 @@ export const familyChildrenQuery = {
   queryFn: registrationRequests.listChildren,
 };
 
-/** KIDS 4.1: the family's active children. A failure shows no error; screens leave the figures out (LIB 3.1). */
+/**
+ * KIDS 4.1: the family's active children, fetched again once older than 30
+ * seconds (KIDS 2.6). A failure shows no error; screens leave the figures out (LIB 3.1).
+ */
 export const useFamilyChildren = (enabled: boolean = true) => {
   return useQuery({
     ...familyChildrenQuery,
     enabled,
+    staleTime: LIBRARY_STALE_MS,
     meta: { suppressErrorToast: true },
   });
 };

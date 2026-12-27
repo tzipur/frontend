@@ -39,10 +39,10 @@ describe('RootLayout', () => {
     expect(screen.getByText('top bar')).toBeInTheDocument();
   });
 
-  it('hides the top bar on Landing (01)', () => {
+  it('shows the top bar with the menu on Landing (01) too (PROF 2.3)', () => {
     renderLayout(makeAuth(), '/');
     expect(screen.getByText('home')).toBeInTheDocument();
-    expect(screen.queryByText('top bar')).not.toBeInTheDocument();
+    expect(screen.getByText('top bar')).toBeInTheDocument();
   });
 
   it('logs out on an auth error: forgets this user and the registration data, then goes to login (SEC-20)', () => {

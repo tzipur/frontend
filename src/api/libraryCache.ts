@@ -1,8 +1,9 @@
-import type { LibraryList, StorySummary } from './stories';
+import type { LibraryList, StoryChanges, StorySummary } from './stories';
 
 /**
- * The cached library list (LIB 2.6) changes in place after a save, a move or a
- * counted read, with no new fetch. These are the pure steps; the mutations in
+ * The cached library list (LIB 2.6) changes in place after a save, a change
+ * (favorite, tags, shelf), a duplicate, a delete or a counted read, with no new
+ * fetch. These are the pure steps; the mutations in
  * mutations.ts apply them to every cached copy.
  */
 
@@ -25,6 +26,8 @@ export function saveInList(list: LibraryList, storyId: string, createdFor: strin
     cover_image_url: ready.cover_image_url,
     read_count: ready.read_count,
     last_read_at: null,
+    is_favorite: false,
+    labels: [],
   };
   return {
     stories: [...list.stories, saved].sort(byNewest),
@@ -32,15 +35,33 @@ export function saveInList(list: LibraryList, storyId: string, createdFor: strin
   };
 }
 
-/** A saved story changed shelves (LIB 4.3). */
-export function moveInList(list: LibraryList, storyId: string, createdFor: string | null): LibraryList {
+/** A saved story changed: its favorite, its tags or its shelf (LIB 4.3). */
+export function changeInList(list: LibraryList, storyId: string, changes: StoryChanges): LibraryList {
   return {
     ...list,
-    stories: list.stories.map((story) => (story.story_id === storyId ? { ...story, created_for: createdFor } : story)),
+    stories: list.stories.map((story) => (story.story_id === storyId ? { ...story, ...changes } : story)),
   };
 }
 
-/** The server's answer to a move replaces the story's row. */
+/** A saved story changed shelves (LIB 4.3). */
+export const moveInList = (list: LibraryList, storyId: string, createdFor: string | null) =>
+  changeInList(list, storyId, { created_for: createdFor });
+
+/** A duplicate (LIB 4.4) joins the list from the server's answer, in date order. */
+export function addToList(list: LibraryList, summary: StorySummary): LibraryList {
+  const others = list.stories.filter((story) => story.story_id !== summary.story_id);
+  return { ...list, stories: [...others, summary].sort(byNewest) };
+}
+
+/** A deleted story (LIB 4.5) leaves its shelf, or ready to read. */
+export function removeFromList(list: LibraryList, storyId: string): LibraryList {
+  return {
+    stories: list.stories.filter((story) => story.story_id !== storyId),
+    ready: list.ready.filter((story) => story.story_id !== storyId),
+  };
+}
+
+/** The server's answer to a change replaces the story's row. */
 export function replaceInList(list: LibraryList, summary: StorySummary): LibraryList {
   return {
     ...list,

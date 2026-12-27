@@ -132,7 +132,7 @@ test.describe('sign-in', () => {
   test('forgot password: back on 04c returns to 04a, still a guest (SIGN-TBD7)', async ({ page, context, world }) => {
     const guest = await codeTypedAsGuest(page, context, world);
 
-    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'חזרה' }).click();
     await expect(heading(page, 'שכחת סיסמה?')).toBeVisible();
     // The code's session was ended, and the device kept the guest's.
     expect(world.authCallsTo('/auth/v1/logout')).toHaveLength(1);

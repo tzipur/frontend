@@ -5,6 +5,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-26T12:00:00Z');
 const story = (id: string, created_for: string | null) => ({
   story_id: id, title: id, created_at: '2026-12-01T00:00:00Z', created_for, read_count: 0, last_read_at: null,
+  is_favorite: false, labels: [],
 });
 const child = (id: string) => ({ child_user_id: id, child_nickname: id, avatar_id: null });
 

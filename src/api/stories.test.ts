@@ -41,14 +41,38 @@ describe('storyRequests (LIB 4.2–4.6)', () => {
     expect(config.handlesAuthErrors).toBe(true);
   });
 
-  it('moves a story with a PATCH', async () => {
+  it.each([
+    ['the shelf', { created_for: null }],
+    ['the favorite', { is_favorite: true }],
+    ['the tags', { labels: ['שינה', 'פחד'] }],
+  ])('changes %s with a PATCH that sends only what changed', async (_, changes) => {
     adapter.mockImplementation(async (config) => answer(config, { story_id: 's-1' }));
-    await storyRequests.moveStory({ storyId: 's-1', createdFor: null });
+    await storyRequests.updateStory({ storyId: 's-1', changes });
     const config = lastConfig();
     expect(config.method).toBe('patch');
     expect(config.url).toBe('/users/me/stories/s-1');
-    expect(JSON.parse(config.data)).toEqual({ created_for: null });
+    expect(JSON.parse(config.data)).toEqual(changes);
     expect(config.handlesAuthErrors).toBe(true);
+  });
+
+  it('duplicates a story onto a shelf and returns the copy', async () => {
+    const copy = { story_id: 's-2' };
+    adapter.mockImplementation(async (config) => answer(config, copy));
+    await expect(storyRequests.duplicateStory({ storyId: 's-1', createdFor: 'c1' })).resolves.toEqual(copy);
+    const config = lastConfig();
+    expect(config.method).toBe('post');
+    expect(config.url).toBe('/users/me/stories/s-1/duplicate');
+    expect(JSON.parse(config.data)).toEqual({ created_for: 'c1' });
+    expect(config.handlesAuthErrors).toBe(true);
+  });
+
+  it('deletes a story', async () => {
+    adapter.mockImplementation(async (config) => ({ ...answer(config, ''), status: 204 }));
+    await storyRequests.deleteStory('s-1');
+    expect(lastConfig().method).toBe('delete');
+    expect(lastConfig().url).toBe('/users/me/stories/s-1');
+    // The library shows its own message for a 401 or 403 (LIB 3.6).
+    expect(lastConfig().handlesAuthErrors).toBe(true);
   });
 
   it('counts a read and returns the new count', async () => {

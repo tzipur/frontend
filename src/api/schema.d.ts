@@ -99,18 +99,20 @@ export interface paths {
         post?: never;
         /**
          * Delete Story
-         * @description Delete a story from the caller's family library. Identity comes from the
-         *     verified JWT; a story outside the caller's library is an opaque 404.
+         * @description Take a story out of the family library (LIB 4.5): a saved one, or the
+         *     caller's own ready one. Registered parents only; the cleanup erases it later.
+         *     A retry answers 204 again; a story outside the caller's reach is a 404.
          */
         delete: operations["delete_story_users_me_stories__story_id__delete"];
         options?: never;
         head?: never;
         /**
-         * Move Story
-         * @description Put a saved story on another shelf (LIB 4.3; created_for only for now).
-         *     The same path's PUT is the unrelated edit request to the model.
+         * Update Story
+         * @description Change a saved story's favorite, tags or shelf (LIB 4.3): any of
+         *     is_favorite, labels (the whole list) and created_for (null: the general
+         *     shelf). The same path's PUT is the unrelated edit request to the model.
          */
-        patch: operations["move_story_users_me_stories__story_id__patch"];
+        patch: operations["update_story_users_me_stories__story_id__patch"];
         trace?: never;
     };
     "/users/me/stories/{story_id}/approve": {
@@ -162,6 +164,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/stories/{story_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Story
+         * @description A copy of a saved story on the shelf picked (LIB 4.4; null: the general
+         *     shelf). Not idempotent: each call makes a copy.
+         */
+        post: operations["duplicate_story_users_me_stories__story_id__duplicate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/stories/{story_id}/reads": {
         parameters: {
             query?: never;
@@ -197,7 +220,13 @@ export interface paths {
         get: operations["get_me_users_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Account
+         * @description Delete the caller's account with every story, picture and child in it
+         *     (ACC 4.3). 200 when it's all gone; 202 when the rest is left to the daily job.
+         *     The token must show a password check in the last 5 minutes.
+         */
+        delete: operations["delete_account_users_me_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -287,6 +316,50 @@ export interface paths {
          * @description Add one or more children to the caller's family, all or none.
          */
         post: operations["add_children_users_me_children_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/users/me/children/{child_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Child
+         * @description Replace one child's details (KIDS 4.2).
+         */
+        put: operations["update_child_users_me_children__child_id__put"];
+        post?: never;
+        /**
+         * Remove Child
+         * @description Erase one child and move or delete their stories (KIDS 4.3).
+         */
+        delete: operations["remove_child_users_me_children__child_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Contact
+         * @description Send the message to the support inbox. 204, and nothing stored.
+         */
+        post: operations["send_contact_contact_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -563,6 +636,16 @@ export interface components {
             /** Children */
             children: components["schemas"]["ChildResult"][];
         };
+        /**
+         * DuplicateStoryRequest
+         * @description Body for POST /users/me/stories/{story_id}/duplicate (LIB 4.4): the shelf
+         *     the copy goes on -- a child's user_id, or null for the general shelf. The key
+         *     is required.
+         */
+        DuplicateStoryRequest: {
+            /** Created For */
+            created_for: string | null;
+        };
         /** EditStoryRequest */
         EditStoryRequest: {
             /** Edit Request */
@@ -603,6 +686,62 @@ export interface components {
          * @enum {string}
          */
         EventType: "story_read" | "parent_tip_opened";
+        /**
+         * ChildUpdate
+         * @description KIDS 4.2: all five fields, which replace the stored ones.
+         */
+        ChildUpdate: {
+            /** Child Nickname */
+            child_nickname: string;
+            /** Birth Year */
+            birth_year: number;
+            /** Gender */
+            gender: ("boy" | "girl" | "other") | null;
+            /** Avatar Id */
+            avatar_id: string;
+            /** Interests */
+            interests: string[];
+        };
+        /** ContactRequest */
+        ContactRequest: {
+            /** Topic */
+            topic: string;
+            /** Message */
+            message: string;
+            /**
+             * Reply
+             * @default false
+             */
+            reply: boolean;
+            /** Reply Email */
+            reply_email?: string | null;
+            /**
+             * Client Message Id
+             * Format: uuid
+             */
+            client_message_id: string;
+            /** App Version */
+            app_version?: string | null;
+            /**
+             * Platform
+             * @default other
+             */
+            platform: "web" | "ios" | "android" | "other";
+            /** Captcha Token */
+            captcha_token?: string | null;
+        };
+        /**
+         * DeletionResponse
+         * @description DELETE /users/me (ACC 4.3): deleted (200), or pending (202) when the daily
+         *     job finishes it. The app treats both the same.
+         */
+        DeletionResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "deleted" | "pending";
+        };
         /**
          * ExistingAccountRequest
          * @description REG 4.8: the address Supabase answered email_exists for. Only its shape is
@@ -692,15 +831,6 @@ export interface components {
             message: string;
             /** User Id */
             user_id: string;
-        };
-        /**
-         * MoveStoryRequest
-         * @description Body for PATCH /users/me/stories/{story_id}: the shelf to move a saved story
-         *     to -- a child's user_id, or null for the general shelf. The key is required.
-         */
-        MoveStoryRequest: {
-            /** Created For */
-            created_for: string | null;
         };
         /** NewChild */
         NewChild: {
@@ -940,6 +1070,30 @@ export interface components {
             read_count: number;
             /** Last Read At */
             last_read_at?: string | null;
+            /**
+             * Is Favorite
+             * @default false
+             */
+            is_favorite: boolean;
+            /**
+             * Labels
+             * @default []
+             */
+            labels: string[];
+        };
+        /**
+         * UpdateStoryRequest
+         * @description Body for PATCH /users/me/stories/{story_id} (LIB 4.3): any of the
+         *     favorite, the whole tags list, and the shelf -- a child's user_id, or null for
+         *     the general shelf. At least one; any other field is a 422.
+         */
+        UpdateStoryRequest: {
+            /** Is Favorite */
+            is_favorite?: boolean | null;
+            /** Labels */
+            labels?: string[] | null;
+            /** Created For */
+            created_for?: string | null;
         };
         /** UserOut */
         UserOut: {
@@ -1168,7 +1322,7 @@ export interface operations {
             };
         };
     };
-    move_story_users_me_stories__story_id__patch: {
+    update_story_users_me_stories__story_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -1179,7 +1333,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MoveStoryRequest"];
+                "application/json": components["schemas"]["UpdateStoryRequest"];
             };
         };
         responses: {
@@ -1260,6 +1414,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaveStoryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    duplicate_story_users_me_stories__story_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                story_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateStoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorySummary"];
                 };
             };
             /** @description Validation Error */
@@ -1462,6 +1651,132 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NewChildrenResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_users_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionResponse"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletionResponse"];
+                };
+            };
+        };
+    };
+    update_child_users_me_children__child_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyChild"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_child_users_me_children__child_id__delete: {
+        parameters: {
+            query: {
+                stories: "move" | "delete";
+            };
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_contact_contact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

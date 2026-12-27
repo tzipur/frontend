@@ -1,7 +1,7 @@
 import type { Story } from '../types';
 import type {
   FetchedStory, GeneratedStory, GenerateStoryResponse, LibraryList, ReadyStory,
-  SaveStoryResponse, StorySummary,
+  SaveStoryResponse, StoryChanges, StorySummary,
 } from '../api/stories';
 import type { ProfileData } from '../api/profile';
 import { mockStories, mockParentProfile } from './mockData';
@@ -42,13 +42,15 @@ const toFetchedStory = (story: Story, status: FetchedStory['status'],
   };
 };
 
-const toSummary = (story: Story, readCount: number): StorySummary => ({
+const toSummary = (story: Story, readCount: number, isFavorite = false, labels: string[] = []): StorySummary => ({
   story_id: story.id,
   title: story.title,
   created_for: story.childProfileId || null,
   created_at: story.createdAt,
   cover_image_url: story.coverImageUrl || '',
   read_count: readCount,
+  is_favorite: isFavorite,
+  labels,
 });
 
 // Like the server: a ready story is kept for 7 days from when it was made (READY_STORY_DAYS).
@@ -82,6 +84,8 @@ class MockState {
   /** Drafts finalized in the preview: "ready to read" until saved. */
   finalized = new Set<string>();
   reads: Record<string, number> = {};
+  favorites = new Set<string>();
+  labels: Record<string, string[]> = {};
   profile: ProfileData = {
     children: mockParentProfile.children.map(child => ({
       id: child.id,
@@ -100,7 +104,7 @@ class MockState {
   async getLibrary(): Promise<LibraryList> {
     await this.delay(300);
     return {
-      stories: this.stories.map(s => toSummary(s, this.reads[s.id] ?? 0)),
+      stories: this.stories.map(s => this.summary(s)),
       ready: this.drafts.filter(s => this.finalized.has(s.id)).map(s => toReady(s, this.reads[s.id] ?? 0)),
     };
   }
@@ -161,12 +165,37 @@ class MockState {
     return { message: 'success', story_id: id, created_for: story.childProfileId || null };
   }
 
-  async moveStory(id: string, createdFor: string | null): Promise<StorySummary> {
+  summary(story: Story): StorySummary {
+    return toSummary(story, this.reads[story.id] ?? 0, this.favorites.has(story.id), this.labels[story.id] ?? []);
+  }
+
+  async updateStory(id: string, changes: StoryChanges): Promise<StorySummary> {
     await this.delay(300);
     const story = this.stories.find(s => s.id === id);
     if (!story) throw notFound(id);
-    story.childProfileId = createdFor ?? '';
-    return toSummary(story, this.reads[id] ?? 0);
+    if (changes.created_for !== undefined) story.childProfileId = changes.created_for ?? '';
+    if (changes.is_favorite !== undefined) {
+      if (changes.is_favorite) this.favorites.add(id);
+      else this.favorites.delete(id);
+    }
+    if (changes.labels !== undefined) this.labels[id] = [...changes.labels];
+    return this.summary(story);
+  }
+
+  async duplicateStory(id: string, createdFor: string | null): Promise<StorySummary> {
+    await this.delay(300);
+    const source = this.stories.find(s => s.id === id);
+    if (!source) throw notFound(id);
+    const copy: Story = {
+      ...source,
+      id: `mock-${generateId()}`,
+      childProfileId: createdFor ?? '',
+      createdAt: new Date().toISOString(),
+      chapters: source.chapters.map(ch => ({ ...ch })),
+    };
+    this.stories.unshift(copy);
+    this.labels[copy.id] = [...(this.labels[id] ?? [])];
+    return this.summary(copy);
   }
 
   async countRead(id: string): Promise<number> {
@@ -208,6 +237,8 @@ class MockState {
   async deleteStory(id: string): Promise<void> {
     await this.delay(500);
     this.stories = this.stories.filter(s => s.id !== id);
+    this.drafts = this.drafts.filter(s => s.id !== id);
+    this.finalized.delete(id);
   }
 
   // Profile

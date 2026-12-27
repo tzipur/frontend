@@ -1,23 +1,32 @@
 import { createBrowserRouter, redirect } from 'react-router-dom';
 import RootLayout from '../layouts/RootLayout';
 import GlobalError from '../components/GlobalError';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { deviceStore } from '../lib/deviceStore';
 import IndexPage from './IndexPage';
-
-const WelcomePage = lazy(() => import('../pages/Welcome'));
-const ProfileSetupPage = lazy(() => import('../pages/ProfileSetup'));
-const CreationPage = lazy(() => import('../pages/Creation'));
-const LoginPage = lazy(() => import('../pages/Login'));
-const LegacyLoginPage = lazy(() => import('../pages/LegacyLogin'));
-const ResetPasswordPage = lazy(() => import('../pages/ResetPassword'));
-const RegisterPage = lazy(() => import('../pages/Register'));
-const ReadingPage = lazy(() => import('../pages/Reading'));
-const PreviewPage = lazy(() => import('../pages/Preview'));
-const LibraryPage = lazy(() => import('../pages/Library'));
-const ShelfPage = lazy(() => import('../pages/Shelf'));
-const MetricsPage = lazy(() => import('../pages/Metrics'));
-const TermsPage = lazy(() => import('../pages/Terms'));
+import {
+  AccessibilityPage,
+  AccountDeletePage,
+  AccountEmailPage,
+  AccountPage,
+  AccountPasswordPage,
+  ChildrenPage,
+  ContactPage,
+  CreationPage,
+  FaqPage,
+  LegacyLoginPage,
+  LibraryPage,
+  LoginPage,
+  MetricsPage,
+  PreviewPage,
+  ReadingPage,
+  RegisterPage,
+  ResetPasswordPage,
+  ShelfPage,
+  TermsPage,
+  TipsPage,
+  WelcomePage,
+} from './pages';
 
 const getHasSeenOnboarding = () => {
   return deviceStore.local.get('has_seen_onboarding') === 'true';
@@ -61,8 +70,48 @@ export const router = createBrowserRouter([
         element: <RegisterPage />,
       },
       {
+        // The family's children (14, 23, 15).
+        path: 'children',
+        element: <ChildrenPage />,
+      },
+      {
+        // My account (08) and its screens (11, 12, 13a).
+        path: 'account',
+        element: <AccountPage />,
+      },
+      {
+        path: 'account/email',
+        element: <AccountEmailPage />,
+      },
+      {
+        path: 'account/password',
+        element: <AccountPasswordPage />,
+      },
+      {
+        path: 'account/delete',
+        element: <AccountDeletePage />,
+      },
+      {
+        // The V1 family profile became My account and My children.
         path: 'profile',
-        element: <ProfileSetupPage />,
+        loader: () => redirect('/account'),
+      },
+      {
+        // Help (25, 13b, 13c), open to everyone (PROF 3.5-3.7).
+        path: 'tips',
+        element: <TipsPage />,
+      },
+      {
+        path: 'faq',
+        element: <FaqPage />,
+      },
+      {
+        path: 'contact',
+        element: <ContactPage />,
+      },
+      {
+        path: 'accessibility',
+        element: <AccessibilityPage />,
       },
       {
         path: 'create',

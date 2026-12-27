@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../api', () => ({
   useLibraryStories: mocks.useLibraryStories,
   useFamilyChildren: mocks.useFamilyChildren,
-  useMoveStory: () => ({ mutate: mocks.move, isPending: false }),
+  useUpdateStory: () => ({ mutate: mocks.move, isPending: false }),
   useSaveStory: () => ({ mutate: mocks.save, isPending: false }),
   familyChildrenQuery: {
     queryKey: ['familyChildren'],
@@ -72,7 +72,7 @@ describe('MainPage (18)', () => {
   it.each([
     [t('main.create.title'), '/create'],
     [t('main.library.title'), '/library'],
-    [t('main.account.title'), '/profile'],
+    [t('main.account.title'), '/account'],
   ])('%s opens %s', (name, path) => {
     renderMain();
     fireEvent.click(screen.getByRole('link', { name: new RegExp(name) }));
@@ -164,7 +164,7 @@ describe('MainPage (18)', () => {
       expect(deviceStore.getSaveIntent()).toBeNull();
       fireEvent.click(screen.getByLabelText(new RegExp(t('library.shelf.childTitle', { name: 'c1' }))));
       fireEvent.click(screen.getByRole('button', { name: t('library.picker.save') }));
-      expect(lastMove()[0]).toEqual({ storyId: 's-2', createdFor: 'c1' });
+      expect(lastMove()[0]).toEqual({ storyId: 's-2', changes: { created_for: 'c1' } });
       act(() => lastMove()[1].onSuccess?.());
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(await screen.findByText(t('library.toast.savedToChild', { name: 'c1' }))).toBeInTheDocument();

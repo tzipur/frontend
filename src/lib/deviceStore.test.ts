@@ -105,6 +105,37 @@ describe('deviceStore', () => {
     expect(deviceStore.isKnownUser()).toBe(true);
   });
 
+  describe('clearing for sign-out', () => {
+    const seed = () => {
+      deviceStore.setKnownUser();
+      deviceStore.setConsent({ terms_version: 'v1', marketing_opt_in: true });
+      localStorage.setItem('has_seen_onboarding', 'true');
+      localStorage.setItem('theme', 'dark');
+      localStorage.setItem('user_id', 'u1');
+      localStorage.setItem('nickname', 'דנה');
+      localStorage.setItem('sb-project-auth-token', '{}');
+      localStorage.setItem('some_new_key', 'x');
+      sessionStorage.setItem('active_user_id', 'u1');
+      sessionStorage.setItem('guest_mode', 'true');
+    };
+
+    it('keeps only the allowlist on logout (PROF 2.5)', () => {
+      seed();
+      deviceStore.clearForSignOut();
+      expect(Object.keys(localStorage).sort()).toEqual(
+        ['has_seen_onboarding', 'nickname', 'theme', 'tzipur_known_user', 'user_id'],
+      );
+      expect(sessionStorage.length).toBe(0);
+    });
+
+    it('also forgets the known user and the old identity after a deletion (ACC 2.6)', () => {
+      seed();
+      deviceStore.clearForSignOut({ accountDeleted: true });
+      expect(Object.keys(localStorage).sort()).toEqual(['has_seen_onboarding', 'theme']);
+      expect(sessionStorage.length).toBe(0);
+    });
+  });
+
   it('never throws when storage is blocked', () => {
     const blocked = () => {
       throw new DOMException('blocked', 'SecurityError');
@@ -120,6 +151,7 @@ describe('deviceStore', () => {
     expect(() => deviceStore.setChildrenDraft([])).not.toThrow();
     expect(deviceStore.getChildrenDraft()).toBeNull();
     expect(() => deviceStore.clearOnLogout()).not.toThrow();
+    expect(() => deviceStore.clearForSignOut()).not.toThrow();
   });
 
   describe('save intent', () => {

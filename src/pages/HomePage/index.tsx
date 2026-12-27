@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useSearchParams } from 'react-router-dom';
+import { notifyInfo } from '../Register/lib/notify';
 import { useHomePage } from './hooks/useHomePage';
 import HeroSection from './components/HeroSection';
 import HomePageActions from './components/HomePageActions';
@@ -18,13 +21,27 @@ const containerVariants = {
 
 export default function HomePage() {
   const { handleLogin, handleRegister, handleGuestLogin } = useHomePage();
+  const [params, setParams] = useSearchParams();
+
+  // ACC 2.6: after deleting the account the app opens here once with a toast.
+  useEffect(() => {
+    if (params.get('account_deleted') !== '1') return;
+    notifyInfo('account.deleted');
+    setParams(
+      (current) => {
+        current.delete('account_deleted');
+        return current;
+      },
+      { replace: true },
+    );
+  }, [params, setParams]);
 
   return (
     <motion.div
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className="flex flex-col fixed inset-0 h-[100svh] max-h-[100svh] overflow-hidden bg-tzipur-cream"
+      className="flex flex-1 flex-col overflow-hidden bg-tzipur-cream"
     >
       <IosInstallBanner />
       <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar">

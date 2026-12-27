@@ -66,9 +66,8 @@ export default function MainPage() {
           aside={stories?.length ? <Covers stories={stories.slice(0, PREVIEW_COUNT)} /> : null}
         />
 
-        {/* My account (08, PROF) isn't built yet; the profile page stands in for it. */}
         <DoorCard
-          to="/profile"
+          to="/account"
           icon={<User size={22} />}
           title={t('main.account.title')}
           line={t('main.account.subtitle')}

@@ -20,6 +20,8 @@ export const supabase = {
     setSession: vi.fn(),
     signOut: vi.fn(),
     onAuthStateChange: vi.fn(),
+    getUser: vi.fn(),
+    admin: { signOut: vi.fn() },
   },
 };
 
@@ -51,6 +53,8 @@ export function resetSupabaseMock() {
   a.onAuthStateChange.mockReset().mockImplementation(() => ({
     data: { subscription: { unsubscribe: () => {} } },
   }));
+  a.getUser.mockReset().mockImplementation(() => ok({ user: null }));
+  a.admin.signOut.mockReset().mockImplementation(() => Promise.resolve({ data: null, error: null }));
 
   const r = recovery.auth;
   r.getSession.mockReset().mockImplementation(() => ok({ session: null }));

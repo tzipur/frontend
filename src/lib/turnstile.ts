@@ -56,8 +56,9 @@ interface Pending {
  * click. Render `containerRef` once on the page; `getToken` runs a fresh
  * challenge each time, since tokens are single-use. Without a site key
  * (VITE_TURNSTILE_SITE_KEY) it resolves to undefined and no CAPTCHA is sent.
+ * `action` names the form, for a backend that checks it (contact, PROF 4.2).
  */
-export function useTurnstile() {
+export function useTurnstile(action?: string) {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<string | null>(null);
   const pendingRef = useRef<Pending | null>(null);
@@ -92,6 +93,7 @@ export function useTurnstile() {
         if (widgetRef.current === null) {
           widgetRef.current = turnstile.render(container, {
             sitekey,
+            ...(action ? { action } : {}),
             appearance: 'interaction-only',
             execution: 'execute',
             callback: (token: string) => settle(token),
@@ -106,7 +108,7 @@ export function useTurnstile() {
         settle(null);
       }
     });
-  }, []);
+  }, [action]);
 
   return { containerRef, getToken };
 }

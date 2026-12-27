@@ -1,20 +1,29 @@
+import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Loader2, Plus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useFamilyChildren, useLibraryStories } from '../../api';
 import { useSaveFlow } from '../../hooks/useSaveFlow';
+import { useStoryActions } from '../../hooks/useStoryActions';
 import { figureArt } from '../../lib/children';
+import { applyView, isViewActive } from '../../lib/libraryView';
+import { useLibraryView } from '../../lib/useLibraryView';
 import { GENERAL_SHELF, groupShelves, shelfChildOf } from '../../lib/shelves';
 import { useHeadingFocus } from '../Register/hooks/useHeadingFocus';
 import NewStoryBanner from '../../components/library/NewStoryBanner';
 import LibraryLoadError from '../../components/library/LibraryLoadError';
 import ReadyCard from '../../components/library/ReadyCard';
 import ShelfRow from '../../components/library/ShelfRow';
+import LibraryToolbar from '../../components/library/LibraryToolbar';
+import SortFilterSheet from '../../components/library/SortFilterSheet';
+import StoryGrid from '../../components/library/StoryGrid';
 
 /**
  * Library (05, LIB 3.2): the parent's ready-to-read stories, then the shelves,
  * one per active child and the general one. Registered parents only, as 18.
+ * A search, a filter or a sort other than the default swaps both for one grid
+ * of the saved stories that match, each naming its shelf (2.4).
  */
 export default function LibraryPage() {
   const { t } = useTranslation();
@@ -23,14 +32,29 @@ export default function LibraryPage() {
   const library = useLibraryStories(isLoggedIn ? userId : null);
   const family = useFamilyChildren(isLoggedIn);
   const saveFlow = useSaveFlow();
+  const children = family.data?.children ?? [];
+  const list = library.data;
+  const viewKey = `${userId ?? ''}:library`;
+  const [view, setView] = useLibraryView(viewKey);
+  const [filtering, setFiltering] = useState(false);
+  const actions = useStoryActions({ stories: list?.stories ?? [], children });
 
   if (!isLoggedIn) return <Navigate to="/" replace />;
 
-  const children = family.data?.children ?? [];
-  const list = library.data;
-
+  // Nothing saved and nothing ready: nothing to search (3.2).
+  const searchable = !!list && (list.stories.length > 0 || list.ready.length > 0);
   let body;
-  if (list) {
+  if (list && searchable && isViewActive(view)) {
+    body = (
+      <StoryGrid
+        stories={applyView(list.stories, view)}
+        counted
+        shelfName={actions.shelfName}
+        onFavorite={actions.toggleFavorite}
+        onActions={actions.openActions}
+      />
+    );
+  } else if (list) {
     const { stories, ready } = list;
     const { childShelves, general } = groupShelves(stories, children);
     body = (
@@ -69,9 +93,8 @@ export default function LibraryPage() {
               ))}
               {family.isSuccess && children.length === 0 && (
                 <li>
-                  {/* Children (14, KIDS) isn't built yet; the profile page stands in for it. */}
                   <Link
-                    to="/profile"
+                    to="/children?new=1"
                     className="flex min-h-16 items-center gap-3 rounded-2xl border border-dashed border-tzipur-border p-3 text-tzipur-sky focus-visible:outline-2 focus-visible:outline-tzipur-sky"
                   >
                     <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-tzipur-sky/10">
@@ -110,9 +133,24 @@ export default function LibraryPage() {
           {t('library.title')}
         </h1>
         <NewStoryBanner label={t('library.banner.create')} />
+        {searchable && (
+          <LibraryToolbar key={viewKey} view={view} setView={setView} placeholder={t('library.search.library')} onFilters={() => setFiltering(true)} />
+        )}
         {body}
       </div>
+      {filtering && list && (
+        <SortFilterSheet
+          stories={list.stories}
+          view={view}
+          onApply={(filters) => {
+            setView((before) => ({ ...before, ...filters }));
+            setFiltering(false);
+          }}
+          onClose={() => setFiltering(false)}
+        />
+      )}
       {saveFlow.picker}
+      {actions.sheets}
     </div>
   );
 }

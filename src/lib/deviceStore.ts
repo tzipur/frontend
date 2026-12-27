@@ -54,6 +54,21 @@ function makeApi(scope: Scope) {
         /* ignore */
       }
     },
+    /** Removes every key `kept` says no to. */
+    removeAllBut(kept: (key: string) => boolean): void {
+      const s = backend(scope);
+      if (!s) return;
+      try {
+        const keys: string[] = [];
+        for (let i = 0; i < s.length; i++) {
+          const key = s.key(i);
+          if (key !== null && !kept(key)) keys.push(key);
+        }
+        for (const key of keys) s.removeItem(key);
+      } catch {
+        /* ignore */
+      }
+    },
   };
 }
 
@@ -61,6 +76,18 @@ const KNOWN_USER = 'tzipur_known_user';
 const REG_CONSENT = 'tzipur_reg_consent';
 const CHILDREN_DRAFT = 'tzipur_children_draft';
 const SAVE_INTENT = 'tzipur_save_intent';
+
+/**
+ * What logging out leaves on the device (PROF 2.5). Everything else goes, the
+ * Supabase session included, so a new key is cleared unless it is added here on
+ * purpose. user_id and nickname stay while the nickname-and-code screen (SIGN
+ * 3.4) still reads them.
+ */
+const KEPT_ON_LOGOUT: ReadonlySet<string> = new Set([KNOWN_USER, 'has_seen_onboarding', 'theme', 'user_id', 'nickname']);
+/** What deleting the account leaves (ACC 2.6): device preferences only. */
+const KEPT_AFTER_DELETION: ReadonlySet<string> = new Set(['has_seen_onboarding', 'theme']);
+/** supabase-js's session key, sb-<project>-auth-token, and its code-verifier twin. */
+const AUTH_SESSION_KEY = /^sb-.+-auth-token(-code-verifier)?$/;
 
 /** The registration children draft is dropped after 7 days (SEC-28). */
 export const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -155,5 +182,18 @@ export const deviceStore = {
     local.remove(REG_CONSENT);
     local.remove(CHILDREN_DRAFT);
     local.remove(SAVE_INTENT);
+  },
+
+  /**
+   * Clears the device for logout (PROF 2.4 step 5) or after the account was
+   * deleted (ACC 2.6), which removes the known-user flag and the old identity
+   * keys as well. Session storage holds nothing that outlives the account.
+   * `keepAuthSession` keeps supabase-js's own key: a nickname-and-code account
+   * lives on its anonymous session, and SIGN 3.4 signs in with it again.
+   */
+  clearForSignOut({ accountDeleted = false, keepAuthSession = false } = {}) {
+    const kept = accountDeleted ? KEPT_AFTER_DELETION : KEPT_ON_LOGOUT;
+    local.removeAllBut((key) => kept.has(key) || (keepAuthSession && AUTH_SESSION_KEY.test(key)));
+    session.removeAllBut(() => false);
   },
 };

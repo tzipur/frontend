@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Loader2 } from 'lucide-react';
 import { Button } from '../../../components/Button';
 import { figureArt, figureNameKey } from '../../../lib/children';
 
@@ -12,10 +13,12 @@ interface Props {
   name: string;
   onSave: (id: string) => void;
   onClose: () => void;
+  /** A saved child's figure is being saved (KIDS 3.2): the sheet waits and stays open. */
+  busy?: boolean;
 }
 
-/** The figure grid a child form opens (03d). Nothing changes until שמירה. */
-export default function FigurePicker({ ids, value, name, onSave, onClose }: Props) {
+/** The figure grid a child form opens (03d, 14). Nothing changes until שמירה. */
+export default function FigurePicker({ ids, value, name, onSave, onClose, busy = false }: Props) {
   const { t } = useTranslation();
   const titleId = useId();
   const dialog = useRef<HTMLDivElement>(null);
@@ -51,7 +54,7 @@ export default function FigurePicker({ ids, value, name, onSave, onClose }: Prop
   const onDialogKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') {
       event.stopPropagation();
-      onClose();
+      if (!busy) onClose();
       return;
     }
     if (event.key !== 'Tab' || !dialog.current) return;
@@ -74,7 +77,7 @@ export default function FigurePicker({ ids, value, name, onSave, onClose }: Prop
       data-testid="figure-backdrop"
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-4 pb-4 sm:items-center"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !busy) onClose();
       }}
     >
       <div
@@ -113,7 +116,8 @@ export default function FigurePicker({ ids, value, name, onSave, onClose }: Prop
             );
           })}
         </div>
-        <Button type="button" fullWidth onClick={() => onSave(selected)}>
+        <Button type="button" fullWidth disabled={busy} aria-busy={busy || undefined} onClick={() => onSave(selected)}>
+          {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
           {t('register.figurePicker.save')}
         </Button>
       </div>

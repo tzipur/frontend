@@ -143,3 +143,111 @@ test.describe('library and shelves', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
+
+test.describe('a shelf: search, sort and filter, and story actions (LIB 2.4, 3.4–3.7, 4.3–4.5)', () => {
+  test('a parent stars a story, tags it, finds it, duplicates one and deletes one', async ({ page, context, world }) => {
+    const noa = world.child('נועה');
+    const yoav = world.child('יואב', 'fox');
+    const dragon = world.story('הדרקון שפחד מהחושך', { created_for: noa.child_user_id as string });
+    const rabbit = world.story('ארנב בגן', { created_for: noa.child_user_id as string, created_at: '2026-12-02T18:00:00Z' });
+    const parent = world.addParent(EMAIL, PASSWORD, { children: [noa, yoav], stories: [dragon, rabbit] });
+    await world.seedSession(context, parent);
+    await world.skipSlides(context);
+
+    await page.goto(`/library/shelf/${noa.child_user_id}`);
+    await expect(heading(page, 'המדף של נועה')).toBeVisible();
+    const card = (title: string) => page.getByRole('listitem').filter({ hasText: title });
+    const actionsFor = async (title: string) => {
+      await page.getByRole('button', { name: `פעולות לסיפור ${title}` }).click();
+      const sheet = page.getByRole('dialog', { name: title });
+      await expect(sheet).toBeVisible();
+      return sheet;
+    };
+
+    // The star (3.4).
+    const star = card('הדרקון שפחד מהחושך').getByRole('button', { name: 'הוספה למועדפים' });
+    await star.click();
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => dragon.is_favorite).toBe(true);
+
+    // Tags (21).
+    await (await actionsFor('הדרקון שפחד מהחושך')).getByRole('button', { name: /עריכת תגיות/ }).click();
+    const tags = page.getByRole('dialog', { name: 'תגיות לסיפור' });
+    await tags.getByLabel('תגית חדשה').fill('שינה');
+    await tags.getByLabel('תגית חדשה').press('Enter');
+    await expect(tags.getByRole('button', { name: 'הסרת התגית שינה' })).toBeVisible();
+    await tags.getByRole('button', { name: 'שמירה' }).click();
+    await expect(tags).toBeHidden();
+    await expect(card('הדרקון שפחד מהחושך')).toContainText('שינה');
+    expect(world.callsTo(`/users/me/stories/${dragon.story_id}`, 'PATCH').map((call) => call.body)).toEqual([
+      { is_favorite: true },
+      { labels: ['שינה'] },
+    ]);
+
+    // Search ignores nikud (2.4).
+    await page.getByRole('searchbox', { name: 'חיפוש במדף' }).fill('חוֹשֶׁךְ');
+    await expect(page.getByRole('status').filter({ hasText: 'נמצא סיפור אחד' })).toBeVisible();
+    await expect(card('ארנב בגן')).toHaveCount(0);
+    await page.getByRole('searchbox', { name: 'חיפוש במדף' }).fill('');
+    await expect(card('ארנב בגן')).toBeVisible();
+
+    // Favorites only (19), then the chip takes it off.
+    await page.getByRole('button', { name: 'מיון וסינון' }).click();
+    const filters = page.getByRole('dialog', { name: 'מיון וסינון' });
+    await filters.getByText('מועדפים בלבד').click();
+    await filters.getByRole('button', { name: 'הצגת סיפור אחד' }).click();
+    await expect(filters).toBeHidden();
+    await expect(card('ארנב בגן')).toHaveCount(0);
+    await page.getByRole('button', { name: 'הסרת מועדפים' }).click();
+    await expect(card('ארנב בגן')).toBeVisible();
+
+    // Duplicate to another shelf (22).
+    await (await actionsFor('ארנב בגן')).getByRole('button', { name: 'שכפול' }).click();
+    const picker = page.getByRole('dialog', { name: 'לשכפל לאיזה מדף?' });
+    await picker.getByText('המדף של יואב', { exact: true }).click();
+    await picker.getByRole('button', { name: 'שכפול' }).click();
+    await expect(page.getByText('הסיפור שוכפל למדף של יואב')).toBeVisible();
+    await expect(picker).toBeHidden();
+    expect(world.callsTo(`/users/me/stories/${rabbit.story_id}/duplicate`).map((call) => call.body)).toEqual([
+      { created_for: yoav.child_user_id },
+    ]);
+    expect(parent.stories.filter((story) => story.title === 'ארנב בגן').map((story) => story.created_for)).toEqual([
+      noa.child_user_id,
+      yoav.child_user_id,
+    ]);
+
+    // Delete, after the question (20).
+    await (await actionsFor('ארנב בגן')).getByRole('button', { name: 'מחיקה' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'למחוק את הסיפור?' });
+    await expect(confirm).toContainText('"ארנב בגן" יימחק מהספרייה');
+    await expect(confirm.getByRole('button', { name: 'ביטול' })).toBeFocused();
+    await confirm.getByRole('button', { name: 'מחיקה' }).click();
+    await expect(page.getByText('הסיפור נמחק')).toBeVisible();
+    await expect(card('ארנב בגן')).toHaveCount(0);
+    expect(world.callsTo(`/users/me/stories/${rabbit.story_id}`, 'DELETE')).toHaveLength(1);
+  });
+
+  test("the library's search shows one grid, each card naming its shelf", async ({ page, context, world }) => {
+    const noa = world.child('נועה');
+    const parent = world.addParent(EMAIL, PASSWORD, {
+      children: [noa],
+      stories: [
+        world.story('הדרקון שפחד מהחושך', { created_for: noa.child_user_id as string }),
+        world.story('לילה של חושך', { created_at: '2026-12-02T18:00:00Z' }),
+        world.story('ארנב בגן'),
+        world.ready('החושך הנעים'),
+      ],
+    });
+    await world.seedSession(context, parent);
+    await world.skipSlides(context);
+
+    await page.goto('/library');
+    await page.getByRole('searchbox', { name: 'חיפוש לפי שם או תגית' }).fill('חושך');
+    await expect(page.getByRole('status').filter({ hasText: 'נמצאו 2 סיפורים' })).toBeVisible();
+    // Ready stories are never searched.
+    await expect(page.getByRole('region', { name: 'מוכנים לקריאה' })).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: 'הדרקון שפחד מהחושך' })).toContainText('המדף של נועה');
+    await expect(page.getByRole('listitem').filter({ hasText: 'לילה של חושך' })).toContainText('ספרייה כללית');
+    await expect(page.getByRole('listitem').filter({ hasText: 'ארנב בגן' })).toHaveCount(0);
+  });
+});

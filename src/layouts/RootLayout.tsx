@@ -1,7 +1,10 @@
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import TopBar from '../components/TopBar';
 import SplashScreen from '../components/SplashScreen';
+import MenuDrawer, { type MenuTarget } from '../components/menu/MenuDrawer';
+import LogoutDialog from '../components/menu/LogoutDialog';
+import { OpenLogoutContext, TopBarTitleContext, historyIndex, type BarTitle } from './shell';
 
 import { Toaster } from 'react-hot-toast';
 import { motion } from 'framer-motion';
@@ -10,20 +13,56 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { signOutOnDevice } from '../lib/account';
 
-/** Legal pages anyone may open, with or without an account (PROF 2.6). */
-const PUBLIC_PAGES = new Set(['/terms', '/privacy']);
+/** Help and legal pages anyone may open, with or without an account (PROF 2.6). */
+const PUBLIC_PAGES = new Set(['/terms', '/privacy', '/accessibility', '/tips', '/faq', '/contact']);
 
 /** Screens a device with a saved, signed-out account may still open. */
 const OPEN_WHEN_LOCKED = new Set(['/login', '/login/pin', '/register', '/reset-password', '/welcome', ...PUBLIC_PAGES]);
 
+const withMenu = (state: unknown, menu: boolean) => ({
+  ...(typeof state === 'object' && state !== null ? state : {}),
+  menu,
+});
+
 /**
- * RootLayout — Mobile-first app shell.
+ * RootLayout — Mobile-first app shell: the top bar, the menu (PROF 2.1–2.3)
+ * and the logout dialog (10). The open menu is a history entry, so the
+ * Android back button closes it (PROF 3.1).
  */
 export default function RootLayout() {
   const { i18n } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const { isLoggedIn, isGuest, hasSavedId, needsRegistration } = useAuth();
+  const { session, isLoggedIn, isGuest, hasSavedId, needsRegistration, enterGuestMode } = useAuth();
+  const [barTitle, setBarTitle] = useState<BarTitle | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutAfterMenu, setLogoutAfterMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuOpen = (location.state as { menu?: boolean } | null)?.menu === true;
+  const here = location.pathname + location.search;
+
+  const openMenu = () => navigate(here, { state: withMenu(location.state, true) });
+  const closeMenu = () => {
+    if (historyIndex() > 0) navigate(-1);
+    else navigate(here, { replace: true, state: withMenu(location.state, false) });
+  };
+  // A menu item takes the menu's history entry, so back returns to the page the menu was opened on.
+  const chooseFromMenu = (target: MenuTarget) => {
+    if (target === 'logout') {
+      setLogoutAfterMenu(true);
+      closeMenu();
+      return;
+    }
+    if (target === 'guestCreate') enterGuestMode();
+    navigate(target === 'guestCreate' ? '/create' : target, { replace: true });
+  };
+
+  // From the menu, the dialog opens once the menu has closed and given focus back to its button.
+  const showLogout = logoutOpen || (logoutAfterMenu && !menuOpen);
+  const closeLogout = () => {
+    setLogoutOpen(false);
+    setLogoutAfterMenu(false);
+  };
 
   useEffect(() => {
     const handleAuthError = () => {
@@ -49,8 +88,9 @@ export default function RootLayout() {
     }
   }, [needsRegistration, isLoggedIn, isGuest, hasSavedId, location.pathname, navigate]);
 
-  // No top bar on Landing ('/' without a parent) and the welcome slides; the main page (18) has one.
-  const hideTopBar = (location.pathname === '/' && !isLoggedIn) || location.pathname === '/welcome';
+  // No top bar on the welcome slides (PROF 2.3). Landing (01) has one with the menu only.
+  const hideTopBar = location.pathname === '/welcome';
+  const atRoot = location.pathname === '/';
 
   return (
     <div
@@ -62,7 +102,25 @@ export default function RootLayout() {
         toastOptions={{ className: 'font-sans font-medium' }} 
         containerStyle={{ top: 72 }} 
       />
-      {!hideTopBar && <TopBar />}
+      {!hideTopBar && (
+        <TopBar
+          title={barTitle}
+          isMain={atRoot && isLoggedIn}
+          isLanding={atRoot && !isLoggedIn}
+          menuOpen={menuOpen}
+          onOpenMenu={openMenu}
+          menuButton={menuButton}
+        />
+      )}
+      {/* Before the page in the document, so a page's leave dialog shows above it. */}
+      {menuOpen && !hideTopBar && (
+        <MenuDrawer
+          registered={isLoggedIn}
+          email={session?.user.email ?? null}
+          onClose={closeMenu}
+          onChoose={chooseFromMenu}
+        />
+      )}
 
       <div className="flex-1 flex flex-col relative overflow-hidden">
         <Suspense fallback={<SplashScreen />}>
@@ -73,10 +131,15 @@ export default function RootLayout() {
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className="flex-1 flex flex-col w-full h-full"
           >
-            <Outlet />
+            <TopBarTitleContext.Provider value={setBarTitle}>
+              <OpenLogoutContext.Provider value={() => setLogoutOpen(true)}>
+                <Outlet />
+              </OpenLogoutContext.Provider>
+            </TopBarTitleContext.Provider>
           </motion.div>
         </Suspense>
       </div>
+      {showLogout && <LogoutDialog onCancel={closeLogout} />}
     </div>
   );
 }

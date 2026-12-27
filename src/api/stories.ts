@@ -23,6 +23,14 @@ export type ReadyStory = Schemas['ReadyStory'];
 /** GET /users/me/stories: the family's saved stories and the caller's ready ones. */
 export type LibraryList = Schemas['LibraryStoriesOut'];
 export type SaveStoryResponse = Schemas['SaveStoryResponse'];
+/** What LIB 4.3 can change on a saved story: any of these, at least one. */
+export interface StoryChanges {
+  is_favorite?: boolean;
+  /** The whole list of tags, which replaces the story's. */
+  labels?: string[];
+  /** A child's user_id, or null for the general shelf. */
+  created_for?: string | null;
+}
 export type GenerateStoryResponse = Schemas['GenerateStoryResponse'];
 
 export interface GenerateStoryPayload {
@@ -88,10 +96,18 @@ export const storyRequests = {
     return response.data;
   },
 
-  /** Move a saved story to another shelf (LIB 4.3); null is the general shelf. */
-  moveStory: async ({ storyId, createdFor }: { storyId: string; createdFor: string | null }): Promise<StorySummary> => {
-    if (isOffline) return mockState.moveStory(storyId, createdFor);
-    const response = await api.patch<StorySummary>(`/users/me/stories/${storyId}`, { created_for: createdFor }, { handlesAuthErrors: true });
+  /** Change a saved story's favorite, tags or shelf (LIB 4.3). The answer is its new row. */
+  updateStory: async ({ storyId, changes }: { storyId: string; changes: StoryChanges }): Promise<StorySummary> => {
+    if (isOffline) return mockState.updateStory(storyId, changes);
+    // A 403 here is a chosen child gone (E-60), not a lost session: the caller handles it.
+    const response = await api.patch<StorySummary>(`/users/me/stories/${storyId}`, changes, { handlesAuthErrors: true });
+    return response.data;
+  },
+
+  /** Copy a saved story onto a shelf (LIB 4.4); null is the general shelf. The answer is the copy's row. */
+  duplicateStory: async ({ storyId, createdFor }: { storyId: string; createdFor: string | null }): Promise<StorySummary> => {
+    if (isOffline) return mockState.duplicateStory(storyId, createdFor);
+    const response = await api.post<StorySummary>(`/users/me/stories/${storyId}/duplicate`, { created_for: createdFor }, { handlesAuthErrors: true });
     return response.data;
   },
 
@@ -103,8 +119,9 @@ export const storyRequests = {
     return response.data.read_count;
   },
 
+  /** Take a saved story, or the caller's own ready one, out of the library (LIB 4.5). */
   deleteStory: async (storyId: string): Promise<void> => {
     if (isOffline) return mockState.deleteStory(storyId);
-    await api.delete(`/users/me/stories/${storyId}`);
+    await api.delete(`/users/me/stories/${storyId}`, { handlesAuthErrors: true });
   },
 };

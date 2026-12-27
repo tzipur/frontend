@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { familyChildrenQuery, useMoveStory } from '../../api';
+import { familyChildrenQuery, useUpdateStory } from '../../api';
 import type { LibraryList } from '../../api/stories';
 import ShelfPicker from '../../components/ShelfPicker';
 import { notifyShelf, useSaveFlow } from '../../hooks/useSaveFlow';
@@ -24,7 +24,7 @@ interface Target {
  */
 export function useSaveIntent(list: LibraryList | undefined, children: ShelfChild[] | undefined) {
   const queryClient = useQueryClient();
-  const move = useMoveStory();
+  const move = useUpdateStory();
   const saveFlow = useSaveFlow();
   const [intent] = useState(() => deviceStore.getSaveIntent());
   // Decided once, from the first list: ask, or not.
@@ -60,7 +60,7 @@ export function useSaveIntent(list: LibraryList | undefined, children: ShelfChil
       return;
     }
     move.mutate(
-      { storyId: story.story_id, createdFor },
+      { storyId: story.story_id, changes: { created_for: createdFor } },
       {
         onSuccess: () => {
           setDecision('done');

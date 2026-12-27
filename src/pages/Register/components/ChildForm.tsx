@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Gender } from '../../../api/registration';
@@ -22,9 +22,22 @@ interface Props {
   disabled?: boolean;
   onChange: (child: ChildDraft) => void;
   onNicknameBlur: () => void;
+  /** The ids of the fields start with this; `child-{index}` unless set. */
+  idBase?: string;
+  /** Buttons at the end of the first row, such as the trash (14). */
+  actions?: ReactNode;
+  /** A line above the fields, such as "טיוטה מההרשמה" (KIDS 2.5). */
+  note?: ReactNode;
+  /** Under the fields, such as שמירה (14). */
+  footer?: ReactNode;
+  /**
+   * A saved child's figure is saved as soon as it is picked (KIDS 3.2). The
+   * picker waits, and stays open when this answers false.
+   */
+  onFigureSave?: (avatarId: string) => Promise<boolean>;
 }
 
-/** One child on screen 03d: figure, nickname, birth year, gender and interests. */
+/** One child on screen 03d and 14: figure, nickname, birth year, gender and interests. */
 export default function ChildForm({
   index,
   child,
@@ -35,11 +48,17 @@ export default function ChildForm({
   disabled,
   onChange,
   onNicknameBlur,
+  idBase,
+  actions,
+  note,
+  footer,
+  onFigureSave,
 }: Props) {
   const { t } = useTranslation();
-  const id = `child-${index}`;
+  const id = idBase ?? `child-${index}`;
   const figureButton = useRef<HTMLButtonElement>(null);
   const [picking, setPicking] = useState(false);
+  const [savingFigure, setSavingFigure] = useState(false);
   const [interest, setInterest] = useState('');
   const name = normalizeNickname(child.nickname);
   const interestsFull = child.interests.length >= rules.max_interests;
@@ -86,6 +105,7 @@ export default function ChildForm({
       className="flex flex-col gap-4 rounded-3xl border border-tzipur-border bg-tzipur-surface p-4"
       disabled={disabled}
     >
+      {note}
       <div className="flex items-start gap-3">
         <button
           ref={figureButton}
@@ -137,6 +157,7 @@ export default function ChildForm({
             </p>
           )}
         </div>
+        {actions}
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
@@ -247,15 +268,25 @@ export default function ChildForm({
         </p>
       </div>
 
+      {footer}
+
       {picking && (
         <FigurePicker
           ids={avatarIds}
           value={child.avatar_id}
           name={name}
+          busy={savingFigure}
           onClose={closePicker}
-          onSave={(avatar_id) => {
-            onChange({ ...child, avatar_id });
-            closePicker();
+          onSave={async (avatar_id) => {
+            if (!onFigureSave) {
+              onChange({ ...child, avatar_id });
+              closePicker();
+              return;
+            }
+            setSavingFigure(true);
+            const saved = await onFigureSave(avatar_id);
+            setSavingFigure(false);
+            if (saved) closePicker();
           }}
         />
       )}

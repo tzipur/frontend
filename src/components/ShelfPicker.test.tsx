@@ -65,7 +65,7 @@ describe('ShelfPicker (22)', () => {
   it('moving with no children offers to add one instead', () => {
     renderPicker({ mode: 'move', current: null, shelves: [] });
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: t('library.addChild') })).toHaveAttribute('href', '/profile');
+    expect(screen.getByRole('link', { name: t('library.addChild') })).toHaveAttribute('href', '/children?new=1');
   });
 
   it('saving with no children still offers the general shelf', () => {
@@ -122,5 +122,26 @@ describe('ShelfPicker (22)', () => {
     fireEvent.click(screen.getByTestId('shelf-picker-backdrop'));
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: t('library.picker.save') })).toBeDisabled();
+  });
+
+  it('Escape waits while busy', () => {
+    const { onClose } = renderPicker({ busy: true });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('duplicate mode asks where the copy goes, with the current shelf disabled', () => {
+    const { onPick } = renderPicker({ mode: 'duplicate', current: 'c1' });
+    expect(screen.getByRole('dialog')).toHaveAccessibleName(t('library.picker.duplicateTitle'));
+    expect(childOption('נועה')).toBeDisabled();
+    fireEvent.click(childOption('יואב'));
+    fireEvent.click(screen.getByRole('button', { name: t('library.picker.duplicate') }));
+    expect(onPick).toHaveBeenCalledWith('c2');
+  });
+
+  it('duplicating with no children offers to add one instead', () => {
+    renderPicker({ mode: 'duplicate', shelves: [], current: null });
+    expect(screen.getByRole('link', { name: t('library.addChild') })).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 });
