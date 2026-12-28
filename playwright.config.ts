@@ -38,6 +38,8 @@ export default defineConfig({
       VITE_SUPABASE_URL: 'https://supabase.test',
       VITE_SUPABASE_ANON_KEY: 'e2e-anon-key',
       VITE_TURNSTILE_SITE_KEY: 'e2e-site-key',
+      // The web build's admin pages (ADM-LCK1); e2e/admin.spec.ts tests them.
+      VITE_ADMIN_ENABLED: 'true',
     },
   },
 });

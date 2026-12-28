@@ -18,6 +18,9 @@ export const TERMS_VERSION = '2026-10-01';
 export const SIGNUP_CODE = '123456';
 /** The code the fake mail "sends" to reset a password (SIGN 3.6). */
 export const RECOVERY_CODE = '654321';
+/** The code the fake authenticator app shows (ADM 2.3), and the key it was set up with. */
+export const MFA_CODE = '246810';
+export const MFA_SECRET = 'E2EFAKETOTPSECRET234';
 const CAPTCHA_TOKEN = 'e2e-captcha-ok';
 
 export interface FakeStory {
@@ -53,7 +56,24 @@ export interface FakeUser {
   stories: FakeStory[];
   /** A story made as a guest, waiting for SIGN 4.6. */
   heldStory: FakeStory | null;
+  /** A staff account: app_metadata.role is admin (ADM-LCK2). */
+  staff: boolean;
+  /** Set by an admin's block (ADM 4.3); Supabase refuses sign-in until then. */
+  blockedUntil: string | null;
+  /** Authenticator apps set up (ADM 2.3). */
+  factors: { id: string; status: 'verified' | 'unverified' }[];
 }
+
+/** A row of a parent's action log (ADM 4.2). */
+export interface FakeAdminAction {
+  at: string;
+  admin_email: string | null;
+  action: 'block' | 'unblock' | 'delete';
+  detail: { duration: string } | null;
+  target: string;
+}
+
+const BLOCK_HOURS: Record<string, number> = { '24h': 24, '7d': 168, '30d': 720 };
 
 export interface Session {
   access_token: string;
@@ -120,6 +140,10 @@ export class FakeWorld {
   private readonly passwordChecks = new Map<string, number>();
   /** Which of the two email-change codes each user has confirmed (ACC 2.3). */
   private readonly emailCodes = new Map<string, Set<'current' | 'new'>>();
+  /** Access tokens raised with an authenticator code (aal2, ADM 2.2). */
+  private readonly mfaTokens = new Set<string>();
+  /** What the admins did, oldest first (ADM 4.2's log). */
+  readonly adminActions: FakeAdminAction[] = [];
   /** Calls no fake knows: a test fails when there are any. */
   readonly unexpected: string[] = [];
   /** Requests to other hosts (fonts and the like), refused. */
@@ -152,6 +176,9 @@ export class FakeWorld {
       children: [],
       stories: [],
       heldStory: null,
+      staff: false,
+      blockedUntil: null,
+      factors: [],
       ...fields,
     };
     this.users.set(user.id, user);
@@ -161,6 +188,16 @@ export class FakeWorld {
   /** A registered parent with an email and a password. */
   addParent(email: string, password: string, fields: Partial<FakeUser> = {}): FakeUser {
     return this.addUser({ email, password, registered: true, ...fields });
+  }
+
+  /** A staff account (ADM-LCK2): no family, and an authenticator app once set up. */
+  addStaff(email: string, password: string, { withAuthenticator = false } = {}): FakeUser {
+    return this.addUser({
+      email,
+      password,
+      staff: true,
+      factors: withAuthenticator ? [{ id: this.nextId('factor'), status: 'verified' }] : [],
+    });
   }
 
   /** An anonymous guest (REG-LCK3), optionally holding a story it made. */
@@ -204,8 +241,12 @@ export class FakeWorld {
   }
 
   /** A session as Supabase returns it and supabase-js stores it. */
-  sessionFor(user: FakeUser, { password = false } = {}): Session {
+  sessionFor(user: FakeUser, { password = false, mfa = false } = {}): Session {
     const now = Math.floor(Date.now() / 1000);
+    const amr = [
+      ...(mfa ? [{ method: 'totp', timestamp: now }] : []),
+      { method: password ? 'password' : 'token_refresh', timestamp: now },
+    ];
     const access = [
       base64url({ alg: 'HS256', typ: 'JWT' }),
       base64url({
@@ -214,6 +255,9 @@ export class FakeWorld {
         role: 'authenticated',
         email: user.email ?? '',
         is_anonymous: user.isAnonymous,
+        app_metadata: this.appMetadata(user),
+        aal: mfa ? 'aal2' : 'aal1',
+        amr,
         session_id: this.nextId('session'),
         iat: now,
         exp: now + 3600,
@@ -223,6 +267,7 @@ export class FakeWorld {
     ].join('.');
     const refresh = this.nextId('refresh');
     if (password) this.passwordChecks.set(access, now);
+    if (mfa) this.mfaTokens.add(access);
     this.accessTokens.set(access, user.id);
     this.refreshTokens.set(refresh, user.id);
     return {
@@ -235,6 +280,21 @@ export class FakeWorld {
     };
   }
 
+  private appMetadata(user: FakeUser) {
+    return { provider: user.isAnonymous ? 'anonymous' : 'email', ...(user.staff ? { role: 'admin' } : {}) };
+  }
+
+  private isBlocked(user: FakeUser) {
+    return user.blockedUntil !== null && Date.parse(user.blockedUntil) > Date.now();
+  }
+
+  /** Removes an account and every token it holds (ACC 4.3, ADM 4.5). */
+  private removeUser(user: FakeUser) {
+    this.users.delete(user.id);
+    for (const [access, id] of this.accessTokens) if (id === user.id) this.accessTokens.delete(access);
+    for (const [refresh, id] of this.refreshTokens) if (id === user.id) this.refreshTokens.delete(refresh);
+  }
+
   private userJson(user: FakeUser) {
     return {
       id: user.id,
@@ -244,8 +304,16 @@ export class FakeWorld {
       ...(user.pendingEmail ? { new_email: user.pendingEmail } : {}),
       phone: '',
       is_anonymous: user.isAnonymous,
-      app_metadata: { provider: user.isAnonymous ? 'anonymous' : 'email' },
+      app_metadata: this.appMetadata(user),
       user_metadata: {},
+      factors: user.factors.map((factor) => ({
+        id: factor.id,
+        factor_type: 'totp',
+        status: factor.status,
+        friendly_name: 'Tzipur admin',
+        created_at: '2026-12-01T18:00:00Z',
+        updated_at: '2026-12-01T18:00:00Z',
+      })),
       identities: [],
       created_at: '2026-12-01T18:00:00Z',
       updated_at: '2026-12-01T18:00:00Z',
@@ -356,6 +424,8 @@ export class FakeWorld {
   private auth({ method, path, body }: Call, url: URL, token: string | null): Reply | null {
     const route = `${method} ${path.replace(/^\/auth\/v1/, '')}`;
     const data = (body ?? {}) as Record<string, string | undefined>;
+    const factorRoute = /^(POST|DELETE) \/factors(?:\/([^/]+)(\/challenge|\/verify)?)?$/.exec(route);
+    if (factorRoute) return this.factorCall(factorRoute[1], factorRoute[2], factorRoute[3] ?? '', data, token);
 
     switch (route) {
       case 'POST /signup': {
@@ -432,12 +502,14 @@ export class FakeWorld {
           if (!user || !user.password || user.password !== data.password) {
             return authError(400, 'invalid_credentials', 'Invalid login credentials');
           }
+          if (this.isBlocked(user)) return authError(400, 'user_banned', 'User is banned');
           return json(200, this.sessionFor(user, { password: true }));
         }
         if (grant === 'refresh_token') {
           const id = data.refresh_token ? this.refreshTokens.get(data.refresh_token) : undefined;
           const user = id ? this.users.get(id) : undefined;
           if (!user) return authError(400, 'refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
+          if (this.isBlocked(user)) return authError(400, 'user_banned', 'User is banned');
           return json(200, this.sessionFor(user));
         }
         return null;
@@ -461,6 +533,127 @@ export class FakeWorld {
     }
   }
 
+  /** Supabase MFA (ADM 2.3): set up, remove, challenge and verify an authenticator app. */
+  private factorCall(
+    method: string,
+    factorId: string | undefined,
+    action: string,
+    data: Record<string, string | undefined>,
+    token: string | null,
+  ): Reply | null {
+    const user = this.userOf(token);
+    if (!user) return authError(401, 'bad_jwt', 'invalid JWT');
+    if (method === 'POST' && factorId === undefined) {
+      const factor = { id: this.nextId('factor'), status: 'unverified' as const };
+      user.factors.push(factor);
+      return json(200, {
+        id: factor.id,
+        type: 'totp',
+        friendly_name: data.friendly_name,
+        totp: {
+          qr_code: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"/>',
+          secret: MFA_SECRET,
+          uri: `otpauth://totp/Tzipur:${user.email}?secret=${MFA_SECRET}`,
+        },
+      });
+    }
+    const factor = user.factors.find((each) => each.id === factorId);
+    if (!factor) return authError(404, 'mfa_factor_not_found', 'Factor not found');
+    if (method === 'DELETE' && action === '') {
+      user.factors = user.factors.filter((each) => each !== factor);
+      return json(200, { id: factor.id });
+    }
+    if (method === 'POST' && action === '/challenge') {
+      return json(200, { id: this.nextId('challenge'), type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 });
+    }
+    if (method === 'POST' && action === '/verify') {
+      if (data.code !== MFA_CODE) return authError(422, 'mfa_verification_failed', 'Invalid TOTP code entered');
+      factor.status = 'verified';
+      return json(200, this.sessionFor(user, { mfa: true }));
+    }
+    return null;
+  }
+
+  // ---- the admin API (ADM 4.1-4.5) --------------------------------------
+
+  private adminCall({ method, body }: Call, url: URL, token: string | null, rest: string): Reply | null {
+    const admin = this.userOf(token);
+    if (!admin) return json(401, { detail: 'Not authenticated' });
+    if (!admin.staff) return json(404, { detail: 'Not Found' });
+    if (!token || !this.mfaTokens.has(token)) return json(401, { detail: 'mfa_required' });
+    const parents = [...this.users.values()].filter((user) => user.registered && !user.staff);
+
+    if (method === 'GET' && rest === '') {
+      const status = url.searchParams.get('status') ?? 'all';
+      const q = (url.searchParams.get('q') ?? '').toLowerCase();
+      const rows = parents
+        .filter((user) => status === 'all' || (status === 'blocked') === this.isBlocked(user))
+        .filter((user) => !q || (user.email ?? '').includes(q) || user.id === q)
+        .map((user) => ({
+          user_id: user.id,
+          email: user.email,
+          created_at: '2026-12-01T18:00:00Z',
+          last_active_at: null,
+          saved_stories: user.stories.filter((story) => story.status === 'approved').length,
+          blocked_until: this.isBlocked(user) ? user.blockedUntil : null,
+        }));
+      return json(200, { total: rows.length, page: 1, page_size: 25, users: rows });
+    }
+
+    const match = /^\/([^/]+)(\/block|\/unblock|\/delete)?$/.exec(rest);
+    const user = match ? parents.find((each) => each.id === decodeURIComponent(match[1])) : undefined;
+    if (!match) return null;
+    if (!user) return json(404, { detail: 'not_found' });
+    const log = (action: FakeAdminAction['action'], detail: FakeAdminAction['detail'] = null) =>
+      this.adminActions.push({ at: new Date().toISOString(), admin_email: admin.email, action, detail, target: user.id });
+    const data = (body ?? {}) as Record<string, unknown>;
+
+    switch (`${method} ${match[2] ?? ''}`) {
+      case 'GET ':
+        return json(200, {
+          user_id: user.id,
+          email: user.email,
+          created_at: '2026-12-01T18:00:00Z',
+          last_active_at: null,
+          blocked_until: this.isBlocked(user) ? user.blockedUntil : null,
+          counts: {
+            active_children: user.children.length,
+            stories_created: user.stories.length,
+            stories_saved: user.stories.filter((story) => story.status === 'approved').length,
+            safety_blocks_90d: 0,
+          },
+          actions: this.adminActions
+            .filter((row) => row.target === user.id)
+            .reverse()
+            .map(({ target: _target, ...row }) => row),
+        });
+
+      case 'POST /block': {
+        const hours = BLOCK_HOURS[String(data.duration)];
+        if (!hours) return json(422, { detail: 'duration' });
+        user.blockedUntil = new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+        log('block', { duration: String(data.duration) });
+        return json(200, { blocked_until: user.blockedUntil });
+      }
+
+      case 'POST /unblock':
+        if (this.isBlocked(user)) log('unblock');
+        user.blockedUntil = null;
+        return json(200, { blocked_until: null });
+
+      case 'POST /delete': {
+        const typed = String(data.confirm_email ?? '').trim().toLowerCase();
+        if (typed !== (user.email ?? '').toLowerCase()) return json(422, { detail: 'email_mismatch' });
+        log('delete');
+        this.removeUser(user);
+        return json(200, { status: 'deleted' });
+      }
+
+      default:
+        return null;
+    }
+  }
+
   // ---- backend ----------------------------------------------------------
 
   private backend({ method, path, body }: Call, url: URL, token: string | null): Reply | null {
@@ -468,12 +661,17 @@ export class FakeWorld {
     if (route === 'GET /health') return json(200, { status: 'ok' });
     if (route === 'POST /users/me/events') return json(202, { status: 'accepted' });
     if (route === 'POST /contact') return this.contact(body, token);
+    if (path === '/admin/users' || path.startsWith('/admin/users/')) {
+      return this.adminCall({ method, path, body }, url, token, path.slice('/admin/users'.length));
+    }
     const storyRoute = STORY_ROUTE.exec(path);
     const childRoute = CHILD_ROUTE.exec(path);
     if (!SIGNED_IN_ROUTES.has(route) && !storyRoute && !childRoute) return null;
 
     const user = this.userOf(token);
     if (!user) return json(401, { detail: 'Not authenticated' });
+    // A staff token, or a blocked parent's token that is still valid (SEC-12, SEC-44).
+    if (user.staff || this.isBlocked(user)) return json(403, { detail: 'forbidden' });
     const data = (body ?? {}) as Record<string, unknown>;
     if (storyRoute) return this.storyCall(user, method, storyRoute[1], storyRoute[2] ?? '', body);
     if (childRoute) return this.childCall(user, method, childRoute[1], url, data);
@@ -533,9 +731,7 @@ export class FakeWorld {
         if (checkedAt === undefined || Date.now() / 1000 - checkedAt > REAUTH_MAX_AGE_S) {
           return json(403, { detail: 'reauthentication_required' });
         }
-        this.users.delete(user.id);
-        for (const [access, id] of this.accessTokens) if (id === user.id) this.accessTokens.delete(access);
-        for (const [refresh, id] of this.refreshTokens) if (id === user.id) this.refreshTokens.delete(refresh);
+        this.removeUser(user);
         return json(200, { status: 'deleted' });
       }
 
