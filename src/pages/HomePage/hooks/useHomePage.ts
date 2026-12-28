@@ -1,14 +1,12 @@
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../contexts/AuthContext';
+import { useStartAsGuest } from '../../../hooks/useStartAsGuest';
 
 export function useHomePage() {
   const navigate = useNavigate();
-  const { enterGuestMode } = useAuth();
+  const startAsGuest = useStartAsGuest();
 
-  const handleGuestLogin = () => {
-    enterGuestMode();
-    navigate('/create');
-  };
+  // Create (28), or the dialog 16 first on a known device (SIGN 3.2).
+  const handleGuestLogin = () => startAsGuest();
 
   const handleLogin = () => {
     navigate('/login');

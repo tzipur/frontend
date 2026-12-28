@@ -3,16 +3,22 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { useLocation } from 'react-router-dom';
 import HomePage from '.';
 import { renderPage, t } from '../../test/renderPage';
+import { deviceStore } from '../../lib/deviceStore';
 
 describe('HomePage', () => {
   afterEach(() => { vi.restoreAllMocks(); });
 
-  it('shows the title and the login, register and guest buttons', () => {
+  it('shows the title, then register, login and the guest link with its note (SIGN 3.2)', () => {
     renderPage(<HomePage />);
     expect(screen.getByRole('heading', { name: t('welcome.landing.title') })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t('welcome.landing.login') })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t('welcome.landing.register') })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t('welcome.landing.guest') })).toBeInTheDocument();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      t('welcome.landing.register'),
+      t('welcome.landing.login'),
+      t('welcome.landing.guest'),
+    ]);
+    expect(screen.getByRole('button', { name: t('welcome.landing.guest') })).toHaveAccessibleDescription(
+      t('welcome.landing.guestNote'),
+    );
   });
 
   it('login goes to /login without entering guest mode', () => {
@@ -34,6 +40,17 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('button', { name: t('welcome.landing.guest') }));
     expect(auth.enterGuestMode).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('location')).toHaveTextContent('/create');
+  });
+
+  it('on a known device, guest opens the dialog 16 as a history entry, not guest mode yet (SIGN 3.3)', () => {
+    deviceStore.setKnownUser();
+    function State() {
+      return <output data-testid="state">{JSON.stringify(useLocation().state)}</output>;
+    }
+    const { auth } = renderPage(<><HomePage /><State /></>);
+    fireEvent.click(screen.getByRole('button', { name: t('welcome.landing.guest') }));
+    expect(screen.getByTestId('state')).toHaveTextContent('{"knownUser":true}');
+    expect(auth.enterGuestMode).not.toHaveBeenCalled();
   });
 
   it('shows no install banner off iOS', () => {

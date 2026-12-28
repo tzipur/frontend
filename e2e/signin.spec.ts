@@ -47,6 +47,50 @@ test.describe('sign-in', () => {
     await expect(again.getByRole('button', { name: 'הרשמה' })).toBeVisible();
   });
 
+  test('on a new device the guest link opens Create, with no dialog (SIGN 3.2)', async ({ page, context, world }) => {
+    await world.skipSlides(context);
+    await page.goto('/');
+    await expect(page.getByText('כאורח אפשר ליצור ולקרוא סיפור. כדי לשמור אותו צריך להירשם.')).toBeVisible();
+    await page.getByRole('button', { name: 'או להמשיך כאורח' }).click();
+    await expect(page).toHaveURL(/\/create$/);
+    await expect(page.getByRole('dialog', { name: 'נראה שאנחנו מכירים' })).toHaveCount(0);
+  });
+
+  test('after logout the device is known: the guest link opens 16 first (SIGN 3.3)', async ({ page, context, world }) => {
+    world.addParent(EMAIL, PASSWORD);
+    await world.skipSlides(context);
+    await page.goto('/login');
+    await signIn(page, EMAIL, PASSWORD);
+    await expect(heading(page, 'מה נעשה היום?')).toBeVisible();
+
+    await page.getByRole('button', { name: 'תפריט' }).click();
+    await page.getByRole('button', { name: 'התנתקות' }).click();
+    await page.getByRole('alertdialog', { name: 'להתנתק?' }).getByRole('button', { name: 'התנתקות' }).click();
+    const guestLink = page.getByRole('button', { name: 'או להמשיך כאורח' });
+    await expect(guestLink).toBeVisible();
+
+    // It never says which account. Escape closes it, back on the guest link.
+    const dialog = page.getByRole('dialog', { name: 'נראה שאנחנו מכירים' });
+    await guestLink.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog).not.toContainText(EMAIL);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(guestLink).toBeFocused();
+
+    // The back button closes it too, and Landing stays.
+    await guestLink.click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(guestLink).toBeVisible();
+
+    await guestLink.click();
+    await dialog.getByRole('button', { name: 'להמשיך כאורח' }).click();
+    await expect(page).toHaveURL(/\/create$/);
+  });
+
   test('a wrong password and an unknown address get the same message (SIGN E-10)', async ({
     page,
     context,

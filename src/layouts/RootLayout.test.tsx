@@ -32,6 +32,7 @@ function renderLayout(auth = makeAuth({ isLoggedIn: true, userId: 'u-1' }), url:
           <Route element={<RootLayout />}>
             <Route path="/" element={<p>home</p>} />
             <Route path="/library" element={<p>library</p>} />
+            <Route path="/create" element={<p>create</p>} />
             <Route path="/login" element={<p>login</p>} />
             <Route path="/register" element={<p>register</p>} />
             <Route path="/terms" element={<p>terms</p>} />
@@ -131,6 +132,64 @@ describe('RootLayout', () => {
     renderLayout(makeAuth({ session: adminSession() }), '/');
     await act(async () => void vi.advanceTimersByTime(ADMIN_IDLE_MS + 60_000));
     expect(mocks.logOutAndReload).toHaveBeenCalledExactlyOnceWith('/login?next=%2F');
+  });
+
+  describe('"נראה שאנחנו מכירים" (16, SIGN 3.3)', () => {
+    const known = { pathname: '/', state: { knownUser: true } };
+    const dialog = () => screen.queryByRole('dialog', { name: t('signin.known.title') });
+
+    it('opens over Landing on its title, and never names the account', () => {
+      renderLayout(makeAuth(), known);
+      expect(screen.getByText('home')).toBeInTheDocument();
+      expect(dialog()).toHaveAccessibleDescription(t('signin.known.body'));
+      expect(screen.getByRole('heading', { name: t('signin.known.title') })).toHaveFocus();
+      expect(dialog()).not.toHaveTextContent('@');
+    });
+
+    it('התחברות opens Login, still not a guest', () => {
+      const { auth } = renderLayout(makeAuth(), known);
+      fireEvent.click(screen.getByRole('button', { name: t('signin.known.login') }));
+      expect(screen.getByText('login')).toBeInTheDocument();
+      expect(dialog()).not.toBeInTheDocument();
+      expect(auth.enterGuestMode).not.toHaveBeenCalled();
+    });
+
+    it('להמשיך כאורח enters guest mode and opens Create (28)', () => {
+      const { auth } = renderLayout(makeAuth(), known);
+      fireEvent.click(screen.getByRole('button', { name: t('signin.known.guest') }));
+      expect(auth.enterGuestMode).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('create')).toBeInTheDocument();
+    });
+
+    it('Escape closes it and Landing stays', () => {
+      const { auth } = renderLayout(makeAuth(), known);
+      fireEvent.keyDown(dialog()!, { key: 'Escape' });
+      expect(dialog()).not.toBeInTheDocument();
+      expect(screen.getByText('home')).toBeInTheDocument();
+      expect(auth.enterGuestMode).not.toHaveBeenCalled();
+    });
+
+    it('is not shown to a signed-in parent', () => {
+      renderLayout(undefined, known);
+      expect(dialog()).not.toBeInTheDocument();
+    });
+
+    it("opens from the guest menu's סיפור חדש on a known device, else Create as a guest (PROF 2.2)", () => {
+      const menu = { pathname: '/terms', state: { menu: true } };
+      const first = renderLayout(makeAuth(), menu);
+      fireEvent.click(screen.getByRole('button', { name: t('menu.create') }));
+      expect(screen.getByText('create')).toBeInTheDocument();
+      expect(first.auth.enterGuestMode).toHaveBeenCalledTimes(1);
+      first.unmount();
+
+      deviceStore.setKnownUser();
+      const second = renderLayout(makeAuth(), menu);
+      fireEvent.click(screen.getByRole('button', { name: t('menu.create') }));
+      expect(screen.getByText('terms')).toBeInTheDocument();
+      expect(dialog()).toBeInTheDocument();
+      expect(screen.queryByLabelText(t('menu.label'))).not.toBeInTheDocument();
+      expect(second.auth.enterGuestMode).not.toHaveBeenCalled();
+    });
   });
 
   it('stops listening once it is gone', () => {

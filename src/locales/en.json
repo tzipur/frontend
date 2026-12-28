@@ -20,7 +20,10 @@
       "title": "Turning moments of difficulty",
       "subtitle": "Turning hard moments into a story that brings you closer.\nReady to discover your story?",
       "auth": "Login / Register",
-      "guest": "Continue as guest"
+      "guest": "or continue as a guest",
+      "login": "Log in",
+      "register": "Sign up",
+      "guestNote": "As a guest you can create and read a story. To keep it, sign up."
     }
   },
   "animals": {
@@ -458,6 +461,12 @@
       "E33": "The password was updated, but we couldn't sign out the other devices. Try again",
       "E40": "We couldn't add the story to the library. Try again",
       "E41": "We couldn't add the story to the library"
+    },
+    "known": {
+      "title": "Looks like we know you",
+      "body": "Someone already logged in to Tzipur on this device. Log in so the story is kept in the library.",
+      "login": "Log in",
+      "guest": "Continue as a guest"
     }
   },
   "children": {

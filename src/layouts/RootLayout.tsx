@@ -4,6 +4,7 @@ import TopBar from '../components/TopBar';
 import SplashScreen from '../components/SplashScreen';
 import MenuDrawer, { type MenuTarget } from '../components/menu/MenuDrawer';
 import LogoutDialog from '../components/menu/LogoutDialog';
+import KnownUserDialog from '../components/KnownUserDialog';
 import { OpenLogoutContext, TopBarTitleContext, historyIndex, type BarTitle } from './shell';
 
 import { Toaster } from 'react-hot-toast';
@@ -14,6 +15,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { signOutOnDevice } from '../lib/account';
 import { ADMIN_ENABLED, isAdminSession } from '../lib/admin';
 import { useAdminIdleSignOut } from '../hooks/useAdminIdleSignOut';
+import { KNOWN_USER_DIALOG, useStartAsGuest } from '../hooks/useStartAsGuest';
 
 /** Help and legal pages anyone may open, with or without an account (PROF 2.6). */
 const PUBLIC_PAGES = new Set(['/terms', '/privacy', '/accessibility', '/tips', '/faq', '/contact']);
@@ -27,9 +29,9 @@ const withMenu = (state: unknown, menu: boolean) => ({
 });
 
 /**
- * RootLayout — Mobile-first app shell: the top bar, the menu (PROF 2.1–2.3)
- * and the logout dialog (10). The open menu is a history entry, so the
- * Android back button closes it (PROF 3.1).
+ * RootLayout — Mobile-first app shell: the top bar, the menu (PROF 2.1–2.3),
+ * the logout dialog (10) and "נראה שאנחנו מכירים" (16, SIGN 3.3). The open
+ * menu and 16 are history entries, so the Android back button closes them (PROF 3.1).
  */
 export default function RootLayout() {
   const { i18n } = useTranslation();
@@ -41,6 +43,8 @@ export default function RootLayout() {
   const [logoutAfterMenu, setLogoutAfterMenu] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuOpen = (location.state as { menu?: boolean } | null)?.menu === true;
+  const knownOpen = !isLoggedIn && (location.state as Record<string, unknown> | null)?.[KNOWN_USER_DIALOG] === true;
+  const startAsGuest = useStartAsGuest();
   const here = location.pathname + location.search;
   // A staff account (ADM 2.1) sees the parent pages as a visitor, with the admin pages in the menu.
   const staff = ADMIN_ENABLED && isAdminSession(session);
@@ -58,8 +62,18 @@ export default function RootLayout() {
       closeMenu();
       return;
     }
-    if (target === 'guestCreate') enterGuestMode();
-    navigate(target === 'guestCreate' ? '/create' : target, { replace: true });
+    if (target === 'guestCreate') startAsGuest({ replace: true });
+    else navigate(target, { replace: true });
+  };
+
+  // 16 takes its own history entry: closing it goes back to the page it opened over.
+  const closeKnown = () => {
+    if (historyIndex() > 0) navigate(-1);
+    else navigate(here, { replace: true });
+  };
+  const knownToGuest = () => {
+    enterGuestMode();
+    navigate('/create', { replace: true });
   };
 
   // From the menu, the dialog opens once the menu has closed and given focus back to its button.
@@ -146,6 +160,9 @@ export default function RootLayout() {
         </Suspense>
       </div>
       {showLogout && <LogoutDialog onCancel={closeLogout} />}
+      {knownOpen && (
+        <KnownUserDialog onLogin={() => navigate('/login', { replace: true })} onGuest={knownToGuest} onClose={closeKnown} />
+      )}
     </div>
   );
 }
