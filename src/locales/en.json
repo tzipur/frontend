@@ -605,6 +605,8 @@
       "title": "Change password",
       "current": "Current password",
       "new": "New password",
+      "showCurrent": "Show current password",
+      "showNew": "Show new password",
       "signOutOthers": "Sign out all other devices",
       "save": "Save",
       "forgot": "I forgot my current password",

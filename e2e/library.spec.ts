@@ -227,6 +227,55 @@ test.describe('a shelf: search, sort and filter, and story actions (LIB 2.4, 3.4
     expect(world.callsTo(`/users/me/stories/${rabbit.story_id}`, 'DELETE')).toHaveLength(1);
   });
 
+  test.describe('on a phone', () => {
+    test.use({ hasTouch: true });
+
+    test('back and a swipe down close the sheets, and the shelf stays (3.4)', async ({ page, context, world }) => {
+      const noa = world.child('נועה');
+      const parent = world.addParent(EMAIL, PASSWORD, {
+        children: [noa],
+        stories: [world.story('הדרקון שפחד מהחושך', { created_for: noa.child_user_id as string })],
+      });
+      await world.seedSession(context, parent);
+      await world.skipSlides(context);
+      const shelf = `/library/shelf/${noa.child_user_id}`;
+      await page.goto(shelf);
+      await expect(heading(page, 'המדף של נועה')).toBeVisible();
+
+      // Back closes sort and filter (19).
+      await page.getByRole('button', { name: 'מיון וסינון' }).click();
+      const filters = page.getByRole('dialog', { name: 'מיון וסינון' });
+      await expect(filters).toBeVisible();
+      await page.goBack();
+      await expect(filters).toBeHidden();
+      await expect(page).toHaveURL(shelf);
+
+      // The tags (21) opened from the actions (20): one back closes both.
+      const actions = page.getByRole('dialog', { name: 'הדרקון שפחד מהחושך' });
+      await page.getByRole('button', { name: 'פעולות לסיפור הדרקון שפחד מהחושך' }).click();
+      await actions.getByRole('button', { name: /עריכת תגיות/ }).click();
+      const tags = page.getByRole('dialog', { name: 'תגיות לסיפור' });
+      await expect(tags).toBeVisible();
+      await page.goBack();
+      await expect(tags).toBeHidden();
+      await expect(actions).toHaveCount(0);
+      await expect(heading(page, 'המדף של נועה')).toBeVisible();
+      await expect(page).toHaveURL(shelf);
+
+      // A finger pulls the actions down, and lets go.
+      await page.getByRole('button', { name: 'פעולות לסיפור הדרקון שפחד מהחושך' }).click();
+      await expect(actions).toBeVisible();
+      const finger = (clientY: number) => [{ identifier: 1, clientX: 200, clientY }];
+      await actions.dispatchEvent('touchstart', { touches: finger(500) });
+      await actions.dispatchEvent('touchmove', { touches: finger(650) });
+      await actions.dispatchEvent('touchmove', { touches: finger(800) });
+      await actions.dispatchEvent('touchend', { touches: [] });
+      await expect(actions).toBeHidden();
+      await expect(heading(page, 'המדף של נועה')).toBeVisible();
+      await expect(page).toHaveURL(shelf);
+    });
+  });
+
   test("the library's search shows one grid, each card naming its shelf", async ({ page, context, world }) => {
     const noa = world.child('נועה');
     const parent = world.addParent(EMAIL, PASSWORD, {

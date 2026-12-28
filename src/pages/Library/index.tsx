@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Loader2, Plus } from 'lucide-react';
@@ -6,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useFamilyChildren, useLibraryStories } from '../../api';
 import { useSaveFlow } from '../../hooks/useSaveFlow';
 import { useStoryActions } from '../../hooks/useStoryActions';
+import { useHistoryOverlay } from '../../hooks/useHistoryOverlay';
 import { figureArt } from '../../lib/children';
 import { applyView, isViewActive } from '../../lib/libraryView';
 import { useLibraryView } from '../../lib/useLibraryView';
@@ -36,7 +36,8 @@ export default function LibraryPage() {
   const list = library.data;
   const viewKey = `${userId ?? ''}:library`;
   const [view, setView] = useLibraryView(viewKey);
-  const [filtering, setFiltering] = useState(false);
+  // Sort and filter (19) is a history entry, so back closes it (3.4).
+  const [filtering, openFilters, closeFilters] = useHistoryOverlay<true>('filters');
   const actions = useStoryActions({ stories: list?.stories ?? [], children });
 
   if (!isLoggedIn) return <Navigate to="/" replace />;
@@ -134,7 +135,7 @@ export default function LibraryPage() {
         </h1>
         <NewStoryBanner label={t('library.banner.create')} />
         {searchable && (
-          <LibraryToolbar key={viewKey} view={view} setView={setView} placeholder={t('library.search.library')} onFilters={() => setFiltering(true)} />
+          <LibraryToolbar key={viewKey} view={view} setView={setView} placeholder={t('library.search.library')} onFilters={() => openFilters(true)} />
         )}
         {body}
       </div>
@@ -144,9 +145,9 @@ export default function LibraryPage() {
           view={view}
           onApply={(filters) => {
             setView((before) => ({ ...before, ...filters }));
-            setFiltering(false);
+            closeFilters();
           }}
-          onClose={() => setFiltering(false)}
+          onClose={closeFilters}
         />
       )}
       {saveFlow.picker}

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { familyChildrenQuery, useUpdateStory } from '../../api';
 import type { LibraryList } from '../../api/stories';
 import ShelfPicker from '../../components/ShelfPicker';
+import { useHistoryOverlay } from '../../hooks/useHistoryOverlay';
 import { notifyShelf, useSaveFlow } from '../../hooks/useSaveFlow';
 import { deviceStore } from '../../lib/deviceStore';
 import type { ShelfChild } from '../../lib/shelves';
@@ -33,8 +34,16 @@ export function useSaveIntent(list: LibraryList | undefined, children: ShelfChil
     const saved = list.stories.find((story) => story.story_id === intent);
     setDecision(saved && !saved.created_for && children.length > 0 ? 'ask' : 'done');
   }
-  const asking: Target | null = decision === 'ask'
-    ? list?.stories.find((story) => story.story_id === intent) ?? null
+  // The question is a history entry, so back closes it (LIB 3.4). It opens once.
+  const [askingId, openAsk, closeAsk] = useHistoryOverlay<string>('shelfQuestion');
+  const asked = useRef(false);
+  useEffect(() => {
+    if (decision !== 'ask' || !intent || asked.current) return;
+    asked.current = true;
+    openAsk(intent);
+  }, [decision, intent, openAsk]);
+  const asking: Target | null = askingId
+    ? list?.stories.find((story) => story.story_id === askingId) ?? null
     : null;
 
   // Forget the wish on the device; a story still under ready to read takes the save flow.
@@ -55,7 +64,7 @@ export function useSaveIntent(list: LibraryList | undefined, children: ShelfChil
   const pick = (story: Target, createdFor: string | null) => {
     if (createdFor === null) {
       // It is on the general shelf already.
-      setDecision('done');
+      closeAsk();
       notifyShelf('saved', null, children ?? []);
       return;
     }
@@ -63,11 +72,11 @@ export function useSaveIntent(list: LibraryList | undefined, children: ShelfChil
       { storyId: story.story_id, changes: { created_for: createdFor } },
       {
         onSuccess: () => {
-          setDecision('done');
+          closeAsk();
           notifyShelf('saved', createdFor, children ?? []);
         },
         onError: (error) => {
-          setDecision('done');
+          closeAsk();
           const status = (error as HttpError)?.response?.status;
           if (status === 401) {
             window.dispatchEvent(new Event('auth_error'));
@@ -93,7 +102,7 @@ export function useSaveIntent(list: LibraryList | undefined, children: ShelfChil
       shelves={children ?? []}
       busy={move.isPending}
       onPick={(createdFor) => pick(asking, createdFor)}
-      onClose={() => setDecision('done')}
+      onClose={closeAsk}
     />
   ) : (
     saveFlow.picker

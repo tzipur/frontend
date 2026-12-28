@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BookOpen, Loader2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useStoryActions } from '../../hooks/useStoryActions';
+import { useHistoryOverlay } from '../../hooks/useHistoryOverlay';
 import { useFamilyChildren, useLibraryStories } from '../../api';
 import { figureArt } from '../../lib/children';
 import { applyView, isViewActive } from '../../lib/libraryView';
@@ -32,7 +32,8 @@ export default function ShelfPage() {
   const children = family.data?.children ?? [];
   const viewKey = `${userId ?? ''}:shelf:${shelfId}`;
   const [view, setView] = useLibraryView(viewKey);
-  const [filtering, setFiltering] = useState(false);
+  // Sort and filter (19) is a history entry, so back closes it (3.4).
+  const [filtering, openFilters, closeFilters] = useHistoryOverlay<true>('filters');
   const actions = useStoryActions({ stories: library.data?.stories ?? [], children });
 
   if (!isLoggedIn) return <Navigate to="/" replace />;
@@ -62,7 +63,7 @@ export default function ShelfPage() {
     shelfStories = stories;
     body = stories.length ? (
       <>
-        <LibraryToolbar key={viewKey} view={view} setView={setView} placeholder={t('library.search.shelf')} onFilters={() => setFiltering(true)} />
+        <LibraryToolbar key={viewKey} view={view} setView={setView} placeholder={t('library.search.shelf')} onFilters={() => openFilters(true)} />
         <StoryGrid
           stories={applyView(stories, view)}
           counted={isViewActive(view)}
@@ -105,9 +106,9 @@ export default function ShelfPage() {
           view={view}
           onApply={(filters) => {
             setView((before) => ({ ...before, ...filters }));
-            setFiltering(false);
+            closeFilters();
           }}
-          onClose={() => setFiltering(false)}
+          onClose={closeFilters}
         />
       )}
       {actions.sheets}

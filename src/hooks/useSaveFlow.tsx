@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { familyChildrenQuery, useFamilyChildren, useSaveStory } from '../api';
 import type { ChildrenList } from '../api/registration';
 import { useAuth } from './useAuth';
+import { useHistoryOverlay } from './useHistoryOverlay';
 import ShelfPicker from '../components/ShelfPicker';
 import { deviceStore } from '../lib/deviceStore';
 import { shelfChildOf, type ShelfChild } from '../lib/shelves';
@@ -51,7 +51,8 @@ export function useSaveFlow({ onGone, onSaved }: Options = {}) {
   const { isLoggedIn } = useAuth();
   const save = useSaveStory();
   const family = useFamilyChildren(isLoggedIn);
-  const [picking, setPicking] = useState<SaveTarget | null>(null);
+  // The picker is a history entry, so back closes it (LIB 3.4).
+  const [picking, openPicker, closePicker] = useHistoryOverlay<SaveTarget>('savePicker');
   const children = family.data?.children ?? [];
 
   const refetch = (withChildren: boolean) => {
@@ -65,23 +66,24 @@ export function useSaveFlow({ onGone, onSaved }: Options = {}) {
     const detail = (error as HttpError)?.response?.data?.detail;
     if (status === 401) {
       // The session is gone: the app-wide sign-out, as for any other call.
-      setPicking(null);
+      closePicker();
       window.dispatchEvent(new Event('auth_error'));
     } else if (status === 404) {
-      setPicking(null);
       notifyError('LIB_E52');
       refetch(false);
-      onGone?.();
+      // The end page leaves for the main page, in place of the picker's entry.
+      if (onGone) onGone();
+      else closePicker();
     } else if (status === 409 && detail === 'library_full') {
-      setPicking(null);
+      closePicker();
       notifyError('LIB_E59');
     } else if (status === 403 && createdFor) {
       // The chosen child was removed on another device.
-      setPicking(null);
+      closePicker();
       notifyError('LIB_E60');
       refetch(true);
     } else if (status !== undefined && status < 500) {
-      setPicking(null);
+      closePicker();
       notifyError('E02');
     } else {
       // No connection, no answer or a server error: the button (or the picker) stays.
@@ -95,7 +97,7 @@ export function useSaveFlow({ onGone, onSaved }: Options = {}) {
       { storyId: story.story_id, createdFor },
       {
         onSuccess: (answer) => {
-          setPicking(null);
+          closePicker();
           const shelf = answer.created_for ?? null;
           // The children as cached now: start() may have just loaded them.
           const known = queryClient.getQueryData<ChildrenList>(familyChildrenQuery.queryKey)?.children ?? [];
@@ -122,7 +124,7 @@ export function useSaveFlow({ onGone, onSaved }: Options = {}) {
       known = [];
     }
     if (shelfChildOf(story.created_for, known) || known.length === 0) submit(story);
-    else setPicking(story);
+    else openPicker({ story_id: story.story_id, title: story.title ?? null, created_for: story.created_for ?? null });
   };
 
   const picker = picking && (
@@ -132,7 +134,7 @@ export function useSaveFlow({ onGone, onSaved }: Options = {}) {
       shelves={children}
       busy={save.isPending}
       onPick={(createdFor) => submit(picking, createdFor)}
-      onClose={() => setPicking(null)}
+      onClose={closePicker}
     />
   );
 

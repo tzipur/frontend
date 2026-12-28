@@ -117,9 +117,17 @@ describe('Change password (12)', () => {
 
   it('shows the password with the eye, and links to forgot password', () => {
     open();
-    const [eye] = screen.getAllByRole('button', { name: t('register.step3.show') });
-    fireEvent.click(eye);
+    // Two eye buttons, each named for its own field (ACC 3.2).
+    expect(screen.queryByRole('button', { name: t('register.step3.show') })).not.toBeInTheDocument();
+    const currentEye = screen.getByRole('button', { name: t('account.password.showCurrent') });
+    const newEye = screen.getByRole('button', { name: t('account.password.showNew') });
+    fireEvent.click(currentEye);
+    expect(currentEye).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByLabelText(t('account.password.current'))).toHaveAttribute('type', 'text');
+    expect(screen.getByLabelText(t('account.password.new'))).toHaveAttribute('type', 'password');
+    fireEvent.click(newEye);
+    expect(newEye).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText(t('account.password.new'))).toHaveAttribute('type', 'text');
     expect(screen.getByRole('link', { name: t('account.password.forgot') })).toHaveAttribute('href', '/reset-password');
   });
 });

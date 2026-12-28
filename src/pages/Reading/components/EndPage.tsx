@@ -31,8 +31,9 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId, story }
   const [isTipExpanded, setIsTipExpanded] = useState(false);
   const [tipEmitted, setTipEmitted] = useState(false);
   const [saved, setSaved] = useState(false);
-  // E-52: the story is gone, so the page has nothing left to offer.
-  const saveFlow = useSaveFlow({ onGone: () => navigate('/'), onSaved: () => setSaved(true) });
+  // E-52: the story is gone, so the page has nothing left to offer. Replace,
+  // so an open picker's entry goes too.
+  const saveFlow = useSaveFlow({ onGone: () => navigate('/', { replace: true }), onSaved: () => setSaved(true) });
 
   const wasSaved = !!story && 'status' in story && story.status === 'approved';
   const createdFor = story?.created_for ?? null;

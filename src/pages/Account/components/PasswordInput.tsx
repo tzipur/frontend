@@ -13,10 +13,12 @@ interface Props {
   inputRef?: RefObject<HTMLInputElement | null>;
   /** The eye button that shows the text (12); 13a draws none. */
   showable?: boolean;
+  /** The eye button's name, when the page has two (12): "הצגת הסיסמה" by default. */
+  showLabel?: string;
 }
 
 /** The current password (ACC 12, 13a). */
-export default function PasswordInput({ id, label, value, onChange, error, inputRef, showable = true }: Props) {
+export default function PasswordInput({ id, label, value, onChange, error, inputRef, showable = true, showLabel }: Props) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   return (
@@ -42,7 +44,7 @@ export default function PasswordInput({ id, label, value, onChange, error, input
           <button
             type="button"
             className="absolute inset-y-0 end-0 flex w-12 items-center justify-center text-tzipur-muted hover:text-tzipur-brown"
-            aria-label={t('register.step3.show')}
+            aria-label={showLabel ?? t('register.step3.show')}
             aria-pressed={visible}
             onClick={() => setVisible((shown) => !shown)}
           >

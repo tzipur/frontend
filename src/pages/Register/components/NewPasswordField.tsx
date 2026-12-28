@@ -39,10 +39,12 @@ interface Props {
   /** The message under the field, already translated. */
   error: string | null;
   inputRef: RefObject<HTMLInputElement | null>;
+  /** The eye button's name, when the page has two (ACC 12): "הצגת הסיסמה" by default. */
+  showLabel?: string;
 }
 
 /** A new password with show/hide, the strength meter and the rules hint (REG 3.1.3, SIGN 04c). */
-export default function NewPasswordField({ id, label, email, userInputs, value, onChange, error, inputRef }: Props) {
+export default function NewPasswordField({ id, label, email, userInputs, value, onChange, error, inputRef, showLabel }: Props) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const describedBy = [`${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
@@ -82,7 +84,7 @@ export default function NewPasswordField({ id, label, email, userInputs, value, 
         <button
           type="button"
           className="absolute inset-y-0 end-0 flex w-12 items-center justify-center text-tzipur-muted hover:text-tzipur-brown"
-          aria-label={t('register.step3.show')}
+          aria-label={showLabel ?? t('register.step3.show')}
           aria-pressed={visible}
           onClick={() => setVisible((shown) => !shown)}
         >

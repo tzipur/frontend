@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
@@ -12,6 +11,7 @@ import { sameTag, tagCounts } from '../lib/libraryView';
 import { shelfChildOf, type ShelfChild } from '../lib/shelves';
 import { notifyError, notifyInfo } from '../pages/Register/lib/notify';
 import type { LibErrorId } from '../pages/Register/lib/errors';
+import { useHistoryOverlay } from './useHistoryOverlay';
 import { notifyShelf } from './useSaveFlow';
 
 type Open = { sheet: 'actions' | 'tags' | 'move' | 'duplicate' | 'delete'; storyId: string };
@@ -28,6 +28,8 @@ interface Options {
  * sheet (20) with tags (21), move and duplicate (22) and delete (3.5.1).
  * Favorite, tags, move and delete change the card at once and undo on failure
  * (2.6); a duplicate waits for its answer. Render `sheets` once on the page.
+ * The open sheet is a history entry, so back closes it (3.4); going from one
+ * sheet to the next replaces it.
  */
 export function useStoryActions({ stories, children }: Options) {
   const { t } = useTranslation();
@@ -35,10 +37,9 @@ export function useStoryActions({ stories, children }: Options) {
   const update = useUpdateStory();
   const duplicate = useDuplicateStory();
   const remove = useDeleteStory();
-  const [open, setOpen] = useState<Open | null>(null);
+  const [open, openSheet, close] = useHistoryOverlay<Open>('storySheet');
   // The story went away (deleted, or gone on another device): its sheet closes.
   const story = open ? stories.find((each) => each.story_id === open.storyId) : undefined;
-  const close = () => setOpen(null);
 
   const refetch = (withChildren: boolean) => {
     void queryClient.invalidateQueries({ queryKey: ['libraryStories'] });
@@ -80,7 +81,7 @@ export function useStoryActions({ stories, children }: Options) {
 
   const toggleFavorite = (target: StorySummary) => change(target, { is_favorite: !target.is_favorite });
 
-  const openActions = (target: StorySummary) => setOpen({ sheet: 'actions', storyId: target.story_id });
+  const openActions = (target: StorySummary) => openSheet({ sheet: 'actions', storyId: target.story_id });
 
   /** The shelf a story is on: its child's, or the general one when that child isn't active. */
   const shelfOf = (target: StorySummary) => shelfChildOf(target.created_for, children)?.child_user_id ?? null;
@@ -91,7 +92,7 @@ export function useStoryActions({ stories, children }: Options) {
 
   let sheets = null;
   if (open && story) {
-    const go = (sheet: Open['sheet']) => setOpen({ sheet, storyId: story.story_id });
+    const go = (sheet: Open['sheet']) => openSheet({ sheet, storyId: story.story_id });
     if (open.sheet === 'actions') {
       sheets = (
         <StoryActionsSheet

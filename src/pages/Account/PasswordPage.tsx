@@ -107,6 +107,7 @@ export default function PasswordPage() {
           }}
           error={currentError ? t(errorKey('ACC_E90')) : null}
           inputRef={currentInput}
+          showLabel={t('account.password.showCurrent')}
         />
         <NewPasswordField
           id="password-new"
@@ -120,6 +121,7 @@ export default function PasswordPage() {
           }}
           error={nextError && t(errorKey(nextError))}
           inputRef={nextInput}
+          showLabel={t('account.password.showNew')}
         />
         <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm text-tzipur-brown">
           <input
