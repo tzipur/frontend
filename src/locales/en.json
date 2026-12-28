@@ -109,6 +109,7 @@
   },
   "reading": {
     "notFound": "Story not found",
+    "loading": "Loading the story…",
     "backHome": "Back to Home",
     "approveError": "We couldn't prepare the story for reading. Please try again.",
     "prev": "Previous",

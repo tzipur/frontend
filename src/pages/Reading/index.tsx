@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useReadingPage } from './hooks/useReadingPage';
 import ReadingHero from './components/ReadingHero';
@@ -8,6 +9,7 @@ import ReadingPanel from './components/ReadingPanel';
 export default function ReadingPage() {
   const {
     story,
+    isLoading,
     currentPageIndex,
     direction,
     currentPage,
@@ -19,6 +21,17 @@ export default function ReadingPage() {
     refreshImages,
   } = useReadingPage();
   const { t } = useTranslation();
+
+  // Opened without a story in hand (a reload, a link): wait for the fetch
+  // before saying it wasn't found.
+  if (!story && isLoading) {
+    return (
+      <div role="status" className="flex flex-col items-center justify-center min-h-[100dvh] bg-tzipur-cream">
+        <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-tzipur-sky" />
+        <span className="sr-only">{t('reading.loading')}</span>
+      </div>
+    );
+  }
 
   if (!story) {
     return (

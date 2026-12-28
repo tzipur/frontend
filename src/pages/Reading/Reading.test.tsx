@@ -286,6 +286,13 @@ describe('Reading', () => {
     expect(screen.getByRole('heading', { level: 1, name: story.title })).toBeInTheDocument();
   });
 
+  it('shows a spinner, not "not found", while the story is being fetched', () => {
+    mocks.useStory.mockReturnValue({ data: undefined, isLoading: true });
+    renderReading(null);
+    expect(screen.getByRole('status')).toHaveTextContent(t('reading.loading'));
+    expect(screen.queryByText(t('reading.notFound'))).not.toBeInTheDocument();
+  });
+
   it('shows not found with a way home when there is no story', () => {
     renderReading(null);
     expect(screen.getByRole('heading', { name: t('reading.notFound') })).toBeInTheDocument();
