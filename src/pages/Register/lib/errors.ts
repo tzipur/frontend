@@ -22,7 +22,9 @@ export type KidsErrorId = 'KIDS_E70' | 'KIDS_E71' | 'KIDS_E72' | 'KIDS_E73';
 export type ProfErrorId = 'PROF_E80' | 'PROF_E81';
 /** The account screens' own errors (ACC 9.2), under account.errors.<id>. */
 export type AccErrorId = 'ACC_E90' | 'ACC_E91' | 'ACC_E92' | 'ACC_E93' | 'ACC_E94';
-export type AnyErrorId = ErrorId | SignErrorId | LibErrorId | KidsErrorId | ProfErrorId | AccErrorId;
+/** The admin pages' own errors (ADM 3), under admin.errors.<id>. */
+export type AdmErrorId = 'ADM_E95' | 'ADM_E96' | 'ADM_E97' | 'ADM_E98' | 'ADM_E99';
+export type AnyErrorId = ErrorId | SignErrorId | LibErrorId | KidsErrorId | ProfErrorId | AccErrorId | AdmErrorId;
 
 const NAMESPACES: [prefix: string, namespace: string][] = [
   ['SIGN_', 'signin'],
@@ -30,6 +32,7 @@ const NAMESPACES: [prefix: string, namespace: string][] = [
   ['KIDS_', 'children'],
   ['PROF_', 'contact'],
   ['ACC_', 'account'],
+  ['ADM_', 'admin'],
 ];
 
 export const errorKey = (id: AnyErrorId) => {

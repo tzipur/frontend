@@ -1,8 +1,10 @@
 import { createBrowserRouter, redirect } from 'react-router-dom';
 import RootLayout from '../layouts/RootLayout';
 import GlobalError from '../components/GlobalError';
-import { Suspense } from 'react';
+import NotFoundPage from '../components/NotFoundPage';
 import { deviceStore } from '../lib/deviceStore';
+import { ADMIN_ENABLED } from '../lib/admin';
+import { adminRoutes } from './adminRoutes';
 import IndexPage from './IndexPage';
 import {
   AccessibilityPage,
@@ -16,7 +18,6 @@ import {
   FaqPage,
   LibraryPage,
   LoginPage,
-  MetricsPage,
   PreviewPage,
   ReadingPage,
   RegisterPage,
@@ -137,17 +138,12 @@ export const router = createBrowserRouter([
         path: 'privacy',
         element: <TermsPage />,
       },
+      {
+        path: '*',
+        element: <NotFoundPage />,
+      },
     ],
   },
-  {
-    // Internal operator metrics dashboard (F-D). Standalone, outside the RTL app
-    // shell: LTR, no TopBar/Footer/onboarding, gated by the X-Metrics-Secret.
-    path: '/metrics',
-    element: (
-      <Suspense fallback={<div className="min-h-[100dvh] bg-slate-50" />}>
-        <MetricsPage />
-      </Suspense>
-    ),
-    errorElement: <GlobalError />,
-  },
+  // The admin pages, only in the web build (ADM); elsewhere /admin is not found.
+  ...(ADMIN_ENABLED ? adminRoutes() : []),
 ]);

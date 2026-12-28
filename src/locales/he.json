@@ -301,6 +301,11 @@
       "message": "קרתה תקלה לא צפויה. אנחנו עובדים על זה.",
       "retry": "לנסות שוב",
       "home": "חזרה לדף הבית"
+    },
+    "notFound": {
+      "title": "הדף לא נמצא",
+      "body": "אולי הקישור שגוי, או שהדף הוסר.",
+      "home": "לדף הראשי"
     }
   },
   "common": {
@@ -722,5 +727,159 @@
   "accessibility": {
     "title": "הצהרת נגישות",
     "placeholder": "הנוסח המלא של הצהרת הנגישות יפורסם כאן בקרוב"
+  },
+  "admin": {
+    "brand": "ניהול",
+    "nav": {
+      "label": "ניווט הניהול",
+      "users": "משתמשים",
+      "faults": "תקלות",
+      "metrics": "מדדים"
+    },
+    "signOut": "יציאה",
+    "signedInAs": "מחובר/ת כ־",
+    "offline": "אין חיבור לאינטרנט. הפעולות יחזרו כשהחיבור יחזור",
+    "time": {
+      "today": "היום",
+      "yesterday": "אתמול",
+      "daysAgo_one": "לפני יום",
+      "daysAgo_two": "לפני יומיים",
+      "daysAgo_other": "לפני {{count}} ימים",
+      "monthsAgo_one": "לפני חודש",
+      "monthsAgo_two": "לפני חודשיים",
+      "monthsAgo_other": "לפני {{count}} חודשים",
+      "yearsAgo_one": "לפני שנה",
+      "yearsAgo_two": "לפני שנתיים",
+      "yearsAgo_other": "לפני {{count}} שנים",
+      "never": "–"
+    },
+    "mfa": {
+      "title": "כניסת מנהלים",
+      "enterCode": "הזינו את הקוד מאפליקציית האימות",
+      "codeLabel": "קוד מאפליקציית האימות",
+      "submit": "כניסה",
+      "setupLine": "סרקו את הקוד באפליקציית האימות, ואז הזינו את הקוד שהיא מציגה",
+      "qrAlt": "קוד QR להגדרת אפליקציית האימות",
+      "secretLabel": "אפשר גם להקליד את המפתח:",
+      "copy": "העתקה",
+      "copied": "המפתח הועתק",
+      "retry": "נסו שוב",
+      "loading": "רגע…"
+    },
+    "users": {
+      "title": "משתמשים",
+      "filter": "סינון לפי סטטוס",
+      "status": {
+        "all": "הכל",
+        "active": "פעילים",
+        "blocked": "חסומים"
+      },
+      "search": "חיפוש לפי אימייל או מזהה",
+      "columns": {
+        "email": "אימייל",
+        "created": "נרשם",
+        "lastActive": "פעילות אחרונה",
+        "stories": "סיפורים",
+        "status": "סטטוס"
+      },
+      "active": "פעיל",
+      "blockedUntil": "חסום עד {{date}}",
+      "footer_one": "משתמש רשום אחד · עמוד {{page}} מתוך {{pages}}",
+      "footer_two": "{{count}} משתמשים רשומים · עמוד {{page}} מתוך {{pages}}",
+      "footer_other": "{{count}} משתמשים רשומים · עמוד {{page}} מתוך {{pages}}",
+      "empty": "לא נמצאו משתמשים",
+      "noEmail": "(ללא אימייל)",
+      "pages": "עמודים",
+      "previous": "הקודם",
+      "next": "הבא"
+    },
+    "user": {
+      "back": "משתמשים ‹",
+      "backToFaults": "תקלות ‹",
+      "details": "פרטים",
+      "created": "נרשם",
+      "lastActive": "פעילות אחרונה",
+      "children": "ילדים",
+      "storiesCreated": "סיפורים שנוצרו",
+      "storiesSaved": "סיפורים שמורים",
+      "safetyBlocks": "חסימות בטיחות",
+      "actions": "פעולות",
+      "duration": "משך החסימה",
+      "durations": {
+        "24h": "24 שעות",
+        "7d": "7 ימים",
+        "30d": "30 יום"
+      },
+      "block": "חסימה",
+      "blockedUntil": "חסום עד {{date}}",
+      "unblock": "שחרור חסימה",
+      "blockConfirm": {
+        "title": "לחסום את המשתמש?",
+        "body": "<email>{{email}}</email> ייחסם עד {{date}}. הגישה נעצרת מיד.",
+        "confirm": "חסימה"
+      },
+      "deleteLabel": "למחיקה, הקלידו את האימייל של המשתמש",
+      "delete": "מחיקה",
+      "deleteConfirm": {
+        "title": "למחוק את המשתמש?",
+        "body": "החשבון של <email>{{email}}</email> יימחק, עם הילדים והסיפורים שלו.",
+        "warning": "אי אפשר לבטל את המחיקה.",
+        "confirm": "מחיקה"
+      },
+      "log": "יומן פעולות",
+      "logHint": "מי עשה מה, ומתי",
+      "logColumns": {
+        "at": "זמן",
+        "admin": "מנהל",
+        "action": "פעולה"
+      },
+      "logEmpty": "עדיין אין פעולות",
+      "removedAdmin": "מנהל שהוסר",
+      "action": {
+        "block": "חסימה ל־{{duration}}",
+        "blockPlain": "חסימה",
+        "unblock": "שחרור חסימה",
+        "delete": "מחיקה"
+      },
+      "blocked": "המשתמש נחסם עד {{date}}",
+      "unblocked": "החסימה שוחררה",
+      "deleted": "המשתמש נמחק"
+    },
+    "faults": {
+      "title": "ניטור תקלות",
+      "period": "תקופה",
+      "periods": {
+        "24h": "24 שעות",
+        "7d": "7 ימים",
+        "30d": "30 יום"
+      },
+      "kinds": {
+        "create_failed": "יצירה נכשלה",
+        "safety_block": "חסימת בטיחות",
+        "illustration_failed": "איור נכשל",
+        "edit_failed": "עריכה נכשלה"
+      },
+      "columns": {
+        "at": "זמן",
+        "kind": "סוג",
+        "user": "משתמש",
+        "age": "גיל",
+        "code": "קוד",
+        "attempts": "ניסיונות"
+      },
+      "guest": "אורח",
+      "empty": "אין תקלות בתקופה הזו",
+      "footer_one": "תקלה אחת · עמוד {{page}} מתוך {{pages}}",
+      "footer_two": "{{count}} תקלות · עמוד {{page}} מתוך {{pages}}",
+      "footer_other": "{{count}} תקלות · עמוד {{page}} מתוך {{pages}}",
+      "refresh": "רענון"
+    },
+    "errors": {
+      "E95": "הקוד שגוי או שפג תוקפו. נסו שוב",
+      "E96": "לא הצלחנו להגדיר את אפליקציית האימות. נסו שוב",
+      "E97": "המשתמש נמחק או נמצא בתהליך מחיקה",
+      "E98": "אי אפשר לחסום או למחוק חשבון של מנהל",
+      "E99": "הפעולה נכשלה. נסו שוב"
+    }
   }
 }

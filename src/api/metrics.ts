@@ -1,5 +1,4 @@
-import axios from 'axios';
-import { API_BASE_URL } from './api';
+import { getMetrics } from './admin';
 
 // F-D metrics report. Mirrors app/services/metrics.py:build_report.
 export interface Series { period: string; count: number; }
@@ -101,22 +100,10 @@ export interface CleanupJobReport {
 }
 
 /**
- * Fetch the metrics report. Authenticated with the operator-entered
- * X-Metrics-Secret (NOT the Supabase JWT), so we use a bare axios call that does
- * NOT pass through the shared client's interceptors -- a wrong secret returns 403
- * and must not trip the app's global auth_error sign-out.
+ * Fetch the metrics report from GET /admin/metrics, behind the admin check
+ * (the Supabase JWT with a fresh authenticator code, ADM 2.2). It replaced the
+ * shared X-Metrics-Secret.
  */
-export async function fetchMetrics(
-  secret: string,
-  from?: string,
-  to?: string,
-): Promise<MetricsReport> {
-  const params: Record<string, string> = {};
-  if (from) params.from = from;
-  if (to) params.to = to;
-  const response = await axios.get<MetricsReport>(`${API_BASE_URL}/internal/metrics`, {
-    headers: { 'X-Metrics-Secret': secret },
-    params,
-  });
-  return response.data;
+export function fetchMetrics(from?: string, to?: string) {
+  return getMetrics<MetricsReport>({ from, to });
 }

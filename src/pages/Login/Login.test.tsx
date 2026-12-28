@@ -4,6 +4,8 @@ import LoginPage from '.';
 import { renderPage, t } from '../../test/renderPage';
 import { pingServer } from '../../api/api';
 import type * as SignInFlow from './lib/signInFlow';
+import { supabase } from '../../lib/supabase';
+import { adminSession } from '../../test/adminSession';
 
 const flow = vi.hoisted(() => ({
   signIn: vi.fn<typeof SignInFlow.signIn>(),
@@ -146,5 +148,31 @@ describe('Login (02)', () => {
   it('sends a parent who is already signed in to the main page', async () => {
     await renderLogin({ auth: { isLoggedIn: true } });
     expect(location()).toHaveTextContent(/^\/$/);
+  });
+});
+
+describe('Login for staff (ADM 2.1)', () => {
+  beforeEach(() => {
+    flow.signIn.mockReset().mockResolvedValue(null);
+    flow.finishSignIn.mockReset();
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: adminSession() }, error: null } as never);
+  });
+
+  it('opens the admin page it was sent from, without the parent steps', async () => {
+    await renderLogin({ url: '/login?next=%2Fadmin%2Ffaults' });
+    await logIn('staff@example.com');
+    expect(location()).toHaveTextContent(/^\/admin\/faults$/);
+    expect(flow.finishSignIn).not.toHaveBeenCalled();
+  });
+
+  it('opens /admin when the way back is not an admin page', async () => {
+    await renderLogin({ url: '/login?next=%2Flibrary' });
+    await logIn('staff@example.com');
+    expect(location()).toHaveTextContent(/^\/admin$/);
+  });
+
+  it('sends staff who are already signed in straight back', async () => {
+    await renderLogin({ url: '/login?next=%2Fadmin%2Fusers', auth: { session: adminSession() } });
+    expect(location()).toHaveTextContent(/^\/admin\/users$/);
   });
 });

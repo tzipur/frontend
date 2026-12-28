@@ -119,8 +119,9 @@ export const LOGOUT_TIMEOUT_MS = 5_000;
  * The menu's logout (PROF 2.4): end the session at Supabase, clear the device
  * but for the few keys PROF 2.5 keeps, and start over at '/'. The device is
  * cleared whatever Supabase answers, and offline Supabase isn't asked.
+ * The admin pages sign out the same way and open Login instead (ADM 2.1, 2.3).
  */
-export async function logOutAndReload() {
+export async function logOutAndReload(path = '/') {
   try {
     const { data } = await withTimeout(supabase.auth.getSession(), LOGOUT_TIMEOUT_MS);
     if (data.session && navigator.onLine) {
@@ -130,7 +131,7 @@ export async function logOutAndReload() {
     // No answer in time: the device is cleared all the same.
   }
   deviceStore.clearForSignOut();
-  pageLoad.reloadAt('/');
+  pageLoad.reloadAt(path);
 }
 
 /**

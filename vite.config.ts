@@ -15,6 +15,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json}'],
         // The password checker is downloaded only when registration reaches step 3.
         globIgnores: ['**/zxcvbn-*.js'],
+        // The admin pages always load from the network, never from the offline copy (ADM 2.1).
+        navigateFallbackDenylist: [/^\/admin/],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

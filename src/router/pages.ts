@@ -20,5 +20,4 @@ export const ReadingPage = lazy(() => import('../pages/Reading'));
 export const PreviewPage = lazy(() => import('../pages/Preview'));
 export const LibraryPage = lazy(() => import('../pages/Library'));
 export const ShelfPage = lazy(() => import('../pages/Shelf'));
-export const MetricsPage = lazy(() => import('../pages/Metrics'));
 export const TermsPage = lazy(() => import('../pages/Terms'));

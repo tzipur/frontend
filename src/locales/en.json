@@ -287,6 +287,11 @@
       "message": "An unexpected error occurred. We're working on it.",
       "retry": "Try again",
       "home": "Back to Home"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "The link may be wrong, or the page was removed.",
+      "home": "To the main page"
     }
   },
   "common": {
@@ -703,5 +708,154 @@
   "accessibility": {
     "title": "Accessibility statement",
     "placeholder": "The full accessibility statement will be published here soon"
+  },
+  "admin": {
+    "brand": "Admin",
+    "nav": {
+      "label": "Admin navigation",
+      "users": "Users",
+      "faults": "Faults",
+      "metrics": "Metrics"
+    },
+    "signOut": "Sign out",
+    "signedInAs": "Signed in as ",
+    "offline": "No internet connection. Actions come back when it does",
+    "time": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "daysAgo_one": "{{count}} day ago",
+      "daysAgo_other": "{{count}} days ago",
+      "monthsAgo_one": "{{count}} month ago",
+      "monthsAgo_other": "{{count}} months ago",
+      "yearsAgo_one": "{{count}} year ago",
+      "yearsAgo_other": "{{count}} years ago",
+      "never": "–"
+    },
+    "mfa": {
+      "title": "Admin sign-in",
+      "enterCode": "Enter the code from your authenticator app",
+      "codeLabel": "Code from the authenticator app",
+      "submit": "Sign in",
+      "setupLine": "Scan the code with your authenticator app, then enter the code it shows",
+      "qrAlt": "QR code for setting up the authenticator app",
+      "secretLabel": "Or type the key:",
+      "copy": "Copy",
+      "copied": "Key copied",
+      "retry": "Try again",
+      "loading": "One moment…"
+    },
+    "users": {
+      "title": "Users",
+      "filter": "Filter by status",
+      "status": {
+        "all": "All",
+        "active": "Active",
+        "blocked": "Blocked"
+      },
+      "search": "Search by email or id",
+      "columns": {
+        "email": "Email",
+        "created": "Registered",
+        "lastActive": "Last activity",
+        "stories": "Stories",
+        "status": "Status"
+      },
+      "active": "Active",
+      "blockedUntil": "Blocked until {{date}}",
+      "footer_one": "{{count}} registered user · page {{page}} of {{pages}}",
+      "footer_other": "{{count}} registered users · page {{page}} of {{pages}}",
+      "empty": "No users found",
+      "noEmail": "(no email)",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next"
+    },
+    "user": {
+      "back": "‹ Users",
+      "backToFaults": "‹ Faults",
+      "details": "Details",
+      "created": "Registered",
+      "lastActive": "Last activity",
+      "children": "Children",
+      "storiesCreated": "Stories created",
+      "storiesSaved": "Stories saved",
+      "safetyBlocks": "Safety blocks",
+      "actions": "Actions",
+      "duration": "Block length",
+      "durations": {
+        "24h": "24 hours",
+        "7d": "7 days",
+        "30d": "30 days"
+      },
+      "block": "Block",
+      "blockedUntil": "Blocked until {{date}}",
+      "unblock": "Unblock",
+      "blockConfirm": {
+        "title": "Block this user?",
+        "body": "<email>{{email}}</email> is blocked until {{date}}. Access stops at once.",
+        "confirm": "Block"
+      },
+      "deleteLabel": "To delete, type the user's email",
+      "delete": "Delete",
+      "deleteConfirm": {
+        "title": "Delete this user?",
+        "body": "The account of <email>{{email}}</email> is deleted, with its children and stories.",
+        "warning": "This can't be undone.",
+        "confirm": "Delete"
+      },
+      "log": "Action log",
+      "logHint": "Who did what, and when",
+      "logColumns": {
+        "at": "Time",
+        "admin": "Admin",
+        "action": "Action"
+      },
+      "logEmpty": "No actions yet",
+      "removedAdmin": "Removed admin",
+      "action": {
+        "block": "Block for {{duration}}",
+        "blockPlain": "Block",
+        "unblock": "Unblock",
+        "delete": "Delete"
+      },
+      "blocked": "The user is blocked until {{date}}",
+      "unblocked": "The block was lifted",
+      "deleted": "The user was deleted"
+    },
+    "faults": {
+      "title": "Fault monitor",
+      "period": "Period",
+      "periods": {
+        "24h": "24 hours",
+        "7d": "7 days",
+        "30d": "30 days"
+      },
+      "kinds": {
+        "create_failed": "Creation failed",
+        "safety_block": "Safety block",
+        "illustration_failed": "Illustration failed",
+        "edit_failed": "Edit failed"
+      },
+      "columns": {
+        "at": "Time",
+        "kind": "Kind",
+        "user": "User",
+        "age": "Age",
+        "code": "Code",
+        "attempts": "Attempts"
+      },
+      "guest": "Guest",
+      "empty": "No faults in this period",
+      "footer_one": "{{count}} fault · page {{page}} of {{pages}}",
+      "footer_other": "{{count}} faults · page {{page}} of {{pages}}",
+      "refresh": "Refresh"
+    },
+    "errors": {
+      "E95": "The code is wrong or expired. Try again",
+      "E96": "We couldn't set up the authenticator app. Try again",
+      "E97": "The user was deleted or is being deleted",
+      "E98": "A staff account can't be blocked or deleted",
+      "E99": "The action failed. Try again"
+    }
   }
 }

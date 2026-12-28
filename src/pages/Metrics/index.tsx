@@ -1,80 +1,32 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { fetchMetrics } from '../../api/metrics';
-import type { MetricsReport } from '../../api/metrics';
 import {
   Section, Card, StatTile, StatGrid, BarList, LineChart, STATUS,
 } from './components/charts';
 import { CleanupCards } from './components/cleanup';
-import { deviceStore } from '../../lib/deviceStore';
-
-const SECRET_KEY = 'tzipur:metrics_secret';
+import { useAdminShell } from '../Admin/lib/shell';
+import { useAdminData } from '../Admin/lib/useAdminData';
 
 type Granularity = 'daily' | 'weekly' | 'monthly';
 
+/**
+ * The metrics report (F-D, screen 41), inside the admin pages: the admin
+ * check and the authenticator code guard it (ADM 2.2), as for 38-40.
+ */
 export default function MetricsPage() {
-  const [secret, setSecret] = useState<string>(() => {
-    return deviceStore.session.get(SECRET_KEY) || '';
-  });
-  const [secretInput, setSecretInput] = useState('');
+  const { canCall } = useAdminShell();
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [granularity, setGranularity] = useState<Granularity>('daily');
-
-  const query = useQuery<MetricsReport>({
-    queryKey: ['metrics', secret, from, to],
-    queryFn: () => fetchMetrics(secret, from || undefined, to || undefined),
-    enabled: !!secret,
-    retry: false,
-    meta: { suppressErrorToast: true },
-  });
-
-  const isAuthError = (query.error as any)?.response?.status === 403;
-
-  const saveSecret = (value: string) => {
-    deviceStore.session.set(SECRET_KEY, value);
-    setSecret(value);
-  };
-  const clearSecret = () => {
-    deviceStore.session.remove(SECRET_KEY);
-    setSecret('');
-    setSecretInput('');
-  };
-
-  // --- Secret gate ---------------------------------------------------------
-  if (!secret || isAuthError) {
-    return (
-      <div dir="ltr" className="min-h-[100dvh] bg-slate-50 flex items-center justify-center p-6">
-        <form
-          onSubmit={(e) => { e.preventDefault(); if (secretInput.trim()) saveSecret(secretInput.trim()); }}
-          className="w-full max-w-sm bg-white rounded-2xl border border-slate-200 p-6 shadow-sm"
-        >
-          <h1 className="text-lg font-bold text-slate-800 mb-1">Metrics dashboard</h1>
-          <p className="text-sm text-slate-500 mb-4">Enter the operator metrics secret to view the report.</p>
-          {isAuthError && (
-            <p className="text-sm text-red-600 mb-3">The secret was rejected. Please check it and try again.</p>
-          )}
-          <input
-            type="password"
-            autoFocus
-            value={secretInput}
-            onChange={(e) => setSecretInput(e.target.value)}
-            placeholder="X-Metrics-Secret"
-            className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-blue-400"
-          />
-          <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg py-2 text-sm">
-            View metrics
-          </button>
-        </form>
-      </div>
-    );
-  }
+  const { data: r, loading, reload } = useAdminData(
+    () => fetchMetrics(from || undefined, to || undefined),
+    `${from}|${to}`,
+  );
 
   // --- Dashboard -----------------------------------------------------------
-  const r = query.data;
 
   return (
-    <div dir="ltr" className="min-h-[100dvh] bg-slate-50 text-slate-800">
+    <div dir="ltr" className="flex-1 rounded-xl bg-slate-50 text-slate-800">
       <div className="max-w-5xl mx-auto px-4 py-6">
         <header className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
@@ -105,17 +57,19 @@ export default function MetricsPage() {
                 <option value="monthly">Monthly</option>
               </select>
             </label>
-            <button onClick={() => query.refetch()} className="bg-slate-800 text-white rounded px-3 py-1.5 text-sm font-medium">
+            <button
+              type="button"
+              onClick={() => void reload()}
+              disabled={!canCall || loading}
+              aria-busy={loading || undefined}
+              className="bg-slate-800 text-white rounded px-3 py-1.5 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            >
               Refresh
-            </button>
-            <button onClick={clearSecret} className="text-slate-500 hover:text-slate-700 text-xs underline ml-1">
-              Change secret
             </button>
           </div>
         </header>
 
-        {query.isLoading && <p className="text-slate-500">Loading…</p>}
-        {query.isError && !isAuthError && <p className="text-red-600">Failed to load metrics.</p>}
+        {loading && !r && <p className="text-slate-500">Loading…</p>}
 
         {r && (
           <>

@@ -4,6 +4,7 @@ import { supabase, isOffline } from '../lib/supabase';
 import { deviceStore } from '../lib/deviceStore';
 import { fetchMe, markSignedIn, signOutOnDevice } from '../lib/account';
 import SplashScreen from '../components/SplashScreen';
+import { isAdminSession } from '../lib/admin';
 
 /**
  * Resolves the effective user_id:
@@ -144,7 +145,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (session && mounted) {
           setSession(session);
           setUser(session.user);
-          if (!session.user.is_anonymous) await restoreParent();
+          // A staff account has no family, and the parent routes refuse it (ADM 2.2).
+          if (!session.user.is_anonymous && !isAdminSession(session)) await restoreParent();
         }
       } catch (err) {
         console.error('Auth initialization error:', err);

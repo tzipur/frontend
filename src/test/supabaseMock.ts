@@ -22,6 +22,13 @@ export const supabase = {
     onAuthStateChange: vi.fn(),
     getUser: vi.fn(),
     admin: { signOut: vi.fn() },
+    mfa: {
+      listFactors: vi.fn(),
+      enroll: vi.fn(),
+      unenroll: vi.fn(),
+      challenge: vi.fn(),
+      verify: vi.fn(),
+    },
   },
 };
 
@@ -55,6 +62,14 @@ export function resetSupabaseMock() {
   }));
   a.getUser.mockReset().mockImplementation(() => ok({ user: null }));
   a.admin.signOut.mockReset().mockImplementation(() => Promise.resolve({ data: null, error: null }));
+  const m = a.mfa;
+  m.listFactors.mockReset().mockImplementation(() => ok({ all: [], totp: [], phone: [] }));
+  m.enroll.mockReset().mockImplementation(() =>
+    ok({ id: 'factor-new', type: 'totp', friendly_name: 'Tzipur admin', totp: { qr_code: '<svg/>', secret: 'SECRET123', uri: 'otpauth://totp/x' } }),
+  );
+  m.unenroll.mockReset().mockImplementation(() => ok({ id: 'factor-old' }));
+  m.challenge.mockReset().mockImplementation(() => ok({ id: 'challenge-1', type: 'totp', expires_at: 0 }));
+  m.verify.mockReset().mockImplementation(() => ok({ access_token: 'token', user: null }));
 
   const r = recovery.auth;
   r.getSession.mockReset().mockImplementation(() => ok({ session: null }));
