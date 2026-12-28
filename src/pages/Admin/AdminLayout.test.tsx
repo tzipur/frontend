@@ -113,6 +113,12 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     expect(screen.getByTestId('can-call')).toHaveTextContent('true');
   });
 
+  it('links to the main page from the side menu', async () => {
+    await renderAdmin(adminSession());
+    await act(async () => void fireEvent.click(screen.getByRole('link', { name: t('admin.nav.home') })));
+    expect(where()).toHaveTextContent(/^\/$/);
+  });
+
   it('signs out from the side menu', async () => {
     await renderAdmin(adminSession());
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: t('admin.signOut') })));

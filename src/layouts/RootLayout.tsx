@@ -12,6 +12,8 @@ import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../contexts/AuthContext';
 import { signOutOnDevice } from '../lib/account';
+import { ADMIN_ENABLED, isAdminSession } from '../lib/admin';
+import { useAdminIdleSignOut } from '../hooks/useAdminIdleSignOut';
 
 /** Help and legal pages anyone may open, with or without an account (PROF 2.6). */
 const PUBLIC_PAGES = new Set(['/terms', '/privacy', '/accessibility', '/tips', '/faq', '/contact']);
@@ -40,6 +42,9 @@ export default function RootLayout() {
   const menuButton = useRef<HTMLButtonElement>(null);
   const menuOpen = (location.state as { menu?: boolean } | null)?.menu === true;
   const here = location.pathname + location.search;
+  // A staff account (ADM 2.1) sees the parent pages as a visitor, with the admin pages in the menu.
+  const staff = ADMIN_ENABLED && isAdminSession(session);
+  useAdminIdleSignOut(here, staff);
 
   const openMenu = () => navigate(here, { state: withMenu(location.state, true) });
   const closeMenu = () => {
@@ -117,6 +122,7 @@ export default function RootLayout() {
         <MenuDrawer
           registered={isLoggedIn}
           email={session?.user.email ?? null}
+          admin={staff}
           onClose={closeMenu}
           onChoose={chooseFromMenu}
         />

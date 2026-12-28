@@ -63,6 +63,17 @@ describe('MenuDrawer (24, 09)', () => {
     open(true, '/privacy');
     expect(item(t('menu.terms'))).toHaveAttribute('aria-current', 'page');
   });
+
+  it('puts the admin pages first for a staff account, and nowhere else (ADM 2.1)', () => {
+    const { unmount } = open(false, '/');
+    expect(screen.queryByRole('button', { name: t('menu.admin') })).not.toBeInTheDocument();
+    unmount();
+    renderPage(<MenuDrawer registered={false} email={null} admin onClose={onClose} onChoose={onChoose} />, { path: '/' });
+    const buttons = screen.getByRole('navigation').querySelectorAll('button');
+    expect(buttons[0]).toHaveAccessibleName(t('menu.admin'));
+    fireEvent.click(item(t('menu.admin')));
+    expect(onChoose).toHaveBeenCalledWith('/admin');
+  });
 });
 
 describe('LogoutDialog (10)', () => {

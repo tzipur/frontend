@@ -541,6 +541,7 @@
     "account": "Account",
     "myAccount": "My account",
     "help": "Help and information",
+    "admin": "Admin pages",
     "tips": "Tips for a good story",
     "faq": "Questions and answers",
     "contact": "Contact us",
@@ -715,7 +716,8 @@
       "label": "Admin navigation",
       "users": "Users",
       "faults": "Faults",
-      "metrics": "Metrics"
+      "metrics": "Metrics",
+      "home": "To the main page"
     },
     "signOut": "Sign out",
     "signedInAs": "Signed in as ",

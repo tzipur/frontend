@@ -2,7 +2,8 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode, type TouchEvent 
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Accessibility, BookOpen, CircleHelp, Download, FileText, House, Lightbulb, LogOut, MessageSquare, Moon, Plus, Sun, User, X,
+  Accessibility, BookOpen, CircleHelp, Download, FileText, House, Lightbulb, LogOut, MessageSquare, Moon, Plus, ShieldCheck, Sun,
+  User, X,
 } from 'lucide-react';
 import { tabbables, trapTab } from '../../lib/focusTrap';
 import { useDarkMode } from '../../hooks/useDarkMode';
@@ -16,6 +17,8 @@ interface Props {
   registered: boolean;
   /** The session's email, in the registered menu's header. */
   email: string | null;
+  /** A staff account in the web build: the admin pages come first (ADM 2.1). */
+  admin?: boolean;
   onClose: () => void;
   onChoose: (target: MenuTarget) => void;
 }
@@ -36,7 +39,7 @@ const icon = (Glyph: typeof House) => <Glyph aria-hidden="true" className="h-5 w
  * the menu button's side. ✕, a tap outside, Escape, a swipe toward the edge or
  * the Android back button closes it (the opener pushed a history entry).
  */
-export default function MenuDrawer({ registered, email, onClose, onChoose }: Props) {
+export default function MenuDrawer({ registered, email, admin = false, onClose, onChoose }: Props) {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const { isDark, toggle } = useDarkMode();
@@ -181,6 +184,7 @@ export default function MenuDrawer({ registered, email, onClose, onChoose }: Pro
         )}
 
         <nav aria-label={t('menu.label')} className="flex flex-col gap-3">
+          {admin && list([{ target: '/admin', label: t('menu.admin'), icon: icon(ShieldCheck) }])}
           {list(main, registered)}
           {registered && group(t('menu.account'))}
           {registered && list([{ target: '/account', label: t('menu.myAccount'), icon: icon(User) }])}

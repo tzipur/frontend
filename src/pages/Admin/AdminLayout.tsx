@@ -1,13 +1,14 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
-import { AlertTriangle, ChartColumn, Loader2, User } from 'lucide-react';
+import { AlertTriangle, ChartColumn, House, Loader2, User } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOnline } from '../../hooks/useOnline';
+import { useAdminIdleSignOut } from '../../hooks/useAdminIdleSignOut';
 import { logOutAndReload, signOutOnDevice } from '../../lib/account';
 import { sessionLost } from '../../lib/apiCall';
-import { ADMIN_IDLE_MS, hasFreshCode, isAdminSession, loginFor, mfaFor } from '../../lib/admin';
+import { hasFreshCode, isAdminSession, loginFor, mfaFor } from '../../lib/admin';
 import NotFoundPage from '../../components/NotFoundPage';
 import OfflineBanner from '../Register/components/OfflineBanner';
 import { useCooldown } from '../Register/hooks/useCooldown';
@@ -15,10 +16,6 @@ import { notifyError } from '../Register/lib/notify';
 import type { AnyErrorId } from '../Register/lib/errors';
 import type { AdminFailure } from '../../api/admin';
 import { AdminShellContext, type FailureOptions } from './lib/shell';
-
-/** The input that counts as activity for the 30-minute sign-out (ADM 2.3). */
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'mousemove', 'wheel', 'scroll', 'touchstart'] as const;
-const IDLE_CHECK_MS = 30_000;
 
 /** Toasts that come with a נסו שוב button (ADM 3.5). */
 const RETRYABLE = new Set<AnyErrorId>(['E01', 'E02', 'ADM_E99']);
@@ -33,33 +30,6 @@ function useNoIndex() {
     document.head.appendChild(meta);
     return () => meta.remove();
   }, []);
-}
-
-/** 30 minutes with no input on an admin page: sign out on this device, then Login (ADM 2.3). */
-function useIdleSignOut(here: string, enabled: boolean) {
-  const lastInput = useRef(0);
-  const target = useRef(here);
-  useEffect(() => {
-    target.current = here;
-  }, [here]);
-  useEffect(() => {
-    if (!enabled) return;
-    lastInput.current = Date.now();
-    const touch = () => {
-      lastInput.current = Date.now();
-    };
-    for (const name of ACTIVITY_EVENTS) window.addEventListener(name, touch, { passive: true, capture: true });
-    const timer = window.setInterval(() => {
-      if (Date.now() - lastInput.current >= ADMIN_IDLE_MS) {
-        window.clearInterval(timer);
-        void logOutAndReload(loginFor(target.current));
-      }
-    }, IDLE_CHECK_MS);
-    return () => {
-      for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, touch, { capture: true });
-      window.clearInterval(timer);
-    };
-  }, [enabled]);
 }
 
 /**
@@ -82,7 +52,7 @@ export default function AdminLayout() {
   const admin = isAdminSession(session);
 
   useNoIndex();
-  useIdleSignOut(here, !isInitializing && admin && !notAdmin);
+  useAdminIdleSignOut(here, !isInitializing && admin && !notAdmin);
 
   // A lost session (REG E-05): end it on this device and open Login, back here after.
   useEffect(() => {
@@ -165,7 +135,15 @@ export default function AdminLayout() {
               <AdminLink to="/admin/users" icon={<User aria-hidden="true" size={16} />} label={t('admin.nav.users')} />
               <AdminLink to="/admin/faults" icon={<AlertTriangle aria-hidden="true" size={16} />} label={t('admin.nav.faults')} />
               <AdminLink to="/admin/metrics" icon={<ChartColumn aria-hidden="true" size={16} />} label={t('admin.nav.metrics')} />
-              <div className="mt-auto flex flex-col gap-1 px-2 text-[11px] text-tzipur-muted">
+              {/* Out of the admin frame, to the app's main page (Landing for a staff account). */}
+              <Link
+                to="/"
+                className="mt-auto flex items-center gap-2 rounded-[10px] px-2 py-2 text-[13px] text-tzipur-brown hover:bg-tzipur-sand"
+              >
+                <House aria-hidden="true" size={16} />
+                {t('admin.nav.home')}
+              </Link>
+              <div className="flex flex-col gap-1 px-2 text-[11px] text-tzipur-muted">
                 <span dir="ltr" className="truncate text-end" title={email}>
                   {email}
                 </span>
