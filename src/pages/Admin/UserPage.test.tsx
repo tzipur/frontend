@@ -119,7 +119,8 @@ describe('UserPage (39, ADM 3.3)', () => {
     await press(within(dialog()).getByRole('button', { name: t('admin.user.deleteConfirm.confirm') }));
     expect(api.deleteUser).toHaveBeenCalledExactlyOnceWith(ID, 'dana@example.com');
     expect(await screen.findByText(t('admin.user.deleted'))).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/admin/users');
+    // The toast can show before the router's (low-priority) page change lands.
+    expect(await screen.findByTestId('location')).toHaveTextContent('/admin/users');
   });
 
   it('reports a failed action to the frame with a retry', async () => {

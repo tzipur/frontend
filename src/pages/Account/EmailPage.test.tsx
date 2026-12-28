@@ -70,7 +70,8 @@ describe('Change email (11)', () => {
     await screen.findByText(t('account.email.changed'));
     expect(mocks.verifyEmailCode).toHaveBeenNthCalledWith(1, EMAIL, '111111');
     expect(mocks.verifyEmailCode).toHaveBeenNthCalledWith(2, NEW_EMAIL, '222222', { last: true });
-    expect(screen.getByTestId('location')).toHaveTextContent('/account');
+    // The toast can show before the router's (low-priority) page change lands.
+    expect(await screen.findByTestId('location')).toHaveTextContent('/account');
   });
 
   it('clears a wrong new code, keeping the current one verified', async () => {

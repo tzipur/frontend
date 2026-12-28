@@ -57,7 +57,8 @@ describe('Change password (12)', () => {
     await screen.findByText(t('account.password.changed'));
     expect(mocks.changePassword).toHaveBeenCalledWith(EMAIL, 'Old-pass1', 'New-pass22', expect.any(Function));
     expect(mocks.signOutOthers).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('location')).toHaveTextContent('/account');
+    // The toast can show before the router's (low-priority) page change lands.
+    expect(await screen.findByTestId('location')).toHaveTextContent('/account');
   });
 
   it('keeps the other sessions when the box is cleared', async () => {
