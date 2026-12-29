@@ -206,6 +206,32 @@ test.describe('admin pages', () => {
     expect(world.callsTo('/users/me/registration')).toHaveLength(1);
   });
 
+  test('the main page link asks for the family again when the check at sign-in failed (ADM-LCK2)', async ({
+    page,
+    context,
+    world,
+  }) => {
+    // A staff account that already has a family.
+    world.addStaff(STAFF_EMAIL, STAFF_PASSWORD, { withAuthenticator: true }).registered = true;
+    await world.skipSlides(context);
+    // The server is still waking up when the staff account signs in: the first check fails.
+    let failed = 0;
+    await page.route('**/users/me', async (route) => {
+      if (route.request().method() !== 'GET' || failed > 0) return route.fallback();
+      failed += 1;
+      await route.fulfill({ status: 503, body: '{}' });
+    });
+
+    await adminSignIn(page);
+    await codeInput(page).fill(MFA_CODE);
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    expect(failed).toBe(1);
+    await page.getByRole('link', { name: 'לדף הראשי' }).click();
+    // The main screen, not Landing.
+    await expect(heading(page, HOME)).toBeVisible();
+    expect(world.callsTo('/users/me', 'GET')).toHaveLength(1);
+  });
+
   test('a parent who opens /admin gets the not-found page, and no admin call is made', async ({
     page,
     context,

@@ -168,7 +168,7 @@ describe('Login for staff (ADM 2.1)', () => {
   });
 
   it('checks for a family once the admin page is open, for the main page link (ADM-LCK2)', async () => {
-    const checkAccount = vi.fn(async () => {});
+    const checkAccount = vi.fn(async () => ({ kind: 'unregistered' as const }));
     await renderLogin({ url: '/login?next=%2Fadmin%2Fusers', auth: { checkAccount } });
     await logIn('staff@example.com');
     expect(location()).toHaveTextContent(/^\/admin\/users$/);

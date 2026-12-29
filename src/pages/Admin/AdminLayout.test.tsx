@@ -10,6 +10,7 @@ import { adminSession } from '../../test/adminSession';
 import { ADMIN_IDLE_MS } from '../../lib/admin';
 import { deviceStore } from '../../lib/deviceStore';
 import type { AdminFailure } from '../../api/admin';
+import type { AuthValue } from '../../test/renderPage';
 
 const mocks = vi.hoisted(() => ({
   logOutAndReload: vi.fn(),
@@ -39,7 +40,7 @@ function Where() {
   return <div data-testid="where">{location.pathname + location.search}</div>;
 }
 
-async function renderAdmin(session: Session | null, url = '/admin/users') {
+async function renderAdmin(session: Session | null, url = '/admin/users', auth: Partial<AuthValue> = {}) {
   const router = createMemoryRouter(
     [
       {
@@ -55,7 +56,7 @@ async function renderAdmin(session: Session | null, url = '/admin/users') {
     { initialEntries: [url] },
   );
   render(
-    <AuthContext.Provider value={makeAuth({ session, isLoggedIn: false })}>
+    <AuthContext.Provider value={makeAuth({ session, isLoggedIn: false, ...auth })}>
       <RouterProvider router={router} />
     </AuthContext.Provider>,
   );
@@ -114,9 +115,34 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     expect(screen.getByTestId('can-call')).toHaveTextContent('true');
   });
 
-  it('links to the main page from the side menu', async () => {
-    await renderAdmin(adminSession());
-    await act(async () => void fireEvent.click(screen.getByRole('link', { name: t('admin.nav.home') })));
+  const pressHome = () => act(async () => void fireEvent.click(screen.getByRole('link', { name: t('admin.nav.home') })));
+
+  it('links to the main page from the side menu, at once once the account check has answered', async () => {
+    const checkAccount = vi.fn();
+    await renderAdmin(adminSession(), '/admin/users', { isLoggedIn: true, checkAccount });
+    await pressHome();
+    expect(where()).toHaveTextContent(/^\/$/);
+    expect(checkAccount).not.toHaveBeenCalled();
+  });
+
+  it('runs the account check first when it has not answered, e.g. the server was asleep at sign-in (ADM-LCK2)', async () => {
+    const checkAccount = vi.fn(async () => ({ kind: 'registered' as const, userId: 's-1' }));
+    await renderAdmin(adminSession(), '/admin/users', { checkAccount });
+    await pressHome();
+    expect(checkAccount).toHaveBeenCalledOnce();
+    expect(where()).toHaveTextContent(/^\/$/);
+  });
+
+  it('shows a failed check with a retry and stays, instead of opening Landing', async () => {
+    const checkAccount = vi.fn()
+      .mockResolvedValueOnce({ kind: 'failed', error: 'E01' })
+      .mockResolvedValueOnce({ kind: 'unregistered' });
+    await renderAdmin(adminSession(), '/admin/users', { checkAccount });
+    await pressHome();
+    expect(await screen.findByText(t('register.errors.E01'))).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'users page' })).toBeInTheDocument();
+    await act(async () => void fireEvent.click(await screen.findByRole('button', { name: t('register.retry') })));
+    expect(checkAccount).toHaveBeenCalledTimes(2);
     expect(where()).toHaveTextContent(/^\/$/);
   });
 

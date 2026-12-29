@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
 import { AlertTriangle, ChartColumn, House, Loader2, User } from 'lucide-react';
@@ -40,13 +40,14 @@ function useNoIndex() {
  */
 export default function AdminLayout() {
   const { t } = useTranslation();
-  const { session, isInitializing } = useAuth();
+  const { session, isInitializing, isLoggedIn, needsRegistration, checkAccount } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const online = useOnline();
   const { coolingDown, start: startCooldown } = useCooldown();
   const [notAdmin, setNotAdmin] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [opening, setOpening] = useState(false);
   const here = location.pathname + location.search;
   const onMfa = location.pathname === '/admin/mfa';
   const admin = isAdminSession(session);
@@ -107,6 +108,30 @@ export default function AdminLayout() {
     void logOutAndReload('/login');
   };
 
+  /**
+   * ADM-LCK2: the main page opens the app as this account. Until the family
+   * check (SIGN 2.1) has answered, e.g. when the server was still waking up at
+   * sign-in, it runs now; if it fails, the error shows here instead of Landing.
+   */
+  const openApp = async () => {
+    if (opening) return;
+    if (isLoggedIn || needsRegistration) {
+      navigate('/');
+      return;
+    }
+    setOpening(true);
+    const me = await checkAccount();
+    setOpening(false);
+    if (me.kind !== 'failed') {
+      navigate('/');
+      return;
+    }
+    // E-05 ended the session on this device; the frame then opens Login.
+    if (me.error === 'E05') return;
+    if (me.error === 'E03') startCooldown();
+    notifyError(me.error, { retry: RETRYABLE.has(me.error) ? () => void openApp() : undefined });
+  };
+
   const toaster = <Toaster position="top-center" toastOptions={{ className: 'font-sans font-medium' }} />;
   const page = (
     <Suspense fallback={<Loader2 aria-hidden="true" className="m-auto h-8 w-8 animate-spin text-tzipur-sky" />}>
@@ -136,14 +161,23 @@ export default function AdminLayout() {
               <AdminLink to="/admin/users" icon={<User aria-hidden="true" size={16} />} label={t('admin.nav.users')} />
               <AdminLink to="/admin/faults" icon={<AlertTriangle aria-hidden="true" size={16} />} label={t('admin.nav.faults')} />
               <AdminLink to="/admin/metrics" icon={<ChartColumn aria-hidden="true" size={16} />} label={t('admin.nav.metrics')} />
-              {/* Out of the admin frame, to the app's main page (Landing for a staff account). */}
-              <Link
-                to="/"
+              {/* Out of the admin frame, to the app's main page as this account (ADM-LCK2). */}
+              <a
+                href="/"
+                onClick={(event) => {
+                  event.preventDefault();
+                  void openApp();
+                }}
+                aria-busy={opening || undefined}
                 className="mt-auto flex items-center gap-2 rounded-[10px] px-2 py-2 text-[13px] text-tzipur-brown hover:bg-tzipur-sand"
               >
-                <House aria-hidden="true" size={16} />
+                {opening ? (
+                  <Loader2 aria-hidden="true" size={16} className="animate-spin" />
+                ) : (
+                  <House aria-hidden="true" size={16} />
+                )}
                 {t('admin.nav.home')}
-              </Link>
+              </a>
               <div className="flex flex-col gap-1 px-2 text-[11px] text-tzipur-muted">
                 <span dir="ltr" className="truncate text-end" title={email}>
                   {email}

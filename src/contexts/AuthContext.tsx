@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback, ty
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isOffline } from '../lib/supabase';
 import { deviceStore } from '../lib/deviceStore';
-import { fetchMe, markSignedIn, signOutOnDevice } from '../lib/account';
+import { fetchMe, markSignedIn, signOutOnDevice, type MeOutcome } from '../lib/account';
 import SplashScreen from '../components/SplashScreen';
 
 /**
@@ -48,9 +48,10 @@ type AuthContextType = {
   /**
    * SIGN 2.1's account check, now: a family marks this device signed in, none
    * sends to Register. Login runs it for a staff account, which skips the
-   * parent steps there (ADM 2.1).
+   * parent steps there (ADM 2.1), and the admin pages' main page link when it
+   * has not answered yet. Resolves with the check's outcome.
    */
-  checkAccount: () => Promise<void>;
+  checkAccount: () => Promise<MeOutcome>;
 };
 
 export const AuthContext = createContext<AuthContextType>({
@@ -64,7 +65,7 @@ export const AuthContext = createContext<AuthContextType>({
   needsRegistration: false,
   enterGuestMode: () => {},
   refreshMockSession: () => {},
-  checkAccount: async () => {},
+  checkAccount: async () => ({ kind: 'failed', error: 'E02' }),
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -94,9 +95,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
    * staff account too: it may also have a family (ADM-LCK2). When the check
    * fails, the account saved on this device opens as before.
    */
-  const checkAccount = useCallback(async () => {
+  const checkAccount = useCallback(async (): Promise<MeOutcome> => {
     const me = await fetchMe();
-    if (!mounted.current) return;
+    if (!mounted.current) return me;
     if (me.kind === 'registered') {
       markSignedIn(me.userId);
     } else if (me.kind === 'unregistered') {
@@ -107,6 +108,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const saved = deviceStore.local.get('user_id');
       if (saved && saved !== 'null') markSignedIn(saved);
     }
+    return me;
   }, []);
 
   /** Enter guest mode — sets the flag and syncs state */

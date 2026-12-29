@@ -7,7 +7,7 @@ import { vi } from 'vitest';
 import i18n from '../i18n';
 import { AuthContext } from '../contexts/AuthContext';
 
-type AuthValue = React.ContextType<typeof AuthContext>;
+export type AuthValue = React.ContextType<typeof AuthContext>;
 
 export const t = i18n.t.bind(i18n);
 
@@ -23,7 +23,7 @@ export function makeAuth(overrides: Partial<AuthValue> = {}): AuthValue {
     needsRegistration: false,
     enterGuestMode: vi.fn(),
     refreshMockSession: vi.fn(),
-    checkAccount: vi.fn(async () => {}),
+    checkAccount: vi.fn(async () => ({ kind: 'registered' as const, userId: 'u-1' })),
     ...overrides,
   };
 }
