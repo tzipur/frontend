@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
@@ -55,6 +55,16 @@ export default function AdminLayout() {
   useNoIndex();
   useAdminIdleSignOut(here, !isInitializing && admin && !notAdmin);
 
+  // ADM-LCK2: a staff account's family check (SIGN 2.1), once this frame is on
+  // screen after Login. Run from Login, a missing family could open Register
+  // before the admin page did. An app open has run it already, unless it failed.
+  const checked = useRef(false);
+  useEffect(() => {
+    if (checked.current || isInitializing || !admin || isLoggedIn || needsRegistration) return;
+    checked.current = true;
+    void checkAccount();
+  }, [isInitializing, admin, isLoggedIn, needsRegistration, checkAccount]);
+
   // A lost session (REG E-05): end it on this device and open Login, back here after.
   useEffect(() => {
     const handleAuthError = () => {
@@ -110,8 +120,8 @@ export default function AdminLayout() {
 
   /**
    * ADM-LCK2: the main page opens the app as this account. Until the family
-   * check (SIGN 2.1) has answered, e.g. when the server was still waking up at
-   * sign-in, it runs now; if it fails, the error shows here instead of Landing.
+   * check above has answered, e.g. when the server was still waking up, it runs
+   * again now; if it fails, the error shows here instead of Landing.
    */
   const openApp = async () => {
     if (opening) return;

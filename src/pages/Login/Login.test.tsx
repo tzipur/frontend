@@ -167,12 +167,12 @@ describe('Login for staff (ADM 2.1)', () => {
     expect(flow.finishSignIn).not.toHaveBeenCalled();
   });
 
-  it('checks for a family once the admin page is open, for the main page link (ADM-LCK2)', async () => {
+  it('leaves the family check to the admin pages, so a missing family cannot open Register first (ADM-LCK2)', async () => {
     const checkAccount = vi.fn(async () => ({ kind: 'unregistered' as const }));
     await renderLogin({ url: '/login?next=%2Fadmin%2Fusers', auth: { checkAccount } });
     await logIn('staff@example.com');
     expect(location()).toHaveTextContent(/^\/admin\/users$/);
-    expect(checkAccount).toHaveBeenCalledOnce();
+    expect(checkAccount).not.toHaveBeenCalled();
   });
 
   it('opens /admin when the way back is not an admin page', async () => {

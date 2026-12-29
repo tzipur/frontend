@@ -125,16 +125,37 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     expect(checkAccount).not.toHaveBeenCalled();
   });
 
-  it('runs the account check first when it has not answered, e.g. the server was asleep at sign-in (ADM-LCK2)', async () => {
-    const checkAccount = vi.fn(async () => ({ kind: 'registered' as const, userId: 's-1' }));
+  it('checks a staff account\'s family once the frame is open, unless an app open has (ADM-LCK2)', async () => {
+    const checkAccount = vi.fn(async () => ({ kind: 'unregistered' as const }));
+    await renderAdmin(adminSession(), '/admin/mfa', { checkAccount });
+    expect(checkAccount).toHaveBeenCalledOnce();
+  });
+
+  it('runs no family check for a visitor, a parent, or an account already checked', async () => {
+    for (const [session, auth] of [
+      [null, {}],
+      [adminSession({ role: null }), {}],
+      [adminSession(), { needsRegistration: true }],
+    ] as const) {
+      const checkAccount = vi.fn();
+      await renderAdmin(session, '/admin/users', { ...auth, checkAccount });
+      expect(checkAccount).not.toHaveBeenCalled();
+    }
+  });
+
+  it('runs the check again from the link when it failed, e.g. the server was asleep', async () => {
+    const checkAccount = vi.fn()
+      .mockResolvedValueOnce({ kind: 'failed', error: 'E01' })
+      .mockResolvedValueOnce({ kind: 'registered', userId: 's-1' });
     await renderAdmin(adminSession(), '/admin/users', { checkAccount });
     await pressHome();
-    expect(checkAccount).toHaveBeenCalledOnce();
+    expect(checkAccount).toHaveBeenCalledTimes(2);
     expect(where()).toHaveTextContent(/^\/$/);
   });
 
   it('shows a failed check with a retry and stays, instead of opening Landing', async () => {
     const checkAccount = vi.fn()
+      .mockResolvedValueOnce({ kind: 'failed', error: 'E01' })
       .mockResolvedValueOnce({ kind: 'failed', error: 'E01' })
       .mockResolvedValueOnce({ kind: 'unregistered' });
     await renderAdmin(adminSession(), '/admin/users', { checkAccount });
@@ -142,7 +163,7 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     expect(await screen.findByText(t('register.errors.E01'))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'users page' })).toBeInTheDocument();
     await act(async () => void fireEvent.click(await screen.findByRole('button', { name: t('register.retry') })));
-    expect(checkAccount).toHaveBeenCalledTimes(2);
+    expect(checkAccount).toHaveBeenCalledTimes(3);
     expect(where()).toHaveTextContent(/^\/$/);
   });
 

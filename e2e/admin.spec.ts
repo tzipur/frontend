@@ -206,6 +206,23 @@ test.describe('admin pages', () => {
     expect(world.callsTo('/users/me/registration')).toHaveLength(1);
   });
 
+  test('on a slow device, a staff account with no family still signs in to the admin pages (ADM-LCK2)', async ({
+    page,
+    context,
+    world,
+  }) => {
+    world.addStaff(STAFF_EMAIL, STAFF_PASSWORD, { withAuthenticator: true });
+    await world.skipSlides(context);
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fusers$/);
+    // A slow phone: the family check, run from Login, could answer before the admin page opened, and opened Register.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 10 });
+    await signIn(page, STAFF_EMAIL, STAFF_PASSWORD);
+    await expect(page).toHaveURL(/\/admin\/mfa\?next=%2Fadmin%2Fusers$/, { timeout: 15_000 });
+    await expect(heading(page, 'כניסת מנהלים')).toBeVisible({ timeout: 15_000 });
+  });
+
   test('the main page link asks for the family again when the check at sign-in failed (ADM-LCK2)', async ({
     page,
     context,
