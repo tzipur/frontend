@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import logoSrc from '../../../assets/tzipur_logo.png';
+import Logo from '../../../components/Logo';
 import { Button } from '../../../components/Button';
 
 interface LoaderScreenProps {
@@ -69,7 +69,7 @@ export default function LoaderScreen({ isVisible, isReady, onContinue, mode = 'g
                   }}
                   style={{ transformOrigin: "center" }}
                 >
-                  <img src={logoSrc} alt="Loading" className="w-12 h-12 object-contain" />
+                  <Logo alt="Loading" className="w-12 h-12 object-contain" />
                 </motion.div>
               </div>
 

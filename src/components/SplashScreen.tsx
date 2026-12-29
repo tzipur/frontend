@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import logoSrc from '../assets/tzipur_logo.png';
+import Logo from './Logo';
 
 export default function SplashScreen() {
   return (
@@ -16,7 +16,7 @@ export default function SplashScreen() {
         }}
         className="w-48 h-48 flex items-center justify-center"
       >
-        <img src={logoSrc} alt="Tzipur Logo" className="w-full h-full object-contain" />
+        <Logo alt="Tzipur Logo" className="w-full h-full object-contain" />
       </motion.div>
     </div>
   );

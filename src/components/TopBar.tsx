@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { ChevronRight, ChevronLeft, Menu } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { historyIndex, type BarTitle } from '../layouts/shell';
-import logoSrc from '../assets/tzipur_logo.png';
+import Logo from './Logo';
 
 interface Props {
   /** The page's title (PageTitle); none on pages that show their own heading. */
@@ -58,7 +58,7 @@ export default function TopBar({ title, isMain, isLanding, menuOpen, onOpenMenu,
           className="absolute left-1/2 top-1/2 flex h-12 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl transition-colors hover:bg-tzipur-sky/10"
           aria-label={t('components.topBar.home')}
         >
-          <img src={logoSrc} alt="" className="h-9 w-12 object-contain sm:h-10" />
+          <Logo alt="" className="h-9 w-12 object-contain sm:h-10" />
         </Link>
 
         <button
