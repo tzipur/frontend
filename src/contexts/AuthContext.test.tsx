@@ -75,6 +75,12 @@ describe('AuthProvider: app open (SIGN 2.1)', () => {
     expect(state).toEqual({ isLoggedIn: false, needsRegistration: true });
   });
 
+  it('checks a staff account like a parent\'s: it may have a family (ADM-LCK2)', async () => {
+    withSession({ id: 's-1', is_anonymous: false, email: 'staff@example.com', app_metadata: { role: 'admin' } });
+    requests.getMe.mockResolvedValue({ user_id: 's-1', is_registered: true, type: 'parent' });
+    expect(await openApp()).toEqual({ isLoggedIn: true, needsRegistration: false });
+  });
+
   it('opens the saved account when the check fails', async () => {
     parentSession();
     localStorage.setItem('user_id', 'u-1');

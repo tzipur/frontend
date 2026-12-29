@@ -161,6 +161,8 @@ export async function deleteAccount(email: string, password: string, getToken: G
   if (sent.status === 401) return 'E05';
   if (sent.status === 403) {
     if (sent.detail === 'reauthentication_required') return 'ACC_E92';
+    // A staff account (ADM-LCK2): its delete row is hidden, but the address can still be typed.
+    if (sent.detail === 'protected_account') return 'ADM_E98';
     reportError('E02', 403);
     return 'E02';
   }

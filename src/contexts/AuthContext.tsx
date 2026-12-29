@@ -1,10 +1,9 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isOffline } from '../lib/supabase';
 import { deviceStore } from '../lib/deviceStore';
 import { fetchMe, markSignedIn, signOutOnDevice } from '../lib/account';
 import SplashScreen from '../components/SplashScreen';
-import { isAdminSession } from '../lib/admin';
 
 /**
  * Resolves the effective user_id:
@@ -46,6 +45,12 @@ type AuthContextType = {
   needsRegistration: boolean;
   enterGuestMode: () => void;
   refreshMockSession: () => void;
+  /**
+   * SIGN 2.1's account check, now: a family marks this device signed in, none
+   * sends to Register. Login runs it for a staff account, which skips the
+   * parent steps there (ADM 2.1).
+   */
+  checkAccount: () => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextType>({
@@ -59,6 +64,7 @@ export const AuthContext = createContext<AuthContextType>({
   needsRegistration: false,
   enterGuestMode: () => {},
   refreshMockSession: () => {},
+  checkAccount: async () => {},
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
@@ -81,6 +87,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setHasSavedId(!!savedId && savedId !== 'null');
   }, []);
 
+  const mounted = useRef(true);
+
+  /**
+   * SIGN 2.1: a parent's session (not a guest's) is checked with REG 2.3. A
+   * staff account too: it may also have a family (ADM-LCK2). When the check
+   * fails, the account saved on this device opens as before.
+   */
+  const checkAccount = useCallback(async () => {
+    const me = await fetchMe();
+    if (!mounted.current) return;
+    if (me.kind === 'registered') {
+      markSignedIn(me.userId);
+    } else if (me.kind === 'unregistered') {
+      setNeedsRegistration(true);
+    } else if (me.error === 'E05') {
+      await signOutOnDevice({ forgetAccount: true, lost: true });
+    } else {
+      const saved = deviceStore.local.get('user_id');
+      if (saved && saved !== 'null') markSignedIn(saved);
+    }
+  }, []);
+
   /** Enter guest mode — sets the flag and syncs state */
   const enterGuestMode = useCallback(() => {
     deviceStore.session.set('guest_mode', 'true');
@@ -88,7 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [syncAuthState]);
 
   useEffect(() => {
-    let mounted = true;
+    mounted.current = true;
 
     if (deviceStore.local.get('has_seen_onboarding') === null) {
       deviceStore.local.set('has_seen_onboarding', 'false');
@@ -105,30 +133,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(mockSessionUser as any);
     };
 
-    /**
-     * SIGN 2.1: a parent's session (not a guest's) is checked with REG 2.3.
-     * When the check fails, the account saved on this device opens as before.
-     */
-    async function restoreParent() {
-      const me = await fetchMe();
-      if (!mounted) return;
-      if (me.kind === 'registered') {
-        markSignedIn(me.userId);
-      } else if (me.kind === 'unregistered') {
-        setNeedsRegistration(true);
-      } else if (me.error === 'E05') {
-        await signOutOnDevice({ forgetAccount: true, lost: true });
-      } else {
-        const saved = deviceStore.local.get('user_id');
-        if (saved && saved !== 'null') markSignedIn(saved);
-      }
-    }
-
     async function initAuth() {
       if (isOffline) {
         // Mock offline behavior
         setTimeout(() => {
-          if (mounted) {
+          if (mounted.current) {
             setupMockSession();
             syncAuthState();
             setIsInitializing(false);
@@ -142,17 +151,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         // No session stays no session: a guest's anonymous sign-in waits for
         // the first action that needs one, with a CAPTCHA (REG-LCK3).
-        if (session && mounted) {
+        if (session && mounted.current) {
           setSession(session);
           setUser(session.user);
-          // A staff account has no family, and the parent routes refuse it (ADM 2.2).
-          if (!session.user.is_anonymous && !isAdminSession(session)) await restoreParent();
+          if (!session.user.is_anonymous) await checkAccount();
         }
       } catch (err) {
         console.error('Auth initialization error:', err);
       }
       
-      if (mounted) {
+      if (mounted.current) {
         syncAuthState();
         setIsInitializing(false);
       }
@@ -162,7 +170,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     if (!isOffline) {
       const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        if (mounted) {
+        if (mounted.current) {
           setSession(session);
           setUser(session?.user ?? null);
           // Signed out, or back to a guest: nothing left to register.
@@ -170,13 +178,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
       });
       return () => {
-        mounted = false;
+        mounted.current = false;
         subscription.unsubscribe();
       };
     } else {
-      return () => { mounted = false; };
+      return () => { mounted.current = false; };
     }
-  }, [syncAuthState]);
+  }, [syncAuthState, checkAccount]);
 
   const refreshMockSession = useCallback(() => {
     if (isOffline) {
@@ -205,7 +213,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }
 
   return (
-    <AuthContext.Provider value={{ session, user, userId, isInitializing, isLoggedIn, isGuest, hasSavedId, needsRegistration, enterGuestMode, refreshMockSession }}>
+    <AuthContext.Provider value={{ session, user, userId, isInitializing, isLoggedIn, isGuest, hasSavedId, needsRegistration, enterGuestMode, refreshMockSession, checkAccount }}>
       {children}
     </AuthContext.Provider>
   );

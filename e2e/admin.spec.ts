@@ -172,6 +172,40 @@ test.describe('admin pages', () => {
     expect(await back.evaluate(() => localStorage.getItem('tzipur_admin_last_input'))).toBeNull();
   });
 
+  test('the main page link opens the app: staff register a family, then use it (ADM-LCK2)', async ({
+    page,
+    context,
+    world,
+  }) => {
+    world.addStaff(STAFF_EMAIL, STAFF_PASSWORD, { withAuthenticator: true });
+    await world.skipSlides(context);
+
+    await adminSignIn(page);
+    await codeInput(page).fill(MFA_CODE);
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    await page.getByRole('link', { name: 'לדף הראשי' }).click();
+    // No family yet: Register asks only for the consent, then the children (REG 2.3).
+    await expect(page).toHaveURL(/\/register$/);
+    await page.getByRole('checkbox', { name: /אני הורה או אפוטרופוס/ }).check();
+    await page.getByRole('button', { name: 'המשך' }).click();
+    await page.getByRole('button', { name: 'דלג/י' }).click();
+    await expect(heading(page, HOME)).toBeVisible();
+    expect(world.findByEmail(STAFF_EMAIL)).toMatchObject({ registered: true, staff: true });
+
+    // Back in the admin pages, then the main page again: no second registration.
+    await page.goto('/admin/users');
+    await expect(page.getByRole('link', { name: STAFF_EMAIL })).toBeVisible();
+    await page.getByRole('link', { name: 'לדף הראשי' }).click();
+    await expect(heading(page, HOME)).toBeVisible();
+    await page.goto('/library');
+    await expect(page).toHaveURL(/\/library$/);
+    // The account page has no delete for a staff account.
+    await page.goto('/account');
+    await expect(page.getByText('שינוי סיסמה')).toBeVisible();
+    await expect(page.getByText('מחיקת החשבון')).toHaveCount(0);
+    expect(world.callsTo('/users/me/registration')).toHaveLength(1);
+  });
+
   test('a parent who opens /admin gets the not-found page, and no admin call is made', async ({
     page,
     context,

@@ -239,6 +239,7 @@ describe('deleteAccount (ACC 4.3)', () => {
 
   it.each([
     [403, 'reauthentication_required', 'ACC_E92'],
+    [403, 'protected_account', 'ADM_E98'],
     [403, 'forbidden', 'E02'],
     [429, undefined, 'E03'],
     [500, undefined, 'ACC_E91'],

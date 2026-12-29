@@ -7,6 +7,7 @@ import Page from '../../components/Page';
 import { useAuth } from '../../hooks/useAuth';
 import { useOpenLogout } from '../../layouts/shell';
 import { figureArt } from '../../lib/children';
+import { isAdminSession } from '../../lib/admin';
 
 const icon = (Glyph: typeof User) => <Glyph className="h-5 w-5" strokeWidth={1.8} />;
 
@@ -70,9 +71,12 @@ export default function AccountPage() {
         <ListRow icon={icon(LogOut)} label={t('menu.logout')} onClick={openLogout} />
       </ListCard>
 
-      <ListCard className="mt-auto">
-        <ListRow icon={icon(Trash2)} label={t('account.delete')} to="/account/delete" danger />
-      </ListCard>
+      {/* A staff account's family stays with the staff account, which is removed by hand (ADM 2.9). */}
+      {!isAdminSession(session) && (
+        <ListCard className="mt-auto">
+          <ListRow icon={icon(Trash2)} label={t('account.delete')} to="/account/delete" danger />
+        </ListCard>
+      )}
     </Page>
   );
 }

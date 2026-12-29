@@ -38,7 +38,7 @@ export default function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isLoggedIn, session } = useAuth();
+  const { isLoggedIn, session, checkAccount } = useAuth();
   // A registered parent already signed in goes to the main page (SIGN 3.4 access).
   const [signedInAtOpen] = useState(isLoggedIn);
   // A staff account already signed in goes to the admin pages (ADM 2.1), unless it was
@@ -100,11 +100,15 @@ export default function LoginPage() {
     const error = await signIn(normalizeEmail(email), password, getToken);
     if (!error) {
       // SIGN 2.2: a staff account skips steps 4-8 and opens next when it is an
-      // admin page, otherwise /admin (ADM 2.1). It has no family to check.
+      // admin page, otherwise /admin (ADM 2.1). Its family, if it has one, is
+      // checked as on an app open (2.1), so the main page link opens it (ADM-LCK2).
+      // The check runs once the admin page is open: on this page a missing family
+      // would send it to Register at once.
       const { data } = await supabase.auth.getSession();
       if (isAdminSession(data.session)) {
         guestToken.drop();
         navigate(adminTarget(next), { replace: true });
+        void checkAccount();
         return;
       }
       await finish();

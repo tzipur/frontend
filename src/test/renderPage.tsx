@@ -23,6 +23,7 @@ export function makeAuth(overrides: Partial<AuthValue> = {}): AuthValue {
     needsRegistration: false,
     enterGuestMode: vi.fn(),
     refreshMockSession: vi.fn(),
+    checkAccount: vi.fn(async () => {}),
     ...overrides,
   };
 }

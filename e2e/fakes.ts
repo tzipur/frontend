@@ -190,7 +190,7 @@ export class FakeWorld {
     return this.addUser({ email, password, registered: true, ...fields });
   }
 
-  /** A staff account (ADM-LCK2): no family, and an authenticator app once set up. */
+  /** A staff account (ADM-LCK2): no family until it registers one, and an authenticator app once set up. */
   addStaff(email: string, password: string, { withAuthenticator = false } = {}): FakeUser {
     return this.addUser({
       email,
@@ -581,7 +581,8 @@ export class FakeWorld {
     if (!admin) return json(401, { detail: 'Not authenticated' });
     if (!admin.staff) return json(404, { detail: 'Not Found' });
     if (!token || !this.mfaTokens.has(token)) return json(401, { detail: 'mfa_required' });
-    const parents = [...this.users.values()].filter((user) => user.registered && !user.staff);
+    // A staff account with a family is listed too (ADM-LCK2); it can't be blocked or deleted.
+    const parents = [...this.users.values()].filter((user) => user.registered);
 
     if (method === 'GET' && rest === '') {
       const status = url.searchParams.get('status') ?? 'all';
@@ -670,8 +671,9 @@ export class FakeWorld {
 
     const user = this.userOf(token);
     if (!user) return json(401, { detail: 'Not authenticated' });
-    // A staff token, or a blocked parent's token that is still valid (SEC-12, SEC-44).
-    if (user.staff || this.isBlocked(user)) return json(403, { detail: 'forbidden' });
+    // A blocked parent's token that is still valid (SEC-12, SEC-44). A staff token passes:
+    // a staff account may also have a family (ADM-LCK2).
+    if (this.isBlocked(user)) return json(403, { detail: 'forbidden' });
     const data = (body ?? {}) as Record<string, unknown>;
     if (storyRoute) return this.storyCall(user, method, storyRoute[1], storyRoute[2] ?? '', body);
     if (childRoute) return this.childCall(user, method, childRoute[1], url, data);
@@ -726,6 +728,7 @@ export class FakeWorld {
       }
 
       case 'DELETE /users/me': {
+        if (user.staff) return json(403, { detail: 'protected_account' });
         if (!user.registered) return json(403, { detail: 'forbidden' });
         const checkedAt = token ? this.passwordChecks.get(token) : undefined;
         if (checkedAt === undefined || Date.now() / 1000 - checkedAt > REAUTH_MAX_AGE_S) {

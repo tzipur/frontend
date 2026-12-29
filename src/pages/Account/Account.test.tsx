@@ -35,6 +35,13 @@ describe('My account (08)', () => {
     expect(mocks.useFamilyChildren).toHaveBeenCalledWith(true);
   });
 
+  it('has no delete row for a staff account: it is removed by hand (ADM 2.9)', () => {
+    const staff = { user: { email: 'staff@example.com', is_anonymous: false, app_metadata: { role: 'admin' } } } as never;
+    renderPage(<AccountPage />, { path: '/account', auth: { ...parent, session: staff } });
+    expect(screen.getByRole('link', { name: t('account.changePassword') })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: t('account.delete') })).not.toBeInTheDocument();
+  });
+
   it('shows the three oldest children\'s figures', () => {
     mocks.useFamilyChildren.mockReturnValue({
       data: { children: [child('a', 2021, 'fox'), child('b', 2018, 'owl'), child('c', 2019, 'lion'), child('d', 2017, 'bear')] },

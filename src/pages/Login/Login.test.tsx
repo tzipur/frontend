@@ -167,6 +167,14 @@ describe('Login for staff (ADM 2.1)', () => {
     expect(flow.finishSignIn).not.toHaveBeenCalled();
   });
 
+  it('checks for a family once the admin page is open, for the main page link (ADM-LCK2)', async () => {
+    const checkAccount = vi.fn(async () => {});
+    await renderLogin({ url: '/login?next=%2Fadmin%2Fusers', auth: { checkAccount } });
+    await logIn('staff@example.com');
+    expect(location()).toHaveTextContent(/^\/admin\/users$/);
+    expect(checkAccount).toHaveBeenCalledOnce();
+  });
+
   it('opens /admin when the way back is not an admin page', async () => {
     await renderLogin({ url: '/login?next=%2Flibrary' });
     await logIn('staff@example.com');

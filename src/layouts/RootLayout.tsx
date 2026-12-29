@@ -46,7 +46,8 @@ export default function RootLayout() {
   const knownOpen = !isLoggedIn && (location.state as Record<string, unknown> | null)?.[KNOWN_USER_DIALOG] === true;
   const startAsGuest = useStartAsGuest();
   const here = location.pathname + location.search;
-  // A staff account (ADM 2.1) sees the parent pages as a visitor, with the admin pages in the menu.
+  // A staff account (ADM 2.1) sees the parent pages as any account does: its family if it has one
+  // (ADM-LCK2), otherwise Register. The menu offers it the admin pages too.
   const staff = ADMIN_ENABLED && isAdminSession(session);
   useAdminIdleSignOut(here, staff);
 
