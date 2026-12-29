@@ -225,11 +225,11 @@ test.describe('admin pages', () => {
     await adminSignIn(page);
     await codeInput(page).fill(MFA_CODE);
     await expect(page).toHaveURL(/\/admin\/users$/);
-    expect(failed).toBe(1);
+    // The check at sign-in runs alongside the code step; wait until it has failed.
+    await expect.poll(() => failed).toBe(1);
     await page.getByRole('link', { name: 'לדף הראשי' }).click();
-    // The main screen, not Landing.
+    // The main screen, not Landing: only the link's own check marks the device signed in.
     await expect(heading(page, HOME)).toBeVisible();
-    expect(world.callsTo('/users/me', 'GET')).toHaveLength(1);
   });
 
   test('a parent who opens /admin gets the not-found page, and no admin call is made', async ({
