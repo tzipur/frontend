@@ -17,7 +17,7 @@ import { isValidEmail, normalizeEmail } from '../Register/lib/validation';
 import { finishSignIn, signIn } from './lib/signInFlow';
 import { supabase } from '../../lib/supabase';
 import { guestToken } from '../../lib/guestToken';
-import { adminTarget, isAdminSession } from '../../lib/admin';
+import { adminIdleExpired, adminTarget, isAdminSession } from '../../lib/admin';
 
 /** Toasts that come with a נסו שוב button. */
 const RETRYABLE = new Set<AnyErrorId>(['E01', 'E02']);
@@ -41,8 +41,9 @@ export default function LoginPage() {
   const { isLoggedIn, session } = useAuth();
   // A registered parent already signed in goes to the main page (SIGN 3.4 access).
   const [signedInAtOpen] = useState(isLoggedIn);
-  // A staff account already signed in goes to the admin pages (ADM 2.1).
-  const [adminAtOpen] = useState(() => isAdminSession(session));
+  // A staff account already signed in goes to the admin pages (ADM 2.1), unless it was
+  // left 30 minutes (ADM 2.3): then the app's frame signs it out and Login asks again.
+  const [adminAtOpen] = useState(() => isAdminSession(session) && !adminIdleExpired(session));
   const next = new URLSearchParams(location.search).get('next');
   const online = useOnline();
   // Signing in ends with a backend call (SIGN 2.2 step 5).

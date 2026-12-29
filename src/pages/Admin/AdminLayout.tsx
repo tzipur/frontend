@@ -8,7 +8,7 @@ import { useOnline } from '../../hooks/useOnline';
 import { useAdminIdleSignOut } from '../../hooks/useAdminIdleSignOut';
 import { logOutAndReload, signOutOnDevice } from '../../lib/account';
 import { sessionLost } from '../../lib/apiCall';
-import { hasFreshCode, isAdminSession, loginFor, mfaFor } from '../../lib/admin';
+import { adminIdleExpired, hasFreshCode, isAdminSession, loginFor, mfaFor } from '../../lib/admin';
 import NotFoundPage from '../../components/NotFoundPage';
 import OfflineBanner from '../Register/components/OfflineBanner';
 import { useCooldown } from '../Register/hooks/useCooldown';
@@ -89,7 +89,8 @@ export default function AdminLayout() {
   const email = session?.user.email ?? '';
   const shell = useMemo(() => ({ email, canCall: online && !coolingDown, fail }), [email, online, coolingDown, fail]);
 
-  if (isInitializing) {
+  // 30 minutes away (ADM 2.3): nothing shows while the idle sign-out ends the session.
+  if (isInitializing || (admin && adminIdleExpired(session))) {
     return (
       <div className="flex min-h-[100dvh] bg-tzipur-cream">
         <Loader2 aria-hidden="true" className="m-auto h-8 w-8 animate-spin text-tzipur-sky" />

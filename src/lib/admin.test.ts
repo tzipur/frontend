@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { adminTarget, hasFreshCode, isAdminSession, loginFor, mfaFor, MFA_MAX_AGE_MS } from './admin';
+import { ADMIN_IDLE_MS, adminIdleExpired, adminTarget, hasFreshCode, isAdminSession, loginFor, mfaFor, MFA_MAX_AGE_MS } from './admin';
+import { deviceStore } from './deviceStore';
 import { adminSession, tokenWith } from '../test/adminSession';
 
 describe('isAdminSession', () => {
@@ -54,5 +55,55 @@ describe('hasFreshCode', () => {
       ],
     });
     expect(hasFreshCode({ ...adminSession(), access_token: token }, now)).toBe(false);
+  });
+});
+
+describe('adminIdleExpired (ADM 2.3)', () => {
+  const MINUTE = 60_000;
+  const now = Date.now();
+  const away = (minutes: number) => deviceStore.setAdminLastInput(now - minutes * MINUTE);
+
+  it('counts from the clock on the device, which a reload keeps', () => {
+    const session = adminSession({ passwordMinutesAgo: 120 });
+    away(10);
+    expect(adminIdleExpired(session, now)).toBe(false);
+    away(31);
+    expect(adminIdleExpired(session, now)).toBe(true);
+  });
+
+  it('with no clock, counts from the last password or code', () => {
+    expect(adminIdleExpired(adminSession({ passwordMinutesAgo: 5 }), now)).toBe(false);
+    expect(adminIdleExpired(adminSession({ passwordMinutesAgo: 31 }), now)).toBe(true);
+  });
+
+  it('a new sign-in after an old clock starts again', () => {
+    away(300);
+    expect(adminIdleExpired(adminSession({ passwordMinutesAgo: 1 }), now)).toBe(false);
+  });
+
+  it("a token refresh isn't a sign-in, and a clock in the future counts as none", () => {
+    const seconds = (minutes: number) => Math.floor((now - minutes * MINUTE) / 1000);
+    const refreshed = {
+      ...adminSession(),
+      access_token: tokenWith({
+        aal: 'aal2',
+        amr: [
+          { method: 'totp', timestamp: seconds(120) },
+          { method: 'password', timestamp: seconds(120) },
+          { method: 'token_refresh', timestamp: seconds(0) },
+        ],
+      }),
+    };
+    expect(adminIdleExpired(refreshed, now)).toBe(true);
+    deviceStore.setAdminLastInput(now + 60 * MINUTE);
+    expect(adminIdleExpired(refreshed, now)).toBe(true);
+  });
+
+  it('never for a parent, or a session with nothing to count from', () => {
+    away(300);
+    expect(adminIdleExpired(adminSession({ role: null, passwordMinutesAgo: 300 }), now)).toBe(false);
+    localStorage.clear();
+    expect(adminIdleExpired({ ...adminSession(), access_token: tokenWith({ aal: 'aal1' }) }, now)).toBe(false);
+    expect(ADMIN_IDLE_MS).toBe(30 * MINUTE);
   });
 });

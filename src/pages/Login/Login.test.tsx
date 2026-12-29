@@ -6,6 +6,8 @@ import { pingServer } from '../../api/api';
 import type * as SignInFlow from './lib/signInFlow';
 import { supabase } from '../../lib/supabase';
 import { adminSession } from '../../test/adminSession';
+import { ADMIN_IDLE_MS } from '../../lib/admin';
+import { deviceStore } from '../../lib/deviceStore';
 
 const flow = vi.hoisted(() => ({
   signIn: vi.fn<typeof SignInFlow.signIn>(),
@@ -174,5 +176,12 @@ describe('Login for staff (ADM 2.1)', () => {
   it('sends staff who are already signed in straight back', async () => {
     await renderLogin({ url: '/login?next=%2Fadmin%2Fusers', auth: { session: adminSession() } });
     expect(location()).toHaveTextContent(/^\/admin\/users$/);
+  });
+
+  it('asks again when the staff account was left 30 minutes (ADM 2.3)', async () => {
+    deviceStore.setAdminLastInput(Date.now() - ADMIN_IDLE_MS - 60_000);
+    await renderLogin({ url: '/login', auth: { session: adminSession({ passwordMinutesAgo: 600 }) } });
+    expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+    expect(emailInput()).toBeInTheDocument();
   });
 });

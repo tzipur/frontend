@@ -148,6 +148,30 @@ test.describe('admin pages', () => {
     await device.close();
   });
 
+  test('opened again after 30 minutes away, the app asks for the password again (ADM 2.3)', async ({
+    page,
+    context,
+    world,
+  }) => {
+    world.addStaff(STAFF_EMAIL, STAFF_PASSWORD, { withAuthenticator: true });
+    await world.skipSlides(context);
+    await context.clock.install();
+
+    await adminSignIn(page);
+    await codeInput(page).fill(MFA_CODE);
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    // The tab is closed, and opened again 31 minutes later: no timer ran in between.
+    await page.close();
+    await context.clock.fastForward('31:00');
+    const back = await context.newPage();
+    await back.goto('/');
+    await expect(back).toHaveURL(/\/login\?next=%2F$/);
+    await expect(back.locator('#login-email')).toBeVisible();
+    await back.goto('/admin/users');
+    await expect(back).toHaveURL(/\/login\?next=%2Fadmin%2Fusers$/);
+    expect(await back.evaluate(() => localStorage.getItem('tzipur_admin_last_input'))).toBeNull();
+  });
+
   test('a parent who opens /admin gets the not-found page, and no admin call is made', async ({
     page,
     context,

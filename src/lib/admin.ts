@@ -1,4 +1,5 @@
 import type { Session } from '@supabase/supabase-js';
+import { deviceStore } from './deviceStore';
 
 /**
  * The admin pages (ADM). The web build turns them on with VITE_ADMIN_ENABLED=true;
@@ -53,6 +54,39 @@ function claimsOf(token: string): Claims | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * When the session last proved who signed in: the password or an authenticator
+ * code, in ms. A token refresh (amr token_refresh) proves nothing, so it never counts.
+ */
+function lastProof(session: Session | null | undefined): number | null {
+  const claims = session?.access_token ? claimsOf(session.access_token) : null;
+  if (!claims || !Array.isArray(claims.amr)) return null;
+  let latest: number | null = null;
+  for (const entry of claims.amr as unknown[]) {
+    const { method, timestamp } = (typeof entry === 'object' && entry !== null ? entry : {}) as {
+      method?: unknown;
+      timestamp?: unknown;
+    };
+    if ((method === 'password' || method === 'totp') && typeof timestamp === 'number') {
+      latest = Math.max(latest ?? 0, timestamp * 1000);
+    }
+  }
+  return latest;
+}
+
+/**
+ * True when a staff account has had no input on this device for 30 minutes
+ * (ADM 2.3): since the device's clock, or since the session's last password or
+ * code if that came later (a new sign-in after a clock an old session left).
+ * The clock lives on the device, so a reload or a tab closed overnight doesn't
+ * start the 30 minutes again. With neither, the session counts as fresh.
+ */
+export function adminIdleExpired(session: Session | null | undefined, now = Date.now()): boolean {
+  if (!isAdminSession(session)) return false;
+  const last = Math.max(deviceStore.getAdminLastInput(now) ?? 0, lastProof(session) ?? 0);
+  return last > 0 && now - last >= ADMIN_IDLE_MS;
 }
 
 /**

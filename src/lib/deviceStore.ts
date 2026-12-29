@@ -76,6 +76,7 @@ const KNOWN_USER = 'tzipur_known_user';
 const REG_CONSENT = 'tzipur_reg_consent';
 const CHILDREN_DRAFT = 'tzipur_children_draft';
 const SAVE_INTENT = 'tzipur_save_intent';
+const ADMIN_LAST_INPUT = 'tzipur_admin_last_input';
 
 /**
  * What logging out leaves on the device (PROF 2.5). Everything else goes, the
@@ -174,6 +175,17 @@ export const deviceStore = {
   setSaveIntent: (storyId: string, now = Date.now()) =>
     local.set(SAVE_INTENT, JSON.stringify({ savedAt: now, storyId })),
   clearSaveIntent: () => local.remove(SAVE_INTENT),
+
+  /**
+   * When a staff account last gave input on this device, in ms (ADM 2.3). Kept
+   * on the device, so a reload or a closed tab doesn't restart the 30 minutes;
+   * logging out clears it. A time after `now` (a clock moved back) counts as none.
+   */
+  getAdminLastInput(now = Date.now()): number | null {
+    const at = Number(local.get(ADMIN_LAST_INPUT));
+    return Number.isFinite(at) && at > 0 && at <= now ? at : null;
+  },
+  setAdminLastInput: (now = Date.now()) => local.set(ADMIN_LAST_INPUT, String(now)),
 
   /** What logging out forgets (SEC-20). The known-user flag stays. */
   clearOnLogout() {

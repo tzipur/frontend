@@ -8,6 +8,7 @@ import { AuthContext } from '../../contexts/AuthContext';
 import { makeAuth, t } from '../../test/renderPage';
 import { adminSession } from '../../test/adminSession';
 import { ADMIN_IDLE_MS } from '../../lib/admin';
+import { deviceStore } from '../../lib/deviceStore';
 import type { AdminFailure } from '../../api/admin';
 
 const mocks = vi.hoisted(() => ({
@@ -176,5 +177,21 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     expect(mocks.logOutAndReload).not.toHaveBeenCalled();
     await act(async () => void vi.advanceTimersByTime(90_000));
     expect(mocks.logOutAndReload).toHaveBeenCalledExactlyOnceWith('/login?next=%2Fadmin%2Fusers');
+  });
+
+  it('opened again after 30 minutes away, signs out at once and shows nothing', async () => {
+    deviceStore.setAdminLastInput(Date.now() - ADMIN_IDLE_MS - 60_000);
+    await renderAdmin(adminSession({ passwordMinutesAgo: 600 }));
+    expect(screen.queryByText('users page')).not.toBeInTheDocument();
+    expect(mocks.logOutAndReload).toHaveBeenCalledExactlyOnceWith('/login?next=%2Fadmin%2Fusers');
+  });
+
+  it('opened again within 30 minutes, keeps the session and starts the clock again', async () => {
+    const before = Date.now() - ADMIN_IDLE_MS + 5 * 60_000;
+    deviceStore.setAdminLastInput(before);
+    await renderAdmin(adminSession({ passwordMinutesAgo: 600 }));
+    expect(screen.getByText('users page')).toBeInTheDocument();
+    expect(mocks.logOutAndReload).not.toHaveBeenCalled();
+    expect(deviceStore.getAdminLastInput()).toBeGreaterThan(before);
   });
 });
