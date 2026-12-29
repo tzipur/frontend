@@ -45,7 +45,8 @@ export default function HomePage() {
     >
       <IosInstallBanner />
       <div className="flex-1 flex flex-col overflow-y-auto overflow-x-hidden custom-scrollbar">
-        <div className="flex flex-col flex-1 justify-around">
+        {/* min-h-0: on a short screen the hero logo gives up height first, so the guest link stays in view. */}
+        <div className="flex flex-col flex-1 min-h-0 justify-around">
           <HeroSection />
           <HomePageActions onLogin={handleLogin} onRegister={handleRegister} onGuest={handleGuestLogin} />
         </div>

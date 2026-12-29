@@ -14,7 +14,7 @@ export default function HomePageActions({ onLogin, onRegister, onGuest }: HomePa
   const noteId = useId();
 
   return (
-    <div className="w-full shrink-0 px-6 flex flex-col items-center z-10 mb-[clamp(1rem,3dvh,2rem)]">
+    <div className="w-full shrink-0 px-6 flex flex-col items-center z-10 mb-[clamp(0.5rem,2dvh,2rem)]">
       <div className="w-full max-w-sm space-y-[clamp(0.5rem,2dvh,1rem)]">
         <Button onClick={onRegister} variant="primary" fullWidth>
           {t('welcome.landing.register')}
