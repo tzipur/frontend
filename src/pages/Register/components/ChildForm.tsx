@@ -9,7 +9,7 @@ import { normalizeNickname, type ChildDraft, type ChildErrors } from '../lib/val
 import FigurePicker from './FigurePicker';
 import { fieldErrorClass, inputClass, labelClass } from './styles';
 
-const GENDERS: Gender[] = ['boy', 'girl', 'other'];
+const GENDERS: Gender[] = ['boy', 'girl'];
 
 interface Props {
   index: number;

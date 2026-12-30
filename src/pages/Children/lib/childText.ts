@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next';
 import type { FamilyChild, Gender } from '../../../api/registration';
 import { currentYear } from '../../../lib/children';
 
-/** Which wording a child takes: בן, בת, or the neutral one for "אחר" and none (KIDS 3.1). */
+/** Which wording a child takes: בן, בת, or the neutral one when no gender is chosen (KIDS 3.1). */
 export const genderForm = (gender: Gender | null): 'boy' | 'girl' | 'other' =>
   gender === 'boy' || gender === 'girl' ? gender : 'other';
 

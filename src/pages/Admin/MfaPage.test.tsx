@@ -43,6 +43,7 @@ describe('MfaPage (37, ADM 2.3)', () => {
     expect(qr.getAttribute('src')).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
     expect(screen.getByText('SECRET123')).toBeInTheDocument();
     expect(screen.getByText('staff@example.com')).toBeInTheDocument();
+    expect(codeInput()).toHaveFocus();
   });
 
   it('removes a setup left half done before starting a new one', async () => {
@@ -65,6 +66,7 @@ describe('MfaPage (37, ADM 2.3)', () => {
     await renderMfa('/admin/mfa');
     expect(mfa.enroll).not.toHaveBeenCalled();
     expect(screen.getByText(t('admin.mfa.enterCode'))).toBeInTheDocument();
+    expect(codeInput()).toHaveFocus();
     await typeCode();
     expect(mfa.challenge).toHaveBeenCalledWith({ factorId: 'mine' });
     expect(location()).toHaveTextContent(/^\/admin\/users$/);

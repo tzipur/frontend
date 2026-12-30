@@ -551,7 +551,7 @@ export interface components {
             /** Birth Year */
             birth_year: number;
             /** Gender */
-            gender: ("boy" | "girl" | "other") | null;
+            gender: ("boy" | "girl") | null;
             /** Avatar Id */
             avatar_id: string;
             /** Interests */
@@ -687,7 +687,7 @@ export interface components {
             /** Birth Year */
             birth_year: number;
             /** Gender */
-            gender?: ("boy" | "girl" | "other") | null;
+            gender?: ("boy" | "girl") | null;
             /** Avatar Id */
             avatar_id: string;
             /**

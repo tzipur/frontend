@@ -78,42 +78,42 @@ export default function LibraryPage() {
         )}
         <section aria-labelledby="shelves-title" className="flex flex-col gap-2">
           <h2 id="shelves-title" className="text-sm font-bold text-tzipur-muted text-start">{t('library.shelves.title')}</h2>
-          {stories.length === 0 && ready.length === 0 ? (
-            <p className="py-6 text-center text-tzipur-muted">{t('library.emptyAll')}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {childShelves.map(({ child, stories: shelf }) => (
-                <ShelfRow
-                  key={child!.child_user_id}
-                  to={`/library/shelf/${child!.child_user_id}`}
-                  icon={figureArt(child!.avatar_id)}
-                  title={t('library.shelf.childTitle', { name: child!.child_nickname ?? '' })}
-                  line={t('library.shelf.count', { count: shelf.length })}
-                  stories={shelf}
-                />
-              ))}
-              {family.isSuccess && children.length === 0 && (
-                <li>
-                  <Link
-                    to="/children?new=1"
-                    className="flex min-h-16 items-center gap-3 rounded-2xl border border-dashed border-tzipur-border p-3 text-tzipur-sky focus-visible:outline-2 focus-visible:outline-tzipur-sky"
-                  >
-                    <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-tzipur-sky/10">
-                      <Plus size={20} />
-                    </span>
-                    <span className="font-bold">{t('library.addChild')}</span>
-                  </Link>
-                </li>
-              )}
-              <ShelfRow
-                to={`/library/shelf/${GENERAL_SHELF}`}
-                icon={<BookOpen className="h-5 w-5 text-tzipur-sky" />}
-                title={t('library.shelf.generalTitle')}
-                line={t('library.shelf.generalCount', { count: general.stories.length })}
-                stories={general.stories}
-              />
-            </ul>
+          {/* Each child has a shelf from the moment the child is added, even before any story (3.2). */}
+          {stories.length === 0 && ready.length === 0 && (
+            <p className="py-2 text-center text-tzipur-muted">{t('library.emptyAll')}</p>
           )}
+          <ul className="flex flex-col gap-2">
+            {childShelves.map(({ child, stories: shelf }) => (
+              <ShelfRow
+                key={child!.child_user_id}
+                to={`/library/shelf/${child!.child_user_id}`}
+                icon={figureArt(child!.avatar_id)}
+                title={t('library.shelf.childTitle', { name: child!.child_nickname ?? '' })}
+                line={t('library.shelf.count', { count: shelf.length })}
+                stories={shelf}
+              />
+            ))}
+            {family.isSuccess && children.length === 0 && (
+              <li>
+                <Link
+                  to="/children?new=1"
+                  className="flex min-h-16 items-center gap-3 rounded-2xl border border-dashed border-tzipur-border p-3 text-tzipur-sky focus-visible:outline-2 focus-visible:outline-tzipur-sky"
+                >
+                  <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-full bg-tzipur-sky/10">
+                    <Plus size={20} />
+                  </span>
+                  <span className="font-bold">{t('library.addChild')}</span>
+                </Link>
+              </li>
+            )}
+            <ShelfRow
+              to={`/library/shelf/${GENERAL_SHELF}`}
+              icon={<BookOpen className="h-5 w-5 text-tzipur-sky" />}
+              title={t('library.shelf.generalTitle')}
+              line={t('library.shelf.generalCount', { count: general.stories.length })}
+              stories={general.stories}
+            />
+          </ul>
         </section>
       </>
     );

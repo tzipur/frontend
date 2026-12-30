@@ -307,6 +307,14 @@ export function useRegistration(getToken: flow.GetToken) {
     },
 
     /** Step 4: 4.7, then the main page. */
+    /** Step 4's שמירת הילד/ה: one child is saved and the step stays open. */
+    saveChild(child: NewChild): Promise<flow.SaveOutcome> {
+      return flow.saveChildren([child], async () =>
+        consent ? (await flow.registerAccount(consent)).ok : false,
+      );
+    },
+
+    /** Step 4's סיום with forms still unsaved: they are saved, then registration ends. */
     async saveChildren(children: NewChild[]): Promise<flow.SaveOutcome> {
       const outcome = await flow.saveChildren(children, async () =>
         consent ? (await flow.registerAccount(consent)).ok : false,

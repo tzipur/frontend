@@ -12,7 +12,6 @@ describe('childText (KIDS 3.1, 3.3)', () => {
   it('picks the wording by gender, neutral for אחר and none', () => {
     expect(genderForm('boy')).toBe('boy');
     expect(genderForm('girl')).toBe('girl');
-    expect(genderForm('other')).toBe('other');
     expect(genderForm(null)).toBe('other');
   });
 

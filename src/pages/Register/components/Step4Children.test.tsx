@@ -19,6 +19,7 @@ const SUPPORTED = String(YEAR - 5);
 const TOO_YOUNG = String(YEAR - 1);
 
 const actions = {
+  saveChild: vi.fn<(child: NewChild) => Promise<SaveOutcome>>(),
   saveChildren: vi.fn<(children: NewChild[]) => Promise<SaveOutcome>>(),
   skip: vi.fn(),
   finish: vi.fn(),
@@ -50,7 +51,12 @@ async function renderStep({ online = true } = {}) {
 const nickname = (i = 0) => screen.getAllByLabelText(t('register.child.nickname'))[i];
 const year = (i = 0) => screen.getAllByLabelText(t('register.child.birthYear'))[i];
 const figureOf = (i = 0) => document.getElementById(`child-${i}-figure`)!.textContent;
-const finishButton = () => screen.getByRole('button', { name: t('register.step4.finish') });
+/** סיום, or שמירה וסיום while a form holds a child not saved yet. */
+const finishButton = () =>
+  screen.queryByRole('button', { name: t('register.step4.finish') }) ??
+  screen.getByRole('button', { name: t('register.step4.saveAndFinish') });
+const saveButtons = () => screen.getAllByRole('button', { name: t('register.step4.saveChild') });
+const saveOne = (i = 0) => act(async () => void fireEvent.click(saveButtons()[i]));
 const skipButton = () => screen.getByRole('button', { name: t('register.step4.skip') });
 const addButton = () => screen.queryByRole('button', { name: t('register.step4.addChild') });
 const submit = () => act(async () => void fireEvent.click(finishButton()));
@@ -63,6 +69,7 @@ const draft = () => JSON.parse(localStorage.getItem('tzipur_children_draft') ?? 
 describe('Step4Children', () => {
   beforeEach(() => {
     requests.listChildren.mockReset().mockResolvedValue(list([familyChild('איתי', 'lion')]));
+    actions.saveChild.mockReset().mockResolvedValue({ ok: true });
     actions.saveChildren.mockReset().mockResolvedValue({ ok: true });
     actions.skip.mockReset();
     actions.finish.mockReset();
@@ -227,6 +234,99 @@ describe('Step4Children', () => {
       expect(actions.report).toHaveBeenCalledWith('E45', expect.any(Function));
       await act(async () => actions.report.mock.calls[0][1]!());
       expect(actions.saveChildren).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('saving one child (שמירת הילד/ה)', () => {
+    it('shows the family already saved, each with a check', async () => {
+      await renderStep();
+      const saved = screen.getByRole('region', { name: t('register.step4.savedTitle') });
+      expect(saved).toHaveTextContent('איתי');
+    });
+
+    it('saves this child, lists it with the family and keeps the step open', async () => {
+      await renderStep();
+      fill(0, 'נועה');
+      expect(finishButton()).toHaveAccessibleName(t('register.step4.saveAndFinish'));
+      await saveOne();
+      expect(actions.saveChild).toHaveBeenCalledExactlyOnceWith({
+        child_nickname: 'נועה', birth_year: YEAR - 5, avatar_id: 'fox', interests: [],
+      });
+      expect(actions.saveChildren).not.toHaveBeenCalled();
+      expect(actions.finish).not.toHaveBeenCalled();
+      expect(screen.getByRole('region', { name: t('register.step4.savedTitle') })).toHaveTextContent('נועה');
+      expect(screen.queryByLabelText(t('register.child.nickname'))).toBeNull();
+      expect(await screen.findByText(t('register.step4.saved', { name: 'נועה' }))).toBeInTheDocument();
+      expect(addButton()).toHaveFocus();
+      expect(draft()).toBeNull();
+      expect(finishButton()).toHaveAccessibleName(t('register.step4.finish'));
+    });
+
+    it('then finishes without sending the saved child again', async () => {
+      await renderStep();
+      fill(0, 'נועה');
+      await saveOne();
+      await submit();
+      expect(actions.saveChildren).not.toHaveBeenCalled();
+      expect(actions.finish).toHaveBeenCalledOnce();
+    });
+
+    it('flags a second child with the nickname just saved', async () => {
+      await renderStep();
+      fill(0, 'נועה');
+      await saveOne();
+      fireEvent.click(addButton()!);
+      fill(0, 'נועה');
+      fireEvent.blur(nickname());
+      expect(nickname()).toHaveAccessibleDescription(t('register.errors.E41'));
+    });
+
+    it('waits until the form holds something to save', async () => {
+      await renderStep();
+      expect(saveButtons()[0]).toBeDisabled();
+      fireEvent.change(nickname(), { target: { value: 'נ' } });
+      expect(saveButtons()[0]).toBeEnabled();
+    });
+
+    it("shows only this form's errors and saves nothing", async () => {
+      await renderStep();
+      fireEvent.click(addButton()!);
+      fireEvent.change(nickname(1), { target: { value: 'נ' } });
+      await saveOne(1);
+      expect(year(1)).toHaveAttribute('aria-invalid', 'true');
+      expect(nickname(1)).toHaveAttribute('aria-invalid', 'true');
+      expect(nickname(0)).not.toHaveAttribute('aria-invalid');
+      expect(nickname(1)).toHaveFocus();
+      expect(actions.saveChild).not.toHaveBeenCalled();
+    });
+
+    it('keeps the other forms and moves to the next one', async () => {
+      await renderStep();
+      fill(0, 'נועה');
+      fireEvent.click(addButton()!);
+      fill(1, 'Dan');
+      await saveOne(0);
+      expect(screen.getAllByLabelText(t('register.child.nickname'))).toHaveLength(1);
+      expect(nickname()).toHaveValue('Dan');
+      expect(nickname()).toHaveFocus();
+      expect(draft().children).toHaveLength(1);
+    });
+
+    it('reports a failure with a retry, and keeps the form', async () => {
+      actions.saveChild.mockResolvedValueOnce({ ok: false, error: 'E45' });
+      await renderStep();
+      fill(0, 'נועה');
+      await saveOne();
+      expect(actions.report).toHaveBeenCalledWith('E45', expect.any(Function));
+      expect(nickname()).toHaveValue('נועה');
+      await act(async () => actions.report.mock.calls[0][1]!());
+      expect(actions.saveChild).toHaveBeenCalledTimes(2);
+    });
+
+    it('cannot save offline', async () => {
+      await renderStep({ online: false });
+      fill(0, 'נועה');
+      expect(saveButtons()[0]).toBeDisabled();
     });
   });
 

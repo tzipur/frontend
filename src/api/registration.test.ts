@@ -62,6 +62,14 @@ describe('parseChildrenList', () => {
     ]);
   });
 
+  it('reads a child stored with the retired gender "other" as no gender chosen', () => {
+    const { children } = parseChildrenList(
+      { children: [{ child_user_id: 'c1', child_nickname: 'נועה', birth_year: 2020, gender: 'other', avatar_id: 'owl', interests: [] }] },
+      NOW,
+    );
+    expect(children[0].gender).toBeNull();
+  });
+
   it('keeps only non-empty, unique figure ids', () => {
     expect(parseChildrenList({ avatar_ids: ['fox', '', 3, 'fox', 'owl'] }, NOW).avatar_ids).toEqual(['fox', 'owl']);
   });

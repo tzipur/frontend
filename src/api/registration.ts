@@ -20,7 +20,7 @@ export interface MeResult {
   type: string | null;
 }
 
-export type Gender = 'boy' | 'girl' | 'other';
+export type Gender = 'boy' | 'girl';
 
 export interface NewChild {
   child_nickname: string;
@@ -45,7 +45,8 @@ export interface ChildrenList {
   avatar_ids: string[];
 }
 
-const GENDERS: readonly string[] = ['boy', 'girl', 'other'];
+// A child stored with the retired 'other' reads as no gender chosen.
+const GENDERS: readonly string[] = ['boy', 'girl'];
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isPositiveInt = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0;

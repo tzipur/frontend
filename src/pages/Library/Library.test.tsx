@@ -139,12 +139,17 @@ describe('Library (05)', () => {
     expect(screen.queryByRole('link', { name: t('library.addChild') })).not.toBeInTheDocument();
   });
 
-  it('with nothing saved and nothing ready, says the library is empty, with nothing to search', () => {
+  it('with nothing saved and nothing ready, says so, with nothing to search, and still lists every shelf', () => {
     mocks.useLibraryStories.mockReturnValue(list([]));
     renderLibrary();
     expect(shelvesSection()).toHaveTextContent(t('library.emptyAll'));
-    expect(within(shelvesSection()).queryAllByRole('link')).toHaveLength(0);
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+    // A child added a moment ago has a shelf already, before any story is written for them.
+    const rows = within(shelvesSection()).getAllByRole('link');
+    expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+      '/library/shelf/c1', '/library/shelf/c2', '/library/shelf/general',
+    ]);
+    expect(rows[0]).toHaveTextContent(t('library.shelf.count', { count: 0 }));
   });
 
   describe('search and filter (2.4)', () => {

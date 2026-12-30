@@ -113,6 +113,13 @@ export default function MfaPage() {
     };
   }, [freshAtOpen, attempt]);
 
+  // The code step is on screen: the cursor waits in the first box, so the
+  // admin types the code without clicking it first.
+  const codeShown = setup.step === 'code' || setup.step === 'enrol';
+  useEffect(() => {
+    if (codeShown) inputRef.current?.focus();
+  }, [codeShown]);
+
   const clear = () => {
     setCode('');
     inputRef.current?.focus();

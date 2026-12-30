@@ -361,6 +361,10 @@
       "title": "Tell us about your children",
       "subtitle": "Each child gets a story shelf of their own. You can also do this later",
       "addChild": "Add a child",
+      "saveChild": "Save this child",
+      "saved": "{{name}} was added to your family",
+      "savedTitle": "Already in your family",
+      "saveAndFinish": "Save and finish",
       "finish": "Finish",
       "skip": "Skip for now"
     },
@@ -371,7 +375,6 @@
       "gender": "Gender",
       "boy": "Boy",
       "girl": "Girl",
-      "other": "Other",
       "interests": "Interests",
       "interestsHint": "Up to {{n}} interests separated by commas, in your own words",
       "interest": "New interest",

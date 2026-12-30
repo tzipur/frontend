@@ -2,7 +2,7 @@ import type { ChildrenList, Gender, NewChild } from '../../../api/registration';
 import { firstFreeFigure, type ChildRules } from '../../../lib/children';
 import { isPristine, normalizeInterest, normalizeNickname, type ChildDraft } from './validation';
 
-const GENDERS: readonly unknown[] = ['boy', 'girl', 'other'] satisfies Gender[];
+const GENDERS: readonly unknown[] = ['boy', 'girl'] satisfies Gender[];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

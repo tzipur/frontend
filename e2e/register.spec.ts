@@ -59,7 +59,7 @@ test.describe('registration', () => {
     expect(user).toMatchObject({ registered: true, isAnonymous: false, password: STRONG_PASSWORD });
   });
 
-  test('a child added in step 4 is sent with the account', async ({ page, context, world }) => {
+  test('a child saved in step 4 is sent with the account', async ({ page, context, world }) => {
     await world.skipSlides(context);
     await page.goto('/register');
     await sendCode(page);
@@ -73,9 +73,18 @@ test.describe('registration', () => {
     await page.getByRole('button', { name: 'בת' }).click();
     await page.getByLabel('תחום עניין חדש').fill('ציור');
     await page.getByLabel('תחום עניין חדש').press('Enter');
-    await page.getByRole('button', { name: 'סיום' }).click();
+    await expect(page.getByRole('button', { name: 'שמירה וסיום' })).toBeVisible();
+    await page.getByRole('button', { name: 'שמירת הילד/ה' }).click();
+
+    await expect(page.getByRole('region', { name: 'כבר במשפחה' })).toContainText('נועה');
+    await expect(page.locator('#child-0-nickname')).toHaveCount(0);
+    await page.getByRole('button', { name: 'סיום', exact: true }).click();
 
     await expect(heading(page, 'מה נעשה היום?')).toBeVisible();
+    expect(world.callsTo('/users/me/children')).toHaveLength(1);
+    // Her shelf is in the library at once, before any story is written for her.
+    await page.getByRole('link', { name: /הספרייה/ }).click();
+    await expect(page.getByRole('link', { name: /המדף של נועה/ })).toContainText('0 סיפורים');
     const [call] = world.callsTo('/users/me/children');
     expect(call.body).toEqual({
       children: [

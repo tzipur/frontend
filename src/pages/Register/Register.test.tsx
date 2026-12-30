@@ -462,10 +462,27 @@ describe('Register', () => {
       fireEvent.change(screen.getByLabelText(t('register.child.birthYear')), {
         target: { value: String(defaultChildRules().birth_year_max) },
       });
-      await press('register.step4.finish');
+      await press('register.step4.saveAndFinish');
       expect(flow.saveChildren).toHaveBeenCalledOnce();
       expect(location()).toHaveTextContent(/^\/$/);
       expect(deviceStore.getChildrenDraft()).toBeNull();
+    });
+
+    it('saves one child and stays on the step until סיום', async () => {
+      verifiedUser();
+      deviceStore.setConsent(CONSENT);
+      flow.saveChildren.mockResolvedValue({ ok: true });
+      await renderRegister();
+      fireEvent.change(screen.getByLabelText(t('register.child.nickname')), { target: { value: 'נועה' } });
+      fireEvent.change(screen.getByLabelText(t('register.child.birthYear')), {
+        target: { value: String(defaultChildRules().birth_year_max) },
+      });
+      await press('register.step4.saveChild');
+      expect(flow.saveChildren).toHaveBeenCalledOnce();
+      expect(heading('register.step4.title')).toBeInTheDocument();
+      await press('register.step4.finish');
+      expect(flow.saveChildren).toHaveBeenCalledOnce();
+      expect(location()).toHaveTextContent(/^\/$/);
     });
   });
 
