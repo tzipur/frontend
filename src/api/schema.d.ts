@@ -444,6 +444,17 @@ export interface components {
             /** Child Nickname */
             child_nickname: string;
         };
+        /** AgeGroupOut */
+        AgeGroupOut: {
+            /** Id */
+            id: string;
+            /** Min Age */
+            min_age: number;
+            /** Max Age */
+            max_age: number;
+            /** Chapters */
+            chapters: number;
+        };
         /**
          * ApproveStoryRequest
          * @description Body for POST /users/me/stories/{story_id}/approve. `user_id` is the
@@ -640,6 +651,13 @@ export interface components {
             user: components["schemas"]["UserOut"];
             story: components["schemas"]["Story"];
         };
+        /** GuestDefaultsOut */
+        GuestDefaultsOut: {
+            /** Age Group */
+            age_group: string;
+            /** Chapters */
+            chapters: number;
+        };
         /** GuestStoryRequest */
         GuestStoryRequest: {
             /** Guest Token */
@@ -811,6 +829,10 @@ export interface components {
             incident_description?: string | null;
             /** Created For */
             created_for?: string | null;
+            /** Age Group */
+            age_group?: string | null;
+            /** Chapter Count */
+            chapter_count?: number | null;
         };
         /** StoryChapter */
         StoryChapter: {
@@ -820,6 +842,16 @@ export interface components {
             text: string;
             /** Image Url */
             image_url?: string | null;
+        };
+        /** StoryOptionsOut */
+        StoryOptionsOut: {
+            /** Age Groups */
+            age_groups: components["schemas"]["AgeGroupOut"][];
+            /** Chapter Counts */
+            chapter_counts: number[];
+            /** Default Age Group */
+            default_age_group: string;
+            guest: components["schemas"]["GuestDefaultsOut"];
         };
         /** StoryOut */
         StoryOut: {

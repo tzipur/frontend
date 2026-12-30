@@ -53,6 +53,20 @@ export const useFamilyChildren = (enabled: boolean = true) => {
   });
 };
 
+/**
+ * GEN 4.1: Create's length choices, kept for the app session. A failure shows
+ * no error: Create leaves the length out, and the server uses the age group's.
+ */
+export const useStoryOptions = (enabled: boolean = true) => {
+  return useQuery({
+    queryKey: ['storyOptions'],
+    queryFn: storyRequests.getStoryOptions,
+    enabled,
+    staleTime: Infinity,
+    meta: { suppressErrorToast: true },
+  });
+};
+
 export const useStory = (storyId: string | null) => {
   return useQuery({
     queryKey: ['story', storyId],

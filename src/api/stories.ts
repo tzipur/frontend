@@ -32,6 +32,9 @@ export interface StoryChanges {
   created_for?: string | null;
 }
 export type GenerateStoryResponse = Schemas['GenerateStoryResponse'];
+/** GEN 4.1: the age groups, the lengths a parent may pick, and a guest's defaults. */
+export type StoryOptions = Schemas['StoryOptionsOut'];
+export type AgeGroup = Schemas['AgeGroupOut'];
 
 export interface GenerateStoryPayload {
   user_id: string | null;
@@ -39,6 +42,10 @@ export interface GenerateStoryPayload {
     selected_tags: string[];
     incident_description: string | null;
     created_for: string | null;
+    /** A general story's age group (GEN 4.2). A child's comes from the birth year. */
+    age_group?: string | null;
+    /** 5, 7 or 10. Missing: the age group's own length. */
+    chapter_count?: number;
   };
 }
 
@@ -52,6 +59,12 @@ export const storyRequests = {
   getLibrary: async (): Promise<LibraryList> => {
     if (isOffline) return mockState.getLibrary();
     const response = await api.get<LibraryList>('/users/me/stories');
+    return response.data;
+  },
+
+  /** GEN 4.1. No token: the answer holds no user data. */
+  getStoryOptions: async (): Promise<StoryOptions> => {
+    const response = await api.get<StoryOptions>('/story-options');
     return response.data;
   },
 

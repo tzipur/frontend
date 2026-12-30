@@ -661,6 +661,7 @@ export class FakeWorld {
     const route = `${method} ${path}`;
     if (route === 'GET /health') return json(200, { status: 'ok' });
     if (route === 'POST /users/me/events') return json(202, { status: 'accepted' });
+    if (route === 'GET /story-options') return json(200, STORY_OPTIONS);
     if (route === 'POST /contact') return this.contact(body, token);
     if (path === '/admin/users' || path.startsWith('/admin/users/')) {
       return this.adminCall({ method, path, body }, url, token, path.slice('/admin/users'.length));
@@ -891,6 +892,18 @@ function summary(story: FakeStory) {
     labels: story.labels,
   };
 }
+
+/** GEN 4.1: the backend's configured groups and lengths. */
+const STORY_OPTIONS = {
+  age_groups: [
+    { id: '4-5', min_age: 4, max_age: 5, chapters: 5 },
+    { id: '6-7', min_age: 6, max_age: 7, chapters: 7 },
+    { id: '8-9', min_age: 8, max_age: 9, chapters: 10 },
+  ],
+  chapter_counts: [5, 7, 10],
+  default_age_group: '6-7',
+  guest: { age_group: '6-7', chapters: 5 },
+};
 
 /** /users/me/stories/{id}, and its /save, /reads and /duplicate. */
 const STORY_ROUTE = /^\/users\/me\/stories\/([^/]+)(\/save|\/reads|\/duplicate)?$/;

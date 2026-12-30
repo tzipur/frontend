@@ -52,6 +52,19 @@
       "dissociation": "Dissociation"
     },
     "forWhom": "For whom is the story?",
+    "age": {
+      "title": "For what age?",
+      "group": "Ages {{group}}",
+      "sheetTitle": "What age is the story for?",
+      "fromFamily": "We chose by your children's average age. You can change it.",
+      "lengthWillChange": "The length will change to {{chapters}} chapters",
+      "confirm": "OK"
+    },
+    "length": {
+      "title": "Chapters",
+      "chapters": "{{chapters}} chapters",
+      "recommended": "Ages {{group}}: {{chapters}} recommended"
+    },
     "or": "OR",
     "freeText": "You can share what happened here (e.g., 'I felt disconnected in the evening, and couldn't play together even though I wanted to...')",
     "submit": "Create the story",

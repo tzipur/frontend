@@ -1,3 +1,4 @@
+import { useRef, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,10 @@ interface ChildSelectorDropdownProps {
   isDropdownOpen: boolean;
   setIsDropdownOpen: (open: boolean) => void;
   dropdownRef: React.RefObject<HTMLDivElement | null>;
+  /** Shown beside the picker: a general story's age group (GEN 3.1). */
+  aside?: ReactNode;
+  /** The general choice was tapped: it opens the age picker each time (GEN 3.1, 27). */
+  onChooseGeneral?: () => void;
 }
 
 export function ChildSelectorDropdown({
@@ -18,9 +23,12 @@ export function ChildSelectorDropdown({
   setSelectedChild,
   isDropdownOpen,
   setIsDropdownOpen,
-  dropdownRef
+  dropdownRef,
+  aside,
+  onChooseGeneral,
 }: ChildSelectorDropdownProps) {
   const { t } = useTranslation();
+  const trigger = useRef<HTMLButtonElement>(null);
 
   if (childrenList.length === 0) return null;
 
@@ -29,8 +37,10 @@ export function ChildSelectorDropdown({
       <label className="block font-bold text-tzipur-sky mb-2 text-base">
         {t('creation.forWhom')}
       </label>
-      <div className="relative z-20" ref={dropdownRef}>
+      <div className="flex gap-2">
+      <div className="relative z-20 flex-1 min-w-0" ref={dropdownRef}>
         <button
+          ref={trigger}
           onClick={() => setIsDropdownOpen(!isDropdownOpen)}
           className="w-full bg-tzipur-surface border border-tzipur-border rounded-2xl px-5 py-[clamp(0.5rem,1.5dvh,1rem)] flex items-center justify-between focus:outline-none focus:border-tzipur-sky focus:ring-2 focus:ring-tzipur-sky/20 transition text-tzipur-brown font-bold text-base shadow-sm"
         >
@@ -59,6 +69,9 @@ export function ChildSelectorDropdown({
                 onClick={() => {
                   setSelectedChild('');
                   setIsDropdownOpen(false);
+                  // The option goes away: the age picker hands focus back to the picker.
+                  trigger.current?.focus();
+                  onChooseGeneral?.();
                 }}
                 className={`px-5 py-3 text-right w-full transition-colors ${
                   selectedChild === '' 
@@ -87,6 +100,8 @@ export function ChildSelectorDropdown({
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+      {aside}
       </div>
     </div>
   );

@@ -5,17 +5,32 @@ import CreationPage from '.';
 import { renderPage, t } from '../../test/renderPage';
 import { supabase } from '../../test/supabaseMock';
 import { errorKey } from '../Register/lib/errors';
+import type { StoryOptions } from '../../api/stories';
 
 const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   isPending: false,
-  family: undefined as { children: Array<{ child_user_id: string; child_nickname: string }> } | undefined,
+  family: undefined as { children: Array<{ child_user_id: string; child_nickname: string; birth_year?: number }> } | undefined,
+  options: undefined as StoryOptions | undefined,
 }));
 vi.mock('../../api', () => ({
   // Like react-query: a query that isn't enabled has no data.
   useFamilyChildren: (enabled: boolean) => ({ data: enabled ? mocks.family : undefined }),
+  useStoryOptions: (enabled: boolean) => ({ data: enabled ? mocks.options : undefined }),
   useGenerateStory: () => ({ mutate: mocks.mutate, isPending: mocks.isPending }),
 }));
+
+const OPTIONS: StoryOptions = {
+  age_groups: [
+    { id: '4-5', min_age: 4, max_age: 5, chapters: 5 },
+    { id: '6-7', min_age: 6, max_age: 7, chapters: 7 },
+    { id: '8-9', min_age: 8, max_age: 9, chapters: 10 },
+  ],
+  chapter_counts: [5, 7, 10],
+  default_age_group: '6-7',
+  guest: { age_group: '6-7', chapters: 5 },
+};
+const YEAR = new Date().getFullYear();
 
 const submit = () => screen.getByRole('button', { name: t('creation.submit') });
 const freeText = () => screen.getByPlaceholderText(t('creation.freeText'));
@@ -23,6 +38,19 @@ const freeText = () => screen.getByPlaceholderText(t('creation.freeText'));
 const track = (id: string) => screen.getAllByRole('button', { name: t(`creation.tracks.${id}`) }).at(-1)!;
 
 const loggedIn = { isLoggedIn: true, userId: 'u-1' };
+const lengthChip = (count: number) => screen.getByRole('button', { name: t('creation.length.chapters', { chapters: count }) });
+/** The general story's group beside the child picker; it opens the age picker (27). */
+const ageButton = (group: string) => screen.queryByRole('button', { name: t('creation.age.group', { group }) });
+const ageSheet = () => screen.queryByRole('dialog', { name: t('creation.age.sheetTitle') });
+const ageRadio = (group: string) => screen.getByRole('radio', { name: t('creation.age.group', { group }) });
+const placeholder = t('creation.selectChildPlaceholder', 'ללא שיוך לילד ספציפי');
+const recommended = (group: string, chapters: number) => t('creation.length.recommended', { group, chapters });
+/** Opens the child picker, shown as `from` (none chosen yet: its placeholder), and picks `name`. */
+const pickChild = (name: string, from = t('creation.selectChildPlaceholder', 'ללא שיוך לילד ספציפי')) => {
+  fireEvent.click(screen.getByRole('button', { name: from }));
+  fireEvent.click(screen.getAllByRole('button', { name }).at(-1)!);
+};
+const sentBrief = () => mocks.mutate.mock.calls.at(-1)![0].story_brief;
 const blockedResponse = {
   status: 'blocked',
   safety_alert: true,
@@ -45,6 +73,7 @@ describe('Creation', () => {
     mocks.mutate.mockReset();
     mocks.isPending = false;
     mocks.family = undefined;
+    mocks.options = undefined;
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
@@ -106,6 +135,128 @@ describe('Creation', () => {
     mocks.family = { children: [] };
     renderCreation(loggedIn);
     expect(screen.queryByText(t('creation.forWhom'))).not.toBeInTheDocument();
+  });
+
+  describe('the story length (GEN 3.1, 3.2)', () => {
+    beforeEach(() => {
+      mocks.options = OPTIONS;
+      mocks.family = { children: [
+        { child_user_id: 'c1', child_nickname: 'נועה', birth_year: YEAR - 4 },
+        { child_user_id: 'c2', child_nickname: 'איתי', birth_year: YEAR - 8 },
+      ] };
+    });
+
+    it("choosing a child selects the child's length and shows the recommendation", () => {
+      renderCreation(loggedIn);
+      pickChild('איתי');
+      expect(lengthChip(10)).toHaveAttribute('aria-pressed', 'true');
+      expect(lengthChip(5)).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.getByText(recommended('8-9', 10))).toBeInTheDocument();
+      // A child's group comes from the birth year: no group to choose.
+      for (const group of OPTIONS.age_groups) expect(ageButton(group.id)).not.toBeInTheDocument();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      expect(sentBrief()).toEqual({ selected_tags: ['anger'], incident_description: null, created_for: 'c2', age_group: null, chapter_count: 10 });
+    });
+
+    it('the parent can pick another length', () => {
+      renderCreation(loggedIn);
+      pickChild('נועה');
+      fireEvent.click(lengthChip(7));
+      expect(lengthChip(7)).toHaveAttribute('aria-pressed', 'true');
+      // The recommendation stays the group's.
+      expect(screen.getByText(recommended('4-5', 5))).toBeInTheDocument();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      expect(sentBrief()).toMatchObject({ created_for: 'c1', chapter_count: 7 });
+    });
+
+    it('choosing another child selects that child\u2019s length again', () => {
+      renderCreation(loggedIn);
+      pickChild('נועה');
+      fireEvent.click(lengthChip(7));
+      pickChild('איתי', 'נועה');
+      expect(lengthChip(10)).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(lengthChip(7));
+      pickChild('נועה', 'איתי');
+      expect(lengthChip(5)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it("a general story's group starts at the family's average age and is chosen on 27", () => {
+      renderCreation(loggedIn);
+      // Ages 4 and 8: an average of 6.
+      expect(ageButton('6-7')).toBeInTheDocument();
+      expect(lengthChip(7)).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(lengthChip(10));
+      fireEvent.click(ageButton('6-7')!);
+      expect(ageSheet()).toBeInTheDocument();
+      expect(screen.getByText(t('creation.age.fromFamily'))).toBeInTheDocument();
+      expect(ageRadio('6-7')).toBeChecked();
+      // 6-7 is 7 chapters, and 10 are chosen now.
+      expect(screen.getByText(t('creation.age.lengthWillChange', { chapters: 7 }))).toBeInTheDocument();
+      fireEvent.click(ageRadio('4-5'));
+      expect(screen.getByText(t('creation.age.lengthWillChange', { chapters: 5 }))).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: t('creation.age.confirm') }));
+      expect(ageSheet()).not.toBeInTheDocument();
+      expect(ageButton('4-5')).toBeInTheDocument();
+      expect(lengthChip(5)).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByText(recommended('4-5', 5))).toBeInTheDocument();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      expect(sentBrief()).toMatchObject({ created_for: null, age_group: '4-5', chapter_count: 5 });
+    });
+
+    it('closing 27 without אישור keeps the earlier group and length', () => {
+      renderCreation(loggedIn);
+      fireEvent.click(lengthChip(10));
+      fireEvent.click(ageButton('6-7')!);
+      fireEvent.click(ageRadio('8-9'));
+      // The line shows only when the length would change: 8-9 is 10, as chosen.
+      expect(screen.queryByText(t('creation.age.lengthWillChange', { chapters: 10 }))).not.toBeInTheDocument();
+      fireEvent.keyDown(ageSheet()!, { key: 'Escape' });
+      expect(ageSheet()).not.toBeInTheDocument();
+      expect(ageButton('6-7')).toBeInTheDocument();
+      expect(lengthChip(10)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('choosing the general story in the picker opens 27', () => {
+      renderCreation(loggedIn);
+      pickChild('נועה');
+      expect(ageSheet()).not.toBeInTheDocument();
+      pickChild(placeholder, 'נועה');
+      expect(ageSheet()).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: t('creation.age.confirm') }));
+      expect(ageButton('6-7')).toBeInTheDocument();
+      expect(lengthChip(7)).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('with no children, a general story starts at the default group, with no family line', () => {
+      mocks.family = { children: [] };
+      renderCreation(loggedIn);
+      expect(screen.getByText(t('creation.age.title'))).toBeInTheDocument();
+      expect(lengthChip(7)).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(ageButton('6-7')!);
+      expect(ageSheet()).toBeInTheDocument();
+      expect(screen.queryByText(t('creation.age.fromFamily'))).not.toBeInTheDocument();
+    });
+
+    it('a guest chooses no length: the server gives the guest length', async () => {
+      renderCreation();
+      expect(screen.queryByText(t('creation.length.title'))).not.toBeInTheDocument();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      await waitFor(() => expect(mocks.mutate).toHaveBeenCalled());
+      expect(sentBrief()).not.toHaveProperty('chapter_count');
+    });
+
+    it("when the choices couldn't be loaded, no length shows and none is sent", () => {
+      mocks.options = undefined;
+      renderCreation(loggedIn);
+      expect(screen.queryByText(t('creation.length.title'))).not.toBeInTheDocument();
+      fireEvent.click(track('anger'));
+      fireEvent.click(submit());
+      expect(sentBrief()).not.toHaveProperty('chapter_count');
+    });
   });
 
   it('sends the chosen track with nulls for the missing fields', async () => {

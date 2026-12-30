@@ -8,6 +8,8 @@ import { useCreation } from './hooks/useCreation';
 import { CreationHeader } from './components/CreationHeader';
 import { FastTrackSelector } from './components/FastTrackSelector';
 import { ChildSelectorDropdown } from './components/ChildSelectorDropdown';
+import { StoryLengthPicker } from './components/StoryLengthPicker';
+import { AgeGroupButton, AgeGroupSheet } from './components/AgeGroupSheet';
 import { SafetyAlertModal } from './components/SafetyAlertModal';
 
 const containerVariants = {
@@ -21,6 +23,12 @@ const containerVariants = {
 
 export default function CreationPage() {
   const { state, refs, actions } = useCreation();
+  // GEN 3.1: the length shows for a registered parent once the options loaded.
+  const length = state.isLoggedIn && state.options && state.ageGroup && state.chapterCount !== undefined
+    ? { options: state.options, ageGroup: state.ageGroup, chapterCount: state.chapterCount }
+    : null;
+  // A general story's group is the parent's to choose (27); a child's comes from the birth year.
+  const generalAge = length && !state.selectedChild ? length.ageGroup : null;
 
   return (
     <>
@@ -32,12 +40,13 @@ export default function CreationPage() {
         variants={containerVariants}
         initial="hidden"
         animate="visible"
-        className="page-container h-full flex flex-1 flex-col p-6"
+        // A short phone with the length rows (GEN 3.1, 3.2) scrolls rather than squeezing the text box.
+        className="page-container h-full overflow-y-auto flex flex-1 flex-col p-6"
       >
         <CreationHeader isLoggedIn={state.isLoggedIn} />
 
         {/* Main Content */}
-        <main className="flex flex-1 flex-col w-full min-h-0 space-y-[clamp(0.5rem,2dvh,1rem)] pb-2">
+        <main className="flex flex-1 flex-col w-full space-y-[clamp(0.5rem,2dvh,1rem)] pb-2">
           
           <FastTrackSelector 
             selectedTrack={state.selectedTrack}
@@ -54,7 +63,7 @@ export default function CreationPage() {
             <div className="flex-1 h-px bg-tzipur-border" />
           </div>
 
-          <div className="relative flex-1 min-h-0">
+          <div className="relative flex-1 min-h-[6rem]">
             <textarea
               placeholder={actions.t('creation.freeText')}
               value={state.freeText}
@@ -76,6 +85,25 @@ export default function CreationPage() {
               isDropdownOpen={state.isChildDropdownOpen}
               setIsDropdownOpen={actions.setIsChildDropdownOpen}
               dropdownRef={refs.childDropdownRef}
+              aside={generalAge && <AgeGroupButton ageGroup={generalAge} onOpen={actions.openAgeSheet} />}
+              onChooseGeneral={length ? actions.openAgeSheet : undefined}
+            />
+          )}
+
+          {/* No children: no picker to sit beside, so the general story's group has its own row. */}
+          {generalAge && state.children.length === 0 && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-bold text-tzipur-sky text-base">{actions.t('creation.age.title')}</span>
+              <AgeGroupButton ageGroup={generalAge} onOpen={actions.openAgeSheet} />
+            </div>
+          )}
+
+          {length && (
+            <StoryLengthPicker
+              chapterCounts={length.options.chapter_counts}
+              ageGroup={length.ageGroup}
+              chapterCount={length.chapterCount}
+              setChapterCount={actions.setChapterCount}
             />
           )}
 
@@ -100,6 +128,17 @@ export default function CreationPage() {
         onClose={() => actions.setSafetyAlertData(null)}
         validationData={state.safetyAlertData}
       />
+
+      {length && state.isAgeSheetOpen && (
+        <AgeGroupSheet
+          ageGroups={length.options.age_groups}
+          current={length.ageGroup}
+          chapterCount={length.chapterCount}
+          fromFamily={state.ageFromFamily}
+          onConfirm={actions.setAgeGroup}
+          onClose={actions.closeAgeSheet}
+        />
+      )}
     </>
   );
 }
