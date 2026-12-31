@@ -93,7 +93,14 @@
         "Letting the imagination take shape",
         "Putting the pictures together",
         "Just a moment more..."
-      ]
+      ],
+      "viewStory": "View the story"
+    },
+    "generateError": "Error generating the story.",
+    "selectChildPlaceholder": "Not for a specific child",
+    "selectTrackPlaceholder": "Choose a feeling (optional)",
+    "safetyAlert": {
+      "close": "Got it, thanks"
     }
   },
   "preview": {
@@ -120,7 +127,10 @@
     "warningTitle": "You have unsent notes",
     "warningMessage": "You have edit requests that haven't been sent. If you continue to reading, they won't be included.",
     "warningCancel": "Go back",
-    "warningConfirm": "Continue to reading"
+    "warningConfirm": "Continue to reading",
+    "editError": "Error updating the story",
+    "editStoryTitle": "Edit the story",
+    "storyContent": "Story content"
   },
   "reading": {
     "notFound": "Story not found",
@@ -141,7 +151,8 @@
       "toChild": "To {{name}}'s shelf",
       "toGeneral": "To the general library",
       "saved": "The story was saved to the library"
-    }
+    },
+    "fetchError": "Error loading the story."
   },
   "main": {
     "title": "What shall we do today?",
@@ -296,6 +307,10 @@
       "appName": "Tzipur",
       "back": "Back",
       "menu": "Menu"
+    },
+    "installBanner": {
+      "text": "To install Tzipur on this device: tap",
+      "action": "and choose Add to Home Screen"
     },
     "error": {
       "title": "Oops, something went wrong...",
@@ -591,6 +606,7 @@
     "children": "My children",
     "noChildren": "No children added yet",
     "details": "Account details",
+    "preferences": "Preferences",
     "changeEmail": "Change email",
     "changePassword": "Change password",
     "delete": "Delete account",
@@ -649,6 +665,9 @@
       "E93": "This is the current address. Enter a different one",
       "E94": "No codes? Check your spam folder. If the new address is already registered with Tzipur, no code is sent. You can go back and choose another address."
     }
+  },
+  "language": {
+    "label": "Language"
   },
   "contact": {
     "title": "Contact us",
@@ -742,7 +761,8 @@
       "label": "Admin navigation",
       "users": "Users",
       "faults": "Faults",
-      "metrics": "Metrics",
+      "metrics": "Usage metrics",
+      "operations": "Operations metrics",
       "home": "To the main page"
     },
     "signOut": "Sign out",
@@ -884,6 +904,146 @@
       "E97": "The user was deleted or is being deleted",
       "E98": "A staff account can't be blocked or deleted",
       "E99": "The action failed. Try again"
+    }
+  },
+  "metrics": {
+    "window": "Window: {{from}} to {{to}}",
+    "generated": "updated {{time}}",
+    "refresh": "Refresh",
+    "loading": "Loading…",
+    "unavailable": "The server doesn't have these metrics yet.",
+    "empty": "No data in this window.",
+    "overTime": "{{label}} over time",
+    "range": {
+      "pageDates": "Page dates",
+      "sectionDates": "{{section}} dates",
+      "from": "From",
+      "to": "To",
+      "usePage": "Back to the page's dates"
+    },
+    "granularity": {
+      "label": "Granularity",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly"
+    },
+    "usage": {
+      "title": "Usage metrics"
+    },
+    "operations": {
+      "title": "Operations metrics"
+    },
+    "users": {
+      "title": "Users",
+      "total": "Total users",
+      "new": "Joined in the window",
+      "ptParents": "PT parents",
+      "spouses": "Spouses",
+      "children": "Children",
+      "registered": "Registered",
+      "guests": "Guests",
+      "newUsers": "New users"
+    },
+    "activity": {
+      "title": "Activity",
+      "note": "A proxy: an active user is one who wrote or read a story, until app opens are measured.",
+      "daily": "Daily active users",
+      "weekly": "Weekly active users"
+    },
+    "generation": {
+      "title": "Story generation",
+      "requests": "Total requests",
+      "storiesEdited": "Stories edited",
+      "totalEdits": "Total edits",
+      "avgEdits": "Avg edits / request",
+      "avgChapters": "Avg chapters",
+      "avgChars": "Avg text chars",
+      "freeText": "Free-text used",
+      "requestsHint": "requests",
+      "tagUses": "Fast-tag uses",
+      "requestsChart": "Requests",
+      "tags": "Fast tags",
+      "unmapped": "Unmapped tag uses: {{count}}",
+      "age": "Target child age",
+      "knownAge": "Requests with a known age: {{count}}",
+      "funnel": {
+        "title": "Outcome funnel",
+        "completed": "Completed",
+        "open": "Open",
+        "blocked": "Blocked",
+        "failed": "Failed"
+      }
+    },
+    "engagement": {
+      "title": "Reading and engagement",
+      "reads": "Stories read",
+      "distinct": "Distinct stories read",
+      "tipOpens": "Parent-tip opens",
+      "tipParents": "Parents who opened a tip",
+      "perStory": "Reads per story (top 10)"
+    },
+    "safety": {
+      "title": "Safety",
+      "blocked": "Blocked total",
+      "byGuardrail": "Blocks by guardrail",
+      "redLine": "Red line",
+      "contentSafety": "Content safety",
+      "unknown": "Unknown"
+    },
+    "interests": {
+      "title": "Interests",
+      "children": "Children",
+      "childrenWith": "Children with interests",
+      "avgPerChild": "Avg interests / child",
+      "parentsWith": "Parents with interests"
+    },
+    "cleanup": {
+      "title": "Data cleanup",
+      "runs": "Runs",
+      "neverRan": "never ran in this window",
+      "lastRun": "last run {{time}} ·",
+      "status": {
+        "ok": "ok",
+        "failed": "failed",
+        "refused": "refused",
+        "skipped": "skipped"
+      },
+      "storageCalls": "Storage calls",
+      "imageTime": "An image's time is its batch's time divided by the images in the batch.",
+      "jobs": {
+        "guest_story_ttl": "Guest stories older than 7 days",
+        "story_cleanup": "Deleted, failed and expired stories",
+        "guest_inactivity": "Guests inactive for 30 days",
+        "storage_sweep": "Storage sweep (images of deleted stories)",
+        "unfinished_registration": "Unfinished registrations (day 7)"
+      },
+      "rows": {
+        "stories": "Stories",
+        "guests": "Guests",
+        "familyFolders": "Family folders",
+        "storyFolders": "Story folders",
+        "images": "Images",
+        "people": "People",
+        "wholeRun": "Whole run",
+        "storiesPerGuestFamily": "Stories per guest family",
+        "storiesPerGuest": "Stories per guest",
+        "imagesPerFamilyFolder": "Images per family folder",
+        "storiesPerPerson": "Stories per person"
+      },
+      "columns": {
+        "found": "Found",
+        "deleted": "Deleted",
+        "failed": "Failed",
+        "avgMs": "Avg ms",
+        "p50Ms": "p50 ms",
+        "p90Ms": "p90 ms",
+        "maxMs": "Max ms",
+        "totalMs": "Total ms",
+        "avg": "Avg",
+        "p50": "p50",
+        "p90": "p90",
+        "max": "Max"
+      }
     }
   }
 }

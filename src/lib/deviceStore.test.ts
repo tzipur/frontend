@@ -111,6 +111,7 @@ describe('deviceStore', () => {
       deviceStore.setConsent({ terms_version: 'v1', marketing_opt_in: true });
       localStorage.setItem('has_seen_onboarding', 'true');
       localStorage.setItem('theme', 'dark');
+      localStorage.setItem('language', 'en');
       localStorage.setItem('user_id', 'u1');
       localStorage.setItem('nickname', 'דנה');
       localStorage.setItem('sb-project-auth-token', '{}');
@@ -123,7 +124,7 @@ describe('deviceStore', () => {
       seed();
       deviceStore.clearForSignOut();
       expect(Object.keys(localStorage).sort()).toEqual(
-        ['has_seen_onboarding', 'theme', 'tzipur_known_user'],
+        ['has_seen_onboarding', 'language', 'theme', 'tzipur_known_user'],
       );
       expect(sessionStorage.length).toBe(0);
     });
@@ -131,7 +132,7 @@ describe('deviceStore', () => {
     it('also forgets the known user and the old identity after a deletion (ACC 2.6)', () => {
       seed();
       deviceStore.clearForSignOut({ accountDeleted: true });
-      expect(Object.keys(localStorage).sort()).toEqual(['has_seen_onboarding', 'theme']);
+      expect(Object.keys(localStorage).sort()).toEqual(['has_seen_onboarding', 'language', 'theme']);
       expect(sessionStorage.length).toBe(0);
     });
   });

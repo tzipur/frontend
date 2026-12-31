@@ -72,7 +72,7 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId, story }
           aria-label={t('reading.prevPage')}
           className="p-1 sm:p-1.5 text-tzipur-brown/70 hover:bg-tzipur-sand hover:text-tzipur-brown rounded-full transition-colors"
         >
-          <ChevronRight className="w-[clamp(1.5rem,4dvh,2rem)] h-[clamp(1.5rem,4dvh,2rem)]" strokeWidth={2.5} />
+          <ChevronRight className="w-[clamp(1.5rem,4dvh,2rem)] h-[clamp(1.5rem,4dvh,2rem)] ltr:-scale-x-100" strokeWidth={2.5} />
         </button>
         <h2 className="font-sans font-bold text-tzipur-sky leading-none mb-1 text-[clamp(2rem,5dvh,3rem)]">
           {t('reading.end.title')}
@@ -84,7 +84,7 @@ export default function EndPage({ goPrev, goFirst, coachingTip, storyId, story }
         <div className="w-full bg-tzipur-sand/40 rounded-2xl p-3 sm:p-4 border border-tzipur-border/50 shadow-sm relative overflow-hidden mb-[clamp(1rem,3dvh,2.5rem)] shrink-0">
           <button
             onClick={toggleTip}
-            className="flex items-center justify-between w-full text-left focus:outline-none"
+            className="flex items-center justify-between w-full text-start focus:outline-none"
           >
             <div className="flex items-center gap-2">
               <div className="bg-tzipur-surface p-1 sm:p-1.5 rounded-full text-tzipur-sky shadow-sm border border-tzipur-sky/10">

@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
-import { AlertTriangle, ChartColumn, House, Loader2, User } from 'lucide-react';
+import { AlertTriangle, ChartColumn, Gauge, House, Loader2, User } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useOnline } from '../../hooks/useOnline';
 import { useAdminIdleSignOut } from '../../hooks/useAdminIdleSignOut';
@@ -10,6 +10,7 @@ import { logOutAndReload, signOutOnDevice } from '../../lib/account';
 import { sessionLost } from '../../lib/apiCall';
 import { adminIdleExpired, hasFreshCode, isAdminSession, loginFor, mfaFor } from '../../lib/admin';
 import NotFoundPage from '../../components/NotFoundPage';
+import LanguagePicker from '../../components/LanguagePicker';
 import OfflineBanner from '../Register/components/OfflineBanner';
 import { useCooldown } from '../Register/hooks/useCooldown';
 import { notifyError } from '../Register/lib/notify';
@@ -33,13 +34,13 @@ function useNoIndex() {
 }
 
 /**
- * The admin pages' frame (ADM 2.1, 3.5): desktop, right to left, outside the
- * phone shell. It sends a visitor without a session to Login, shows a parent
+ * The admin pages' frame (ADM 2.1, 3.5): desktop, outside the phone shell, in
+ * the language chosen on the device (right to left in Hebrew). It sends a visitor without a session to Login, shows a parent
  * the not-found page, asks a staff account without a fresh code for one (37),
  * and gives the pages the top bar, the toasts and the failure handling.
  */
 export default function AdminLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { session, isInitializing, isLoggedIn, needsRegistration, checkAccount } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -151,7 +152,7 @@ export default function AdminLayout() {
 
   return (
     <AdminShellContext.Provider value={shell}>
-      <div dir="rtl" className="flex min-h-[100dvh] bg-tzipur-cream text-tzipur-brown">
+      <div dir={i18n.dir()} className="flex min-h-[100dvh] bg-tzipur-cream text-tzipur-brown">
         {toaster}
         {onMfa ? (
           <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
@@ -171,6 +172,7 @@ export default function AdminLayout() {
               <AdminLink to="/admin/users" icon={<User aria-hidden="true" size={16} />} label={t('admin.nav.users')} />
               <AdminLink to="/admin/faults" icon={<AlertTriangle aria-hidden="true" size={16} />} label={t('admin.nav.faults')} />
               <AdminLink to="/admin/metrics" icon={<ChartColumn aria-hidden="true" size={16} />} label={t('admin.nav.metrics')} />
+              <AdminLink to="/admin/operations" icon={<Gauge aria-hidden="true" size={16} />} label={t('admin.nav.operations')} />
               {/* Out of the admin frame, to the app's main page as this account (ADM-LCK2). */}
               <a
                 href="/"
@@ -188,6 +190,9 @@ export default function AdminLayout() {
                 )}
                 {t('admin.nav.home')}
               </a>
+              <div className="px-2 py-1">
+                <LanguagePicker compact />
+              </div>
               <div className="flex flex-col gap-1 px-2 text-[11px] text-tzipur-muted">
                 <span dir="ltr" className="truncate text-end" title={email}>
                   {email}

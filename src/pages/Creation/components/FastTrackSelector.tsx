@@ -40,7 +40,7 @@ export function FastTrackSelector({
                  <span>{t(fastTracks.find(t => t.id === selectedTrack)?.labelKey || '')}</span>
                </>
              ) : (
-               <span>{t('creation.selectTrackPlaceholder', 'בחירת רגש (אופציונלי)')}</span>
+               <span>{t('creation.selectTrackPlaceholder')}</span>
              )}
           </div>
           <ChevronDown size={18} className={`text-tzipur-sky transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} strokeWidth={2.5} />
@@ -64,7 +64,7 @@ export function FastTrackSelector({
                        setSelectedTrack(selectedTrack === track.id ? null : track.id);
                        setIsDropdownOpen(false);
                      }}
-                     className={`flex items-center gap-3 px-5 py-3 text-right transition-colors ${selectedTrack === track.id ? 'bg-tzipur-sky/10 text-tzipur-sky' : 'text-tzipur-brown hover:bg-tzipur-cream'}`}
+                     className={`flex items-center gap-3 px-5 py-3 text-start transition-colors ${selectedTrack === track.id ? 'bg-tzipur-sky/10 text-tzipur-sky' : 'text-tzipur-brown hover:bg-tzipur-cream'}`}
                    >
                      <Icon size={18} className="shrink-0" />
                      <span className="font-medium text-sm">{t(track.labelKey)}</span>
@@ -90,7 +90,7 @@ export function FastTrackSelector({
                   selectedTrack === track.id ? null : track.id
                 )
               }
-              className={`rounded-2xl p-[clamp(0.5rem,1.5dvh,0.75rem)] text-right flex items-center gap-[clamp(0.25rem,1dvh,0.75rem)] transition-all border-2 ${
+              className={`rounded-2xl p-[clamp(0.5rem,1.5dvh,0.75rem)] text-start flex items-center gap-[clamp(0.25rem,1dvh,0.75rem)] transition-all border-2 ${
                 selectedTrack === track.id
                   ? 'bg-tzipur-sky/20 border-tzipur-sky text-tzipur-sky'
                   : 'bg-transparent border-tzipur-sky/20 text-tzipur-brown hover:border-tzipur-sky'

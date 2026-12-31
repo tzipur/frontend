@@ -28,9 +28,9 @@ export function EditStoryAccordion({
       >
         <div className="flex items-center gap-3">
           <Edit3 size={22} strokeWidth={2.5} />
-          <span>{t('preview.editStoryTitle', 'עריכת הסיפור')}</span>
+          <span>{t('preview.editStoryTitle')}</span>
         </div>
-        <div className="flex items-center gap-3 pl-1 shrink-0">
+        <div className="flex items-center gap-3 pe-1 shrink-0">
           <span className="text-[clamp(0.75rem,1.5dvh,0.875rem)] font-bold text-tzipur-sky opacity-80 bg-tzipur-sky/10 px-2 py-0.5 rounded-xl shrink-0">
               {noEditsLeft ? t('preview.noEditsLeft') : t('preview.remainingEdits', { count: editsLeft })}
           </span>

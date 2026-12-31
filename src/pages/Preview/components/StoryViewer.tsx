@@ -19,7 +19,7 @@ export function StoryViewer({ story, isExpanded, onToggle }: StoryViewerProps) {
       >
         <div className="flex items-center gap-3">
           <BookOpen size={22} strokeWidth={2.5} />
-          <span>{t('preview.storyContent', 'תוכן הסיפור')}</span>
+          <span>{t('preview.storyContent')}</span>
         </div>
         <ChevronDown className={`transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
       </button>

@@ -102,7 +102,7 @@ export default function LoaderScreen({ isVisible, isReady, onContinue, mode = 'g
                 {t('creation.loader.notification')}
               </h2>
               <Button variant="primary" onClick={onContinue}>
-                צפייה בסיפור
+                {t('creation.loader.viewStory')}
               </Button>
             </motion.div>
           )}

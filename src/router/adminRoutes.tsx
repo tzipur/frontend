@@ -4,7 +4,7 @@ import GlobalError from '../components/GlobalError';
 import NotFoundPage from '../components/NotFoundPage';
 
 /**
- * The admin pages (37-41, ADM): desktop, outside the phone shell. The router
+ * The admin pages (37-41b, ADM): desktop, outside the phone shell. The router
  * calls this only where VITE_ADMIN_ENABLED is "true". Vite fixes the flag at
  * build time, so a build without it never calls this and drops the pages' code
  * (ADM-LCK1, risk A10).
@@ -16,6 +16,7 @@ export function adminRoutes(): RouteObject[] {
   const UserPage = lazy(() => import('../pages/Admin/UserPage'));
   const FaultsPage = lazy(() => import('../pages/Admin/FaultsPage'));
   const MetricsPage = lazy(() => import('../pages/Metrics'));
+  const OperationsPage = lazy(() => import('../pages/Metrics/OperationsPage'));
   return [
     {
       path: '/admin',
@@ -31,8 +32,10 @@ export function adminRoutes(): RouteObject[] {
         { path: 'users', element: <UsersPage /> },
         { path: 'users/:userId', element: <UserPage /> },
         { path: 'faults', element: <FaultsPage /> },
-        // The metrics report (F-D, 41), behind the admin check since ADM.
+        // The usage metrics (F-D, 41), behind the admin check since ADM, and
+        // the operations metrics (41b): the nightly cleanup jobs.
         { path: 'metrics', element: <MetricsPage /> },
+        { path: 'operations', element: <OperationsPage /> },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

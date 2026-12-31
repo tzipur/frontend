@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Series } from '../../../api/metrics';
 
 /**
@@ -6,7 +7,9 @@ import type { Series } from '../../../api/metrics';
  * dependency). Design follows the dataviz method: magnitude uses a single
  * sequential hue; the generation funnel and safety guardrails use reserved
  * status colors, each paired with a text label (identity never color-alone);
- * values wear text inks, not the mark color. LTR, light surface only.
+ * values wear text inks, not the mark color. Light surface only. The bars
+ * follow the page's direction; a line chart runs left to right in every
+ * language, as time does on a chart.
  */
 
 export const INK = '#1f2937';
@@ -18,15 +21,6 @@ export const STATUS: Record<string, string> = {
   warning: '#b7791f',
   neutral: '#64748b',
 };
-
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mb-10">
-      <h2 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b border-slate-200">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
@@ -68,14 +62,15 @@ export function BarList({ items }: { items: BarItem[] }) {
               title={`${item.label}: ${item.value}`}
             />
           </div>
-          <div className="w-10 shrink-0 text-xs font-semibold text-slate-700 tabular-nums text-right">{item.value}</div>
+          <div className="w-10 shrink-0 text-xs font-semibold text-slate-700 tabular-nums text-end">{item.value}</div>
         </div>
       ))}
     </div>
   );
 }
 
-export function LineChart({ data, label = 'count' }: { data: Series[]; label?: string }) {
+export function LineChart({ data, label }: { data: Series[]; label: string }) {
+  const { t } = useTranslation();
   if (!data.length) return <Empty />;
 
   const W = 640;
@@ -98,7 +93,7 @@ export function LineChart({ data, label = 'count' }: { data: Series[]; label?: s
   const ticks = [0, Math.round(max / 2), max];
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${label} over time`} className="block">
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('metrics.overTime', { label })} direction="ltr" className="block">
       {ticks.map((t) => (
         <g key={t}>
           <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#e5e7eb" strokeWidth={1} />
@@ -119,5 +114,6 @@ export function LineChart({ data, label = 'count' }: { data: Series[]; label?: s
 }
 
 export function Empty() {
-  return <div className="text-sm text-slate-400 italic py-4">No data in this window.</div>;
+  const { t } = useTranslation();
+  return <div className="text-sm text-slate-400 italic py-4">{t('metrics.empty')}</div>;
 }

@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import type { CleanupEntity, CleanupJob, CleanupJobReport, Summary } from '../../../api/metrics';
 import { Card, STATUS } from './charts';
+import { ltr, utcTime } from './format';
 import { CLEANUP_JOBS, fmt, type JobView } from './cleanupJobs';
 
 /**
- * The "Cleanup" topic of the operator dashboard: one card per job that deletes
+ * The cleanup topic of the operations page (41b): one card per job that deletes
  * data, in the order the jobs run each night (see ./cleanupJobs). Plain tables,
  * not charts: the reader wants exact counts and times.
  */
@@ -15,9 +17,9 @@ const STATUS_COLOR: Record<string, string> = {
   skipped: STATUS.neutral,
 };
 
-const th = 'text-right font-medium text-slate-500 px-2 py-1 whitespace-nowrap';
-const td = 'text-right tabular-nums px-2 py-1 whitespace-nowrap';
-const rowHead = 'text-left font-medium text-slate-700 px-2 py-1 whitespace-nowrap';
+const th = 'text-end font-medium text-slate-500 px-2 py-1 whitespace-nowrap';
+const td = 'text-end tabular-nums px-2 py-1 whitespace-nowrap';
+const rowHead = 'text-start font-medium text-slate-700 px-2 py-1 whitespace-nowrap';
 
 function Failed({ n }: { n: number }) {
   return <span className={n > 0 ? 'font-bold text-red-700' : undefined}>{fmt(n)}</span>;
@@ -36,41 +38,46 @@ function TimeCells({ s }: { s: Summary }) {
 }
 
 function LastRun({ last }: { last: CleanupJobReport['last_run'] }) {
-  if (!last) return <span>never ran in this window</span>;
+  const { t } = useTranslation();
+  if (!last) return <span>{t('metrics.cleanup.neverRan')}</span>;
   return (
     <span>
-      last run {last.started_at.slice(0, 16).replace('T', ' ')} UTC ·{' '}
+      {t('metrics.cleanup.lastRun', { time: utcTime(last.started_at) })}{' '}
       <span className="inline-flex items-center gap-1">
         <span aria-hidden className="inline-block w-2 h-2 rounded-full"
           style={{ background: STATUS_COLOR[last.status] || STATUS.neutral }} />
-        <span className="font-medium text-slate-700">{last.status}</span>
+        <span className="font-medium text-slate-700">
+          {t(`metrics.cleanup.status.${last.status}`, { defaultValue: last.status })}
+        </span>
       </span>
-      {last.reason && <> ({last.reason})</>}
+      {last.reason && <> (<bdi>{last.reason}</bdi>)</>}
     </span>
   );
 }
 
 export function CleanupJobCard({ view, report }: { view: JobView; report: CleanupJobReport }) {
+  const { t } = useTranslation();
+  const c = (key: string) => t(`metrics.cleanup.${key}`);
   const { runs } = report;
   return (
-    <Card title={`${view.title} · ${view.schedule}`}>
+    <Card title={`${c(`jobs.${view.job}`)} · ${ltr(view.schedule)}`}>
       <p className="text-xs text-slate-500 mb-3">
-        {runs.total} run(s): {runs.ok} ok, <Failed n={runs.failed} /> failed, {runs.refused} refused,{' '}
-        {runs.skipped} skipped · <LastRun last={report.last_run} />
+        {c('runs')}: {fmt(runs.total)} · {c('status.ok')}: {fmt(runs.ok)} · {c('status.failed')}: <Failed n={runs.failed} /> ·{' '}
+        {c('status.refused')}: {fmt(runs.refused)} · {c('status.skipped')}: {fmt(runs.skipped)} · <LastRun last={report.last_run} />
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-slate-200">
               <th className={rowHead} />
-              <th className={th}>Found</th>
-              <th className={th}>Deleted</th>
-              <th className={th}>Failed</th>
-              <th className={th}>Avg ms</th>
-              <th className={th}>p50 ms</th>
-              <th className={th}>p90 ms</th>
-              <th className={th}>Max ms</th>
-              <th className={th}>Total ms</th>
+              <th className={th}>{c('columns.found')}</th>
+              <th className={th}>{c('columns.deleted')}</th>
+              <th className={th}>{c('columns.failed')}</th>
+              <th className={th}>{c('columns.avgMs')}</th>
+              <th className={th}>{c('columns.p50Ms')}</th>
+              <th className={th}>{c('columns.p90Ms')}</th>
+              <th className={th}>{c('columns.maxMs')}</th>
+              <th className={th}>{c('columns.totalMs')}</th>
             </tr>
           </thead>
           <tbody>
@@ -78,7 +85,7 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
               const e: CleanupEntity = report[entity];
               return (
                 <tr key={entity} className="border-b border-slate-100">
-                  <th scope="row" className={rowHead}>{label}</th>
+                  <th scope="row" className={rowHead}>{c(`rows.${label}`)}</th>
                   <td className={td}>{fmt(e.found)}</td>
                   <td className={td}>{fmt(e.ok)}</td>
                   <td className={td}><Failed n={e.failed} /></td>
@@ -87,7 +94,7 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
               );
             })}
             <tr>
-              <th scope="row" className={rowHead}>Whole run</th>
+              <th scope="row" className={rowHead}>{c('rows.wholeRun')}</th>
               <td className={td} colSpan={3} />
               <TimeCells s={report.run_ms} />
             </tr>
@@ -99,10 +106,10 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
           <thead>
             <tr className="border-b border-slate-200">
               <th className={rowHead} />
-              <th className={th}>Avg</th>
-              <th className={th}>p50</th>
-              <th className={th}>p90</th>
-              <th className={th}>Max</th>
+              <th className={th}>{c('columns.avg')}</th>
+              <th className={th}>{c('columns.p50')}</th>
+              <th className={th}>{c('columns.p90')}</th>
+              <th className={th}>{c('columns.max')}</th>
             </tr>
           </thead>
           <tbody>
@@ -110,7 +117,7 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
               const s = report[entity].per_user;
               return (
                 <tr key={entity}>
-                  <th scope="row" className={rowHead}>{label}</th>
+                  <th scope="row" className={rowHead}>{c(`rows.${label}`)}</th>
                   <td className={td}>{fmt(s.avg)}</td>
                   <td className={td}>{fmt(s.p50)}</td>
                   <td className={td}>{fmt(s.p90)}</td>
@@ -123,8 +130,8 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
       )}
       {view.storageCalls && (
         <p className="text-[11px] text-slate-400 mt-2">
-          Storage calls: {report.storage_calls.ok} ok, <Failed n={report.storage_calls.failed} /> failed.
-          An image's time is its batch's time divided by the images in the batch.
+          {c('storageCalls')}: {c('status.ok')}: {fmt(report.storage_calls.ok)} · {c('status.failed')}:{' '}
+          <Failed n={report.storage_calls.failed} />. {c('imageTime')}
         </p>
       )}
     </Card>

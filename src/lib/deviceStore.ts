@@ -8,7 +8,7 @@
  *
  * Two scopes, matching the browser's two lifetimes:
  *   - session: cleared when the tab/app closes (e.g. auth session, one-off UI flags).
- *   - local:   persists across launches (e.g. remembered user id, theme, onboarding seen).
+ *   - local:   persists across launches (e.g. remembered user id, theme, language, onboarding seen).
  *
  * Every call is wrapped: storage can throw (private mode, disabled storage, quota),
  * and `window` may be absent. Reads return null on failure; writes/removes no-op.
@@ -84,9 +84,9 @@ const ADMIN_LAST_INPUT = 'tzipur_admin_last_input';
  * purpose. user_id and nickname go too, now that the nickname-and-code screen
  * (SIGN 3.4) that read them is gone (SIGN section 10).
  */
-const KEPT_ON_LOGOUT: ReadonlySet<string> = new Set([KNOWN_USER, 'has_seen_onboarding', 'theme']);
+const KEPT_ON_LOGOUT: ReadonlySet<string> = new Set([KNOWN_USER, 'has_seen_onboarding', 'theme', 'language']);
 /** What deleting the account leaves (ACC 2.6): device preferences only. */
-const KEPT_AFTER_DELETION: ReadonlySet<string> = new Set(['has_seen_onboarding', 'theme']);
+const KEPT_AFTER_DELETION: ReadonlySet<string> = new Set(['has_seen_onboarding', 'theme', 'language']);
 
 /** The registration children draft is dropped after 7 days (SEC-28). */
 export const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;

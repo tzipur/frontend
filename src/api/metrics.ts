@@ -3,11 +3,12 @@ import { getMetrics } from './admin';
 // F-D metrics report. Mirrors app/services/metrics.py:build_report.
 export interface Series { period: string; count: number; }
 
-export interface MetricsReport {
-  window: { from: string; to: string };
-  generated_at: string;
+/** The report's topics. A report holds the topics it was asked for. */
+export interface MetricsTopics {
   users: {
     total: number;
+    /** Who joined inside the window; absent from a backend before 2026-12-31. */
+    new?: number;
     parents: number;
     pt_parents: number;
     spouses: number;
@@ -59,9 +60,20 @@ export interface MetricsReport {
     avg_interests_per_child: number;
     parents_with_interests: number;
   };
-  // Optional: a backend from before the cleanup metrics has no such topic.
-  cleanup?: Record<CleanupJob, CleanupJobReport>;
+  cleanup: Record<CleanupJob, CleanupJobReport>;
 }
+
+export type MetricsTopic = keyof MetricsTopics;
+
+/**
+ * The window every number honours (totals as of its end), and the topics
+ * asked for. A topic can still be missing: cleanup until sql/cleanup_runs.sql
+ * has run.
+ */
+export type MetricsReport = {
+  window: { from: string; to: string };
+  generated_at: string;
+} & Partial<MetricsTopics>;
 
 // The jobs that delete data (app/enums.py CleanupJob).
 export type CleanupJob =
@@ -104,6 +116,10 @@ export interface CleanupJobReport {
  * (the Supabase JWT with a fresh authenticator code, ADM 2.2). It replaced the
  * shared X-Metrics-Secret.
  */
-export function fetchMetrics(from?: string, to?: string) {
-  return getMetrics<MetricsReport>({ from, to });
+export function fetchMetrics(query: { from?: string; to?: string; topics?: MetricsTopic[] } = {}) {
+  return getMetrics<MetricsReport>({
+    from: query.from || undefined,
+    to: query.to || undefined,
+    topics: query.topics,
+  });
 }

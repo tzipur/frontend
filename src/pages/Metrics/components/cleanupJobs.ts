@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import type { CleanupJob } from '../../../api/metrics';
 
 /**
@@ -11,10 +12,12 @@ import type { CleanupJob } from '../../../api/metrics';
 export type Entity = 'users' | 'stories' | 'images';
 
 export interface JobView {
+  /** The job; its title is metrics.cleanup.jobs.<job>. */
   job: CleanupJob;
-  title: string;
   schedule: string;
+  /** Its table's rows: what each counts, and its name under metrics.cleanup.rows. */
   rows: [Entity, string][];
+  /** Its per-user table's rows, named the same way. */
   perUser: [('stories' | 'images'), string][];
   storageCalls?: boolean;
 }
@@ -22,44 +25,39 @@ export interface JobView {
 export const CLEANUP_JOBS: JobView[] = [
   {
     job: 'guest_story_ttl',
-    title: 'Guest stories older than 7 days',
     schedule: '03:30 UTC',
-    rows: [['stories', 'Stories']],
-    perUser: [['stories', 'Stories per guest family']],
+    rows: [['stories', 'stories']],
+    perUser: [['stories', 'storiesPerGuestFamily']],
   },
   {
     job: 'story_cleanup',
-    title: 'Deleted, failed and expired stories',
     schedule: '03:45 UTC',
-    rows: [['stories', 'Stories']],
+    rows: [['stories', 'stories']],
     perUser: [],
   },
   {
     job: 'guest_inactivity',
-    title: 'Guests inactive for 30 days',
     schedule: '04:00 UTC',
-    rows: [['users', 'Guests'], ['stories', 'Stories']],
-    perUser: [['stories', 'Stories per guest']],
+    rows: [['users', 'guests'], ['stories', 'stories']],
+    perUser: [['stories', 'storiesPerGuest']],
   },
   {
     job: 'storage_sweep',
-    title: 'Storage sweep (images of deleted stories)',
     schedule: '04:03 UTC',
-    rows: [['users', 'Family folders'], ['stories', 'Story folders'], ['images', 'Images']],
-    perUser: [['images', 'Images per family folder']],
+    rows: [['users', 'familyFolders'], ['stories', 'storyFolders'], ['images', 'images']],
+    perUser: [['images', 'imagesPerFamilyFolder']],
     storageCalls: true,
   },
   {
     job: 'unfinished_registration',
-    title: 'Unfinished registrations (day 7)',
     schedule: '04:30 UTC',
-    rows: [['users', 'People'], ['stories', 'Stories']],
-    perUser: [['stories', 'Stories per person']],
+    rows: [['users', 'people'], ['stories', 'stories']],
+    perUser: [['stories', 'storiesPerPerson']],
   },
 ];
 
 /** A number for a table cell: up to 2 decimals below 10, whole above; "—" for none. */
 export function fmt(v: number | null | undefined): string {
   if (v === null || v === undefined) return '—';
-  return v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 10 ? 2 : 0 });
+  return v.toLocaleString(i18n.resolvedLanguage || 'he', { maximumFractionDigits: Math.abs(v) < 10 ? 2 : 0 });
 }

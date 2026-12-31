@@ -92,9 +92,15 @@
         "נותנים לדמיון לקרום צורה",
         "מרכיבים את התמונות",
         "ממש עוד רגע..."
-      ]
+      ],
+      "viewStory": "צפייה בסיפור"
     },
-    "generateError": "שגיאה ביצירת הסיפור."
+    "generateError": "שגיאה ביצירת הסיפור.",
+    "selectChildPlaceholder": "ללא שיוך לילד ספציפי",
+    "selectTrackPlaceholder": "בחירת רגש (אופציונלי)",
+    "safetyAlert": {
+      "close": "הבנתי, תודה"
+    }
   },
   "preview": {
     "title": "תצוגה מקדימה ועריכה",
@@ -120,7 +126,9 @@
     "warningMessage": "ישנן בקשות עריכה שעדיין לא נשלחו. במעבר לקריאה, ההערות לא ייכללו.",
     "warningCancel": "חזרה",
     "warningConfirm": "המשך לקריאה",
-    "editError": "שגיאה בעדכון הסיפור"
+    "editError": "שגיאה בעדכון הסיפור",
+    "editStoryTitle": "עריכת הסיפור",
+    "storyContent": "תוכן הסיפור"
   },
   "reading": {
     "notFound": "הסיפור לא נמצא",
@@ -607,6 +615,7 @@
     "children": "הילדים שלי",
     "noChildren": "עוד לא הוספתם ילדים",
     "details": "פרטי החשבון",
+    "preferences": "העדפות",
     "changeEmail": "שינוי אימייל",
     "changePassword": "שינוי סיסמה",
     "delete": "מחיקת החשבון",
@@ -667,6 +676,9 @@
       "E93": "זו הכתובת הנוכחית. הזינו כתובת אחרת",
       "E94": "לא הגיעו קודים? כדאי לבדוק בתיקיית הספאם. אם הכתובת החדשה כבר רשומה בציפור, לא יישלח קוד. אפשר לחזור ולבחור כתובת אחרת."
     }
+  },
+  "language": {
+    "label": "שפה"
   },
   "contact": {
     "title": "צור קשר",
@@ -760,7 +772,8 @@
       "label": "ניווט הניהול",
       "users": "משתמשים",
       "faults": "תקלות",
-      "metrics": "מדדים",
+      "metrics": "מדדי שימוש",
+      "operations": "מדדי תפעול",
       "home": "לדף הראשי"
     },
     "signOut": "יציאה",
@@ -907,6 +920,146 @@
       "E97": "המשתמש נמחק או נמצא בתהליך מחיקה",
       "E98": "אי אפשר לחסום או למחוק חשבון של מנהל",
       "E99": "הפעולה נכשלה. נסו שוב"
+    }
+  },
+  "metrics": {
+    "window": "טווח: {{from}} עד {{to}}",
+    "generated": "עודכן {{time}}",
+    "refresh": "רענון",
+    "loading": "טוענים…",
+    "unavailable": "המדדים האלה עוד לא זמינים בשרת.",
+    "empty": "אין נתונים בטווח הזה.",
+    "overTime": "{{label}} לאורך זמן",
+    "range": {
+      "pageDates": "תאריכי הדף",
+      "sectionDates": "תאריכי {{section}}",
+      "from": "מתאריך",
+      "to": "עד תאריך",
+      "usePage": "חזרה לתאריכי הדף"
+    },
+    "granularity": {
+      "label": "חלוקה",
+      "daily": "יומי",
+      "weekly": "שבועי",
+      "monthly": "חודשי"
+    },
+    "usage": {
+      "title": "מדדי שימוש"
+    },
+    "operations": {
+      "title": "מדדי תפעול"
+    },
+    "users": {
+      "title": "משתמשים",
+      "total": "כל המשתמשים",
+      "new": "הצטרפו בטווח",
+      "ptParents": "הורים מתמודדים",
+      "spouses": "בני זוג",
+      "children": "ילדים",
+      "registered": "רשומים",
+      "guests": "אורחים",
+      "newUsers": "משתמשים חדשים"
+    },
+    "activity": {
+      "title": "פעילות",
+      "note": "קירוב: משתמש פעיל הוא מי שיצר או קרא סיפור, עד שתהיה מדידה של פתיחת האפליקציה.",
+      "daily": "משתמשים פעילים ביום",
+      "weekly": "משתמשים פעילים בשבוע"
+    },
+    "generation": {
+      "title": "יצירת סיפורים",
+      "requests": "בקשות",
+      "storiesEdited": "סיפורים שנערכו",
+      "totalEdits": "עריכות",
+      "avgEdits": "עריכות לבקשה בממוצע",
+      "avgChapters": "פרקים בממוצע",
+      "avgChars": "תווים בממוצע",
+      "freeText": "עם טקסט חופשי",
+      "requestsHint": "בקשות",
+      "tagUses": "שימושים בתגיות מהירות",
+      "requestsChart": "בקשות",
+      "tags": "תגיות מהירות",
+      "unmapped": "שימושים בתגיות לא מוכרות: {{count}}",
+      "age": "גיל הילד",
+      "knownAge": "בקשות עם גיל ידוע: {{count}}",
+      "funnel": {
+        "title": "תוצאות הבקשות",
+        "completed": "הושלמו",
+        "open": "פתוחות",
+        "blocked": "נחסמו",
+        "failed": "נכשלו"
+      }
+    },
+    "engagement": {
+      "title": "קריאה ומעורבות",
+      "reads": "קריאות",
+      "distinct": "סיפורים שנקראו",
+      "tipOpens": "פתיחות של טיפ להורה",
+      "tipParents": "הורים שפתחו טיפ",
+      "perStory": "קריאות לסיפור (10 המובילים)"
+    },
+    "safety": {
+      "title": "בטיחות",
+      "blocked": "חסימות",
+      "byGuardrail": "חסימות לפי סוג",
+      "redLine": "קו אדום",
+      "contentSafety": "בטיחות תוכן",
+      "unknown": "לא ידוע"
+    },
+    "interests": {
+      "title": "תחומי עניין",
+      "children": "ילדים",
+      "childrenWith": "ילדים עם תחומי עניין",
+      "avgPerChild": "תחומי עניין לילד בממוצע",
+      "parentsWith": "הורים עם תחומי עניין"
+    },
+    "cleanup": {
+      "title": "ניקוי נתונים",
+      "runs": "ריצות",
+      "neverRan": "לא רץ בטווח הזה",
+      "lastRun": "ריצה אחרונה: {{time}} ·",
+      "status": {
+        "ok": "הצליחו",
+        "failed": "נכשלו",
+        "refused": "נעצרו",
+        "skipped": "דולגו"
+      },
+      "storageCalls": "קריאות לאחסון",
+      "imageTime": "הזמן של תמונה הוא זמן המנה שלה חלקי מספר התמונות במנה.",
+      "jobs": {
+        "guest_story_ttl": "סיפורי אורחים בני יותר מ-7 ימים",
+        "story_cleanup": "סיפורים שנמחקו, נכשלו או פגו",
+        "guest_inactivity": "אורחים שלא נכנסו 30 יום",
+        "storage_sweep": "ניקוי האחסון (תמונות של סיפורים שנמחקו)",
+        "unfinished_registration": "הרשמות שלא הושלמו (יום 7)"
+      },
+      "rows": {
+        "stories": "סיפורים",
+        "guests": "אורחים",
+        "familyFolders": "תיקיות משפחה",
+        "storyFolders": "תיקיות סיפור",
+        "images": "תמונות",
+        "people": "אנשים",
+        "wholeRun": "כל הריצה",
+        "storiesPerGuestFamily": "סיפורים למשפחת אורחים",
+        "storiesPerGuest": "סיפורים לאורח",
+        "imagesPerFamilyFolder": "תמונות לתיקיית משפחה",
+        "storiesPerPerson": "סיפורים לאדם"
+      },
+      "columns": {
+        "found": "נמצאו",
+        "deleted": "נמחקו",
+        "failed": "נכשלו",
+        "avgMs": "ממוצע (ms)",
+        "p50Ms": "חציון (ms)",
+        "p90Ms": "p90 (ms)",
+        "maxMs": "מרבי (ms)",
+        "totalMs": "סה״כ (ms)",
+        "avg": "ממוצע",
+        "p50": "חציון",
+        "p90": "p90",
+        "max": "מרבי"
+      }
     }
   }
 }

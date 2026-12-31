@@ -30,7 +30,6 @@ export default function IosInstallBanner() {
           exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.25 }}
           className="fixed top-0 inset-x-0 z-50 bg-tzipur-cream/90 text-[14px] text-tzipur-brown/70 py-1 flex items-center justify-center gap-x-1.5 leading-none shadow-sm"
-          dir="rtl"
         >
           {t('components.installBanner.text')}
           <Share size={14} className="text-blue-500 mb-0.5" />

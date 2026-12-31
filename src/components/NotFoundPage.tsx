@@ -10,7 +10,6 @@ export default function NotFoundPage() {
   const { t } = useTranslation();
   return (
     <main
-      dir="rtl"
       className="flex min-h-[60dvh] flex-1 flex-col items-center justify-center gap-4 bg-tzipur-cream p-6 text-center text-tzipur-brown"
     >
       <div className="flex h-20 w-20 items-center justify-center rounded-full border border-tzipur-border bg-tzipur-surface text-tzipur-muted">

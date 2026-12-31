@@ -46,7 +46,7 @@ export function ChildSelectorDropdown({
         >
           <span>
             {selectedChild === '' 
-              ? t('creation.selectChildPlaceholder', 'ללא שיוך לילד ספציפי') 
+              ? t('creation.selectChildPlaceholder') 
               : (childrenList.find(c => c.id === selectedChild)?.nickname || '')}
           </span>
           <ChevronDown 
@@ -73,13 +73,13 @@ export function ChildSelectorDropdown({
                   trigger.current?.focus();
                   onChooseGeneral?.();
                 }}
-                className={`px-5 py-3 text-right w-full transition-colors ${
+                className={`px-5 py-3 text-start w-full transition-colors ${
                   selectedChild === '' 
                     ? 'bg-tzipur-sky/10 text-tzipur-sky font-bold' 
                     : 'text-tzipur-brown hover:bg-tzipur-cream font-medium'
                 }`}
               >
-                {t('creation.selectChildPlaceholder', 'ללא שיוך לילד ספציפי')}
+                {t('creation.selectChildPlaceholder')}
               </button>
               {childrenList.map((child) => (
                 <button
@@ -88,7 +88,7 @@ export function ChildSelectorDropdown({
                     setSelectedChild(child.id);
                     setIsDropdownOpen(false);
                   }}
-                  className={`px-5 py-3 text-right w-full transition-colors ${
+                  className={`px-5 py-3 text-start w-full transition-colors ${
                     selectedChild === child.id 
                       ? 'bg-tzipur-sky/10 text-tzipur-sky font-bold' 
                       : 'text-tzipur-brown hover:bg-tzipur-cream font-medium'

@@ -161,9 +161,10 @@ export function listFaults(params: { period: FaultPeriod; kind?: FaultKind; page
 }
 
 /** MET's report, behind the same admin check (GET /admin/metrics). */
-export function getMetrics<T>(params: { from?: string; to?: string }) {
+export function getMetrics<T>(params: { from?: string; to?: string; topics?: string[] }) {
   const query: Record<string, string> = {};
   if (params.from) query.from = params.from;
   if (params.to) query.to = params.to;
+  if (params.topics?.length) query.topics = params.topics.join(',');
   return adminCall('page', () => api.get<T>('/admin/metrics', { ...options(), params: query }));
 }

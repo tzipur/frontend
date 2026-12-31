@@ -35,15 +35,15 @@ describe('CleanupCards', () => {
   it('shows one card per job, in the order they run', () => {
     const cleanup = Object.fromEntries(CLEANUP_JOBS.map((v) => [v.job, report()]));
     render(<CleanupCards cleanup={cleanup} />);
-    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.replace(/[\u2066\u2069]/g, ''));
     expect(titles).toEqual([
-      'Guest stories older than 7 days · 03:30 UTC',
-      'Deleted, failed and expired stories · 03:45 UTC',
-      'Guests inactive for 30 days · 04:00 UTC',
-      'Storage sweep (images of deleted stories) · 04:03 UTC',
-      'Unfinished registrations (day 7) · 04:30 UTC',
+      'סיפורי אורחים בני יותר מ-7 ימים · 03:30 UTC',
+      'סיפורים שנמחקו, נכשלו או פגו · 03:45 UTC',
+      'אורחים שלא נכנסו 30 יום · 04:00 UTC',
+      'ניקוי האחסון (תמונות של סיפורים שנמחקו) · 04:03 UTC',
+      'הרשמות שלא הושלמו (יום 7) · 04:30 UTC',
     ]);
-    expect(screen.getAllByText(/never ran in this window/)).toHaveLength(5);
+    expect(screen.getAllByText(/לא רץ בטווח הזה/)).toHaveLength(5);
   });
 
   it('shows the counts, the times and the last run of a job', () => {
@@ -55,14 +55,14 @@ describe('CleanupCards', () => {
         storage_calls: { ok: 2, failed: 1 },
       }),
     }} />);
-    const row = screen.getByRole('row', { name: /^Images 12/ });
+    const row = screen.getByRole('row', { name: /^תמונות 12/ });
     expect(within(row).getAllByRole('cell').map((c) => c.textContent))
       .toEqual(['12', '10', '2', '0.5', '0.5', '0.5', '0.5', '1']);
     expect(screen.getByText(/2026-12-24 04:03 UTC/)).toBeInTheDocument();
-    expect(screen.getByText('refused')).toBeInTheDocument();
+    expect(screen.getByText('נעצרו')).toBeInTheDocument();
     expect(screen.getByText(/too_many_orphans/)).toBeInTheDocument();
-    expect(screen.getByText(/Storage calls: 2 ok/)).toBeInTheDocument();
-    expect(screen.getByRole('row', { name: /^Images per family folder/ })).toHaveTextContent('4');
+    expect(screen.getByText(/קריאות לאחסון: הצליחו: 2/)).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /^תמונות לתיקיית משפחה/ })).toHaveTextContent('4');
   });
 
   it('shows no per-user table for a job that has none', () => {
@@ -73,6 +73,6 @@ describe('CleanupCards', () => {
   it('leaves out a job the backend did not report', () => {
     render(<CleanupCards cleanup={{ guest_inactivity: report() }} />);
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1);
-    expect(screen.queryByText(/Storage calls/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/קריאות לאחסון/)).not.toBeInTheDocument();
   });
 });

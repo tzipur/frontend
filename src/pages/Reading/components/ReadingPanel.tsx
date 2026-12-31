@@ -110,14 +110,14 @@ export default function ReadingPanel({
 
             {/* The page arrows, each with a small הקודם / הבא above it, and the page
                 number between them (mockup 34). In RTL the previous page is on the
-                right. The name adds "page" for screen readers. */}
+                right; in English the arrows turn round. The name adds "page" for screen readers. */}
             <div className="relative z-20 shrink-0 flex items-end justify-between px-2 pt-2">
               <PageArrow
                 label={t('reading.prev')}
                 name={t('reading.prevPage')}
                 onClick={goPrev}
                 hidden={isFirstPage}
-                icon={<ChevronRight size={28} strokeWidth={2} aria-hidden="true" />}
+                icon={<ChevronRight size={28} strokeWidth={2} aria-hidden="true" className="ltr:-scale-x-100" />}
               />
               <span className="pb-3 text-tzipur-brown/60 font-sans font-medium text-base">
                 {currentPageIndex + 1}
@@ -127,7 +127,7 @@ export default function ReadingPanel({
                 name={t('reading.nextPage')}
                 onClick={goNext}
                 hidden={isLastPage}
-                icon={<ChevronLeft size={28} strokeWidth={2} aria-hidden="true" />}
+                icon={<ChevronLeft size={28} strokeWidth={2} aria-hidden="true" className="ltr:-scale-x-100" />}
               />
             </div>
           </div>

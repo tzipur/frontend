@@ -109,10 +109,20 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     const nav = screen.getByRole('navigation', { name: t('admin.nav.label') });
     expect(nav).toHaveTextContent(t('admin.nav.users'));
     expect(nav).toHaveTextContent(t('admin.nav.faults'));
-    expect(nav).toHaveTextContent(t('admin.nav.metrics'));
+    expect(screen.getByRole('link', { name: t('admin.nav.metrics') })).toHaveAttribute('href', '/admin/metrics');
+    expect(screen.getByRole('link', { name: t('admin.nav.operations') })).toHaveAttribute('href', '/admin/operations');
     expect(nav).toHaveTextContent('staff@example.com');
     expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
     expect(screen.getByTestId('can-call')).toHaveTextContent('true');
+  });
+
+  it('lets staff choose the language, and turns the frame round for it', async () => {
+    await renderAdmin(adminSession());
+    const nav = screen.getByRole('navigation', { name: t('admin.nav.label') });
+    expect(nav.parentElement).toHaveAttribute('dir', 'rtl');
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(screen.getByRole('navigation', { name: 'Admin navigation' }).parentElement).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByRole('link', { name: 'Usage metrics' })).toBeInTheDocument();
   });
 
   const pressHome = () => act(async () => void fireEvent.click(screen.getByRole('link', { name: t('admin.nav.home') })));

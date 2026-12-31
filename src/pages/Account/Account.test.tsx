@@ -35,6 +35,13 @@ describe('My account (08)', () => {
     expect(mocks.useFamilyChildren).toHaveBeenCalledWith(true);
   });
 
+  it('lets the parent choose the language, named by its row', () => {
+    renderPage(<AccountPage />, { path: '/account', auth: parent });
+    expect(screen.getByRole('heading', { name: t('account.preferences') })).toBeInTheDocument();
+    const picker = screen.getByRole('group', { name: t('language.label') });
+    expect(picker).toContainElement(screen.getByRole('button', { name: 'English' }));
+  });
+
   it('has no delete row for a staff account: it is removed by hand (ADM 2.9)', () => {
     const staff = { user: { email: 'staff@example.com', is_anonymous: false, app_metadata: { role: 'admin' } } } as never;
     renderPage(<AccountPage />, { path: '/account', auth: { ...parent, session: staff } });

@@ -1,8 +1,9 @@
 import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Lock, LogOut, Mail, Trash2, User, Users } from 'lucide-react';
+import { Languages, Lock, LogOut, Mail, Trash2, User, Users } from 'lucide-react';
 import { useFamilyChildren } from '../../api';
 import { ListCard, ListRow } from '../../components/ListCard';
+import LanguagePicker from '../../components/LanguagePicker';
 import Page from '../../components/Page';
 import { useAuth } from '../../hooks/useAuth';
 import { useOpenLogout } from '../../layouts/shell';
@@ -13,8 +14,8 @@ const icon = (Glyph: typeof User) => <Glyph className="h-5 w-5" strokeWidth={1.8
 
 /**
  * My account (08, PROF 3.3): who is signed in, the children (KIDS 14), the
- * account's email and password (ACC 11, 12), log out (10), and deleting the
- * account (13a) apart at the bottom.
+ * account's email and password (ACC 11, 12), log out (10), the language, and
+ * deleting the account (13a) apart at the bottom.
  */
 export default function AccountPage() {
   const { t } = useTranslation();
@@ -69,6 +70,15 @@ export default function AccountPage() {
         <ListRow icon={icon(Mail)} label={t('account.changeEmail')} to="/account/email" />
         <ListRow icon={icon(Lock)} label={t('account.changePassword')} to="/account/password" />
         <ListRow icon={icon(LogOut)} label={t('menu.logout')} onClick={openLogout} />
+      </ListCard>
+
+      <h2 className="px-1 text-xs font-bold text-tzipur-muted">{t('account.preferences')}</h2>
+      <ListCard>
+        <li className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-tzipur-brown">
+          <span aria-hidden="true" className="text-tzipur-sky">{icon(Languages)}</span>
+          <span id="account-language" className="min-w-0 flex-1 truncate">{t('language.label')}</span>
+          <LanguagePicker labelledBy="account-language" />
+        </li>
       </ListCard>
 
       {/* A staff account's family stays with the staff account, which is removed by hand (ADM 2.9). */}
