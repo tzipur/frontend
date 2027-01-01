@@ -10,7 +10,6 @@ import { logOutAndReload, signOutOnDevice } from '../../lib/account';
 import { sessionLost } from '../../lib/apiCall';
 import { adminIdleExpired, hasFreshCode, isAdminSession, loginFor, mfaFor } from '../../lib/admin';
 import NotFoundPage from '../../components/NotFoundPage';
-import LanguagePicker from '../../components/LanguagePicker';
 import OfflineBanner from '../Register/components/OfflineBanner';
 import { useCooldown } from '../Register/hooks/useCooldown';
 import { notifyError } from '../Register/lib/notify';
@@ -190,9 +189,6 @@ export default function AdminLayout() {
                 )}
                 {t('admin.nav.home')}
               </a>
-              <div className="px-2 py-1">
-                <LanguagePicker compact />
-              </div>
               <div className="flex flex-col gap-1 px-2 text-[11px] text-tzipur-muted">
                 <span dir="ltr" className="truncate text-end" title={email}>
                   {email}

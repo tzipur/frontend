@@ -39,6 +39,21 @@ describe('MenuDrawer (24, 09)', () => {
     expect(screen.queryByText(t('menu.guest.title'))).not.toBeInTheDocument();
   });
 
+  it('lets a parent choose the language, and a guest not yet (PROF 3.3)', () => {
+    open(true);
+    const picker = screen.getByRole('group', { name: t('language.label') });
+    expect(screen.getByRole('button', { name: 'עברית' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
+    expect(onChoose).not.toHaveBeenCalled();
+    expect(picker).toBeInTheDocument();
+  });
+
+  it('has no language choice in the guest menu', () => {
+    open(false);
+    expect(screen.queryByRole('group', { name: t('language.label') })).not.toBeInTheDocument();
+  });
+
   it('shows a guest the register card, and no account or logout', () => {
     open(false, '/create');
     expect(item(t('menu.guest.register'))).toHaveFocus();

@@ -17,9 +17,9 @@ const STATUS_COLOR: Record<string, string> = {
   skipped: STATUS.neutral,
 };
 
-const th = 'text-end font-medium text-slate-500 px-2 py-1 whitespace-nowrap';
+const th = 'text-end font-medium text-tzipur-muted px-2 py-1 whitespace-nowrap';
 const td = 'text-end tabular-nums px-2 py-1 whitespace-nowrap';
-const rowHead = 'text-start font-medium text-slate-700 px-2 py-1 whitespace-nowrap';
+const rowHead = 'text-start font-medium text-tzipur-brown px-2 py-1 whitespace-nowrap';
 
 function Failed({ n }: { n: number }) {
   return <span className={n > 0 ? 'font-bold text-red-700' : undefined}>{fmt(n)}</span>;
@@ -46,7 +46,7 @@ function LastRun({ last }: { last: CleanupJobReport['last_run'] }) {
       <span className="inline-flex items-center gap-1">
         <span aria-hidden className="inline-block w-2 h-2 rounded-full"
           style={{ background: STATUS_COLOR[last.status] || STATUS.neutral }} />
-        <span className="font-medium text-slate-700">
+        <span className="font-medium text-tzipur-brown">
           {t(`metrics.cleanup.status.${last.status}`, { defaultValue: last.status })}
         </span>
       </span>
@@ -61,14 +61,14 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
   const { runs } = report;
   return (
     <Card title={`${c(`jobs.${view.job}`)} · ${ltr(view.schedule)}`}>
-      <p className="text-xs text-slate-500 mb-3">
+      <p className="text-xs text-tzipur-muted mb-3">
         {c('runs')}: {fmt(runs.total)} · {c('status.ok')}: {fmt(runs.ok)} · {c('status.failed')}: <Failed n={runs.failed} /> ·{' '}
         {c('status.refused')}: {fmt(runs.refused)} · {c('status.skipped')}: {fmt(runs.skipped)} · <LastRun last={report.last_run} />
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-slate-200">
+            <tr className="border-b border-tzipur-border">
               <th className={rowHead} />
               <th className={th}>{c('columns.found')}</th>
               <th className={th}>{c('columns.deleted')}</th>
@@ -84,7 +84,7 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
             {view.rows.map(([entity, label]) => {
               const e: CleanupEntity = report[entity];
               return (
-                <tr key={entity} className="border-b border-slate-100">
+                <tr key={entity} className="border-b border-tzipur-border">
                   <th scope="row" className={rowHead}>{c(`rows.${label}`)}</th>
                   <td className={td}>{fmt(e.found)}</td>
                   <td className={td}>{fmt(e.ok)}</td>
@@ -104,7 +104,7 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
       {view.perUser.length > 0 && (
         <table className="text-xs mt-3">
           <thead>
-            <tr className="border-b border-slate-200">
+            <tr className="border-b border-tzipur-border">
               <th className={rowHead} />
               <th className={th}>{c('columns.avg')}</th>
               <th className={th}>{c('columns.p50')}</th>
@@ -129,7 +129,7 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
         </table>
       )}
       {view.storageCalls && (
-        <p className="text-[11px] text-slate-400 mt-2">
+        <p className="text-[11px] text-tzipur-muted mt-2">
           {c('storageCalls')}: {c('status.ok')}: {fmt(report.storage_calls.ok)} · {c('status.failed')}:{' '}
           <Failed n={report.storage_calls.failed} />. {c('imageTime')}
         </p>

@@ -57,13 +57,13 @@ export function MetricsBoard({ title, sections }: { title: string; sections: Boa
   );
 
   return (
-    <div className="flex-1 rounded-xl bg-slate-50 text-slate-800">
+    <div className="flex-1 rounded-xl bg-tzipur-cream text-tzipur-brown">
       <div className="mx-auto max-w-5xl px-4 py-6">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
             {shared.data && (
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-tzipur-muted">
                 {t('metrics.window', { from: day(shared.data.window.from), to: day(shared.data.window.to) })}
                 {' · '}
                 {t('metrics.generated', { time: utcTime(shared.data.generated_at) })}
@@ -81,7 +81,7 @@ export function MetricsBoard({ title, sections }: { title: string; sections: Boa
               onClick={refresh}
               disabled={!canCall || shared.loading}
               aria-busy={shared.loading || undefined}
-              className="rounded bg-slate-800 px-3 py-1.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded bg-tzipur-sky px-3 py-1.5 text-sm font-medium text-white hover:bg-tzipur-sky-dark disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('metrics.refresh')}
             </button>
@@ -148,16 +148,16 @@ function BoardSectionView({
 
   let body: ReactNode;
   if (report && has) body = section.render(report, granularity);
-  else if (loading) body = <p className="text-sm text-slate-500">{t('metrics.loading')}</p>;
-  else if (report) body = <p className="text-sm text-slate-500">{t('metrics.unavailable')}</p>;
+  else if (loading) body = <p className="text-sm text-tzipur-muted">{t('metrics.loading')}</p>;
+  else if (report) body = <p className="text-sm text-tzipur-muted">{t('metrics.unavailable')}</p>;
 
   return (
     <section aria-labelledby={headingId} className="mb-10">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-2">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-tzipur-border pb-2">
         <div>
-          <h2 id={headingId} className="text-lg font-bold text-slate-800">{section.title}</h2>
+          <h2 id={headingId} className="text-lg font-bold text-tzipur-brown">{section.title}</h2>
           {own && mine.data && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-tzipur-muted">
               {t('metrics.window', { from: day(mine.data.window.from), to: day(mine.data.window.to) })}
             </p>
           )}
@@ -174,18 +174,18 @@ function BoardSectionView({
             <button
               type="button"
               onClick={onFollow}
-              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded border border-tzipur-border bg-tzipur-surface px-2 py-1 text-xs font-medium text-tzipur-brown hover:bg-tzipur-sand"
             >
               {t('metrics.range.usePage')}
             </button>
           )}
           {section.series && (
-            <label className="flex flex-col gap-1 text-xs text-slate-500">
+            <label className="flex flex-col gap-1 text-xs text-tzipur-muted">
               {t('metrics.granularity.label')}
               <select
                 value={granularity}
                 onChange={(e) => onGranularity(e.target.value as Granularity)}
-                className="rounded border border-slate-300 bg-white px-2 py-1 text-sm"
+                className="rounded border border-tzipur-border bg-tzipur-surface px-2 py-1 text-sm text-tzipur-brown"
               >
                 {GRANULARITIES.map((g) => (
                   <option key={g} value={g}>{t(`metrics.granularity.${g}`)}</option>
@@ -205,11 +205,11 @@ function BoardSectionView({
 /** From and To date fields, named as a group; an empty field has no limit. */
 function RangeFields({ label, range, onChange }: { label: string; range: DateRange; onChange: (range: DateRange) => void }) {
   const { t } = useTranslation();
-  const field = 'rounded border border-slate-300 bg-white px-2 py-1 text-sm';
+  const field = 'rounded border border-tzipur-border bg-tzipur-surface px-2 py-1 text-sm text-tzipur-brown';
   return (
     <fieldset className="flex items-end gap-2">
       <legend className="sr-only">{label}</legend>
-      <label className="flex flex-col gap-1 text-xs text-slate-500">
+      <label className="flex flex-col gap-1 text-xs text-tzipur-muted">
         {t('metrics.range.from')}
         <input
           type="date"
@@ -219,7 +219,7 @@ function RangeFields({ label, range, onChange }: { label: string; range: DateRan
           className={field}
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs text-slate-500">
+      <label className="flex flex-col gap-1 text-xs text-tzipur-muted">
         {t('metrics.range.to')}
         <input
           type="date"

@@ -45,7 +45,7 @@ export default function MetricsPage() {
       title: m('activity.title'),
       render: ({ activity: a }) => a && (
         <>
-          <p className="mb-3 text-xs text-slate-500">{m('activity.note')}</p>
+          <p className="mb-3 text-xs text-tzipur-muted">{m('activity.note')}</p>
           <div className="grid gap-4 md:grid-cols-2">
             <Card title={m('activity.daily')}><LineChart data={a.daily_active_users} label={m('activity.daily')} /></Card>
             <Card title={m('activity.weekly')}><LineChart data={a.weekly_active_users} label={m('activity.weekly')} /></Card>
@@ -86,14 +86,14 @@ export default function MetricsPage() {
                 .sort((a, b) => b[1] - a[1])
                 .map(([tag, value]) => ({ label: t(`creation.tracks.${tag}`, { defaultValue: tag }), value }))} />
               {gen.fast_tags.unmapped_uses > 0 && (
-                <p className="mt-2 text-[11px] text-slate-400">{m('generation.unmapped', { count: gen.fast_tags.unmapped_uses })}</p>
+                <p className="mt-2 text-[11px] text-tzipur-muted">{m('generation.unmapped', { count: gen.fast_tags.unmapped_uses })}</p>
               )}
             </Card>
             <Card title={m('generation.age')}>
               <BarList items={AGE_BUCKETS
                 .filter((b) => b in gen.target_age.buckets)
                 .map((b) => ({ label: b, value: gen.target_age.buckets[b] }))} />
-              <p className="mt-2 text-[11px] text-slate-400">{m('generation.knownAge', { count: gen.target_age.with_known_age })}</p>
+              <p className="mt-2 text-[11px] text-tzipur-muted">{m('generation.knownAge', { count: gen.target_age.with_known_age })}</p>
             </Card>
           </div>
         </>

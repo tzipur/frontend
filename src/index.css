@@ -19,6 +19,12 @@
   --color-tzipur-sky-dark: #4A7A9A;
   --color-tzipur-ok: #3F8F5E;
   --color-tzipur-warn: #C98A1B;
+  /* ── Chart marks (the metrics pages): one hue for magnitude, and the status colors ── */
+  --color-chart-seq: #2F6FB0;
+  --color-chart-good: #2E7D4F;
+  --color-chart-critical: #C2362F;
+  --color-chart-warning: #B7791F;
+  --color-chart-neutral: #64748B;
   /* ── Typography ── */
   --font-sans: 'Calibri', 'Arial', sans-serif;
   --font-serif: 'Calibri', 'Arial', sans-serif;
@@ -41,6 +47,17 @@
   --color-tzipur-sky-dark: #4A7A9A;
   --color-tzipur-ok: #5FB27E;
   --color-tzipur-warn: #E0A43A;
+  /* A step lighter, each at 4.6:1 or more on the dark surface. */
+  --color-chart-seq: #6AA3DC;
+  --color-chart-good: #5FB27E;
+  --color-chart-critical: #E5675F;
+  --color-chart-warning: #E0A43A;
+  --color-chart-neutral: #94A3B8;
+}
+
+/* The date fields' own calendar button and text follow dark mode (the metrics pages). */
+.dark input[type='date'] {
+  color-scheme: dark;
 }
 
 /*

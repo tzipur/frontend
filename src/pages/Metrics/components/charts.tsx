@@ -7,25 +7,25 @@ import type { Series } from '../../../api/metrics';
  * dependency). Design follows the dataviz method: magnitude uses a single
  * sequential hue; the generation funnel and safety guardrails use reserved
  * status colors, each paired with a text label (identity never color-alone);
- * values wear text inks, not the mark color. Light surface only. The bars
+ * values wear text inks, not the mark color. Every color is a theme token, so
+ * the charts follow dark mode with the rest of the app (index.css). The bars
  * follow the page's direction; a line chart runs left to right in every
  * language, as time does on a chart.
  */
 
-export const INK = '#1f2937';
-export const MUTED = '#6b7280';
-export const SEQ = '#2f6fb0'; // sequential magnitude hue (one hue)
+// CSS variables, so a color changes with the theme (index.css).
+export const SEQ = 'var(--color-chart-seq)'; // sequential magnitude hue (one hue)
 export const STATUS: Record<string, string> = {
-  good: '#2e7d4f',
-  critical: '#c2362f',
-  warning: '#b7791f',
-  neutral: '#64748b',
+  good: 'var(--color-chart-good)',
+  critical: 'var(--color-chart-critical)',
+  warning: 'var(--color-chart-warning)',
+  neutral: 'var(--color-chart-neutral)',
 };
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      {title && <h3 className="text-sm font-semibold text-slate-600 mb-3">{title}</h3>}
+    <div className="rounded-xl border border-tzipur-border bg-tzipur-surface p-4 shadow-sm">
+      {title && <h3 className="mb-3 text-sm font-semibold text-tzipur-muted">{title}</h3>}
       {children}
     </div>
   );
@@ -33,10 +33,10 @@ export function Card({ title, children }: { title?: string; children: ReactNode 
 
 export function StatTile({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div className="text-2xl font-bold text-slate-800 tabular-nums">{value}</div>
-      <div className="text-xs font-medium text-slate-500 mt-1">{label}</div>
-      {hint && <div className="text-[11px] text-slate-400 mt-0.5">{hint}</div>}
+    <div className="rounded-xl border border-tzipur-border bg-tzipur-surface p-4 shadow-sm">
+      <div className="text-2xl font-bold text-tzipur-brown tabular-nums">{value}</div>
+      <div className="mt-1 text-xs font-medium text-tzipur-muted">{label}</div>
+      {hint && <div className="mt-0.5 text-[11px] text-tzipur-muted">{hint}</div>}
     </div>
   );
 }
@@ -54,15 +54,15 @@ export function BarList({ items }: { items: BarItem[] }) {
     <div className="flex flex-col gap-2.5">
       {items.map((item) => (
         <div key={item.label} className="flex items-center gap-3">
-          <div className="w-32 shrink-0 text-xs text-slate-600 truncate" title={item.label}>{item.label}</div>
-          <div className="flex-1 h-5 bg-slate-100 rounded">
+          <div className="w-32 shrink-0 truncate text-xs text-tzipur-muted" title={item.label}>{item.label}</div>
+          <div className="h-5 flex-1 rounded bg-tzipur-border/60">
             <div
               className="h-5 rounded"
               style={{ width: `${(item.value / max) * 100}%`, backgroundColor: item.color || SEQ, minWidth: item.value > 0 ? 4 : 0 }}
               title={`${item.label}: ${item.value}`}
             />
           </div>
-          <div className="w-10 shrink-0 text-xs font-semibold text-slate-700 tabular-nums text-end">{item.value}</div>
+          <div className="w-10 shrink-0 text-end text-xs font-semibold text-tzipur-brown tabular-nums">{item.value}</div>
         </div>
       ))}
     </div>
@@ -96,24 +96,24 @@ export function LineChart({ data, label }: { data: Series[]; label: string }) {
     <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={t('metrics.overTime', { label })} direction="ltr" className="block">
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#e5e7eb" strokeWidth={1} />
-          <text x={padL - 6} y={y(t) + 3} textAnchor="end" fontSize={10} fill={MUTED}>{t}</text>
+          <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} strokeWidth={1} className="stroke-tzipur-border" />
+          <text x={padL - 6} y={y(t) + 3} textAnchor="end" fontSize={10} className="fill-tzipur-muted">{t}</text>
         </g>
       ))}
-      {n > 1 && <polyline points={points} fill="none" stroke={SEQ} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
+      {n > 1 && <polyline points={points} fill="none" style={{ stroke: SEQ }} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
       {data.map((d, i) => (
-        <circle key={d.period} cx={x(i)} cy={y(d.count)} r={4} fill={SEQ} stroke="#fff" strokeWidth={1.5}>
+        <circle key={d.period} cx={x(i)} cy={y(d.count)} r={4} style={{ fill: SEQ }} strokeWidth={1.5} className="stroke-tzipur-surface">
           <title>{`${d.period}: ${d.count}`}</title>
         </circle>
       ))}
       {/* First and last period labels only, to avoid crowding. */}
-      <text x={padL} y={H - 8} textAnchor="start" fontSize={10} fill={MUTED}>{data[0].period}</text>
-      {n > 1 && <text x={W - padR} y={H - 8} textAnchor="end" fontSize={10} fill={MUTED}>{data[n - 1].period}</text>}
+      <text x={padL} y={H - 8} textAnchor="start" fontSize={10} className="fill-tzipur-muted">{data[0].period}</text>
+      {n > 1 && <text x={W - padR} y={H - 8} textAnchor="end" fontSize={10} className="fill-tzipur-muted">{data[n - 1].period}</text>}
     </svg>
   );
 }
 
 export function Empty() {
   const { t } = useTranslation();
-  return <div className="text-sm text-slate-400 italic py-4">{t('metrics.empty')}</div>;
+  return <div className="py-4 text-sm italic text-tzipur-muted">{t('metrics.empty')}</div>;
 }

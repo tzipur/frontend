@@ -9,6 +9,7 @@ import { makeAuth, t } from '../../test/renderPage';
 import { adminSession } from '../../test/adminSession';
 import { ADMIN_IDLE_MS } from '../../lib/admin';
 import { deviceStore } from '../../lib/deviceStore';
+import { setLanguage } from '../../lib/language';
 import type { AdminFailure } from '../../api/admin';
 import type { AuthValue } from '../../test/renderPage';
 
@@ -116,11 +117,12 @@ describe('AdminLayout (ADM 2.1-2.3, 3.5)', () => {
     expect(screen.getByTestId('can-call')).toHaveTextContent('true');
   });
 
-  it('lets staff choose the language, and turns the frame round for it', async () => {
+  it('turns the frame round for the language chosen in the menu, and has no picker of its own', async () => {
     await renderAdmin(adminSession());
     const nav = screen.getByRole('navigation', { name: t('admin.nav.label') });
     expect(nav.parentElement).toHaveAttribute('dir', 'rtl');
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'English' })));
+    expect(screen.queryByRole('button', { name: 'English' })).not.toBeInTheDocument();
+    await act(async () => setLanguage('en'));
     expect(screen.getByRole('navigation', { name: 'Admin navigation' }).parentElement).toHaveAttribute('dir', 'ltr');
     expect(screen.getByRole('link', { name: 'Usage metrics' })).toBeInTheDocument();
   });

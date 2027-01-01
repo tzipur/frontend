@@ -2,12 +2,14 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode, type TouchEvent 
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Accessibility, BookOpen, CircleHelp, Download, FileText, House, Lightbulb, LogOut, MessageSquare, Moon, Plus, ShieldCheck, Sun,
+  Accessibility, BookOpen, CircleHelp, Download, FileText, House, Languages, Lightbulb, LogOut, MessageSquare, Moon, Plus, ShieldCheck,
+  Sun,
   User, X,
 } from 'lucide-react';
 import { tabbables, trapTab } from '../../lib/focusTrap';
 import { useDarkMode } from '../../hooks/useDarkMode';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
+import LanguagePicker from '../LanguagePicker';
 
 /** Where a menu item goes. `guestCreate` is the guest link of Landing (PROF 2.2). */
 export type MenuTarget = string | 'guestCreate' | 'logout';
@@ -194,6 +196,14 @@ export default function MenuDrawer({ registered, email, admin = false, onClose, 
         </nav>
 
         <div className="mt-auto flex flex-col gap-1 pt-2">
+          {/* The language (PROF 3.3), kept on the device; a guest has none to choose yet. */}
+          {registered && (
+            <div className="flex min-h-12 items-center gap-3 rounded-2xl px-3 text-start text-sm text-tzipur-brown">
+              {icon(Languages)}
+              <span id="menu-language" className="min-w-0 flex-1 truncate">{t('language.label')}</span>
+              <LanguagePicker labelledBy="menu-language" />
+            </div>
+          )}
           <button
             type="button"
             role="switch"
