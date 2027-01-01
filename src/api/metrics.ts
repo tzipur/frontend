@@ -107,7 +107,9 @@ export interface CleanupJobReport {
   last_run: { started_at: string; status: string; reason: string | null } | null;
   users: CleanupEntity;
   stories: CleanupEntity & { per_user: Summary };
-  images: CleanupEntity & { per_user: Summary };
+  // The images' size in bytes, found and removed (the storage sweep only).
+  // Missing from a backend older than 1 Jan 2027.
+  images: CleanupEntity & { per_user: Summary; bytes_found?: number; bytes_freed?: number };
   storage_calls: { ok: number; failed: number };
 }
 

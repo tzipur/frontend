@@ -1,5 +1,6 @@
 import i18n from 'i18next';
 import type { CleanupJob } from '../../../api/metrics';
+import { ltr } from './format';
 
 /**
  * The cleanup jobs the dashboard shows (app/enums.py CleanupJob), in the order
@@ -20,6 +21,8 @@ export interface JobView {
   /** Its per-user table's rows, named the same way. */
   perUser: [('stories' | 'images'), string][];
   storageCalls?: boolean;
+  /** Shows the space its deleted images freed. */
+  spaceFreed?: boolean;
 }
 
 export const CLEANUP_JOBS: JobView[] = [
@@ -47,6 +50,7 @@ export const CLEANUP_JOBS: JobView[] = [
     rows: [['users', 'familyFolders'], ['stories', 'storyFolders'], ['images', 'images']],
     perUser: [['images', 'imagesPerFamilyFolder']],
     storageCalls: true,
+    spaceFreed: true,
   },
   {
     job: 'unfinished_registration',
@@ -60,4 +64,19 @@ export const CLEANUP_JOBS: JobView[] = [
 export function fmt(v: number | null | undefined): string {
   if (v === null || v === undefined) return '—';
   return v.toLocaleString(i18n.resolvedLanguage || 'he', { maximumFractionDigits: Math.abs(v) < 10 ? 2 : 0 });
+}
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
+
+/** A size in bytes, in 1024 steps: "3.2 MB", left to right inside Hebrew; "—" for none. */
+export function fmtBytes(v: number | null | undefined): string {
+  if (v === null || v === undefined) return '—';
+  let size = v;
+  let unit = 0;
+  while (size >= 1024 && unit < BYTE_UNITS.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  const n = size.toLocaleString(i18n.resolvedLanguage || 'he', { maximumFractionDigits: unit ? 1 : 0 });
+  return ltr(`${n} ${BYTE_UNITS[unit]}`);
 }

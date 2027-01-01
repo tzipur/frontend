@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import type { CleanupJobReport, Summary } from '../../../api/metrics';
 import { CleanupCards } from './cleanup';
-import { CLEANUP_JOBS, fmt } from './cleanupJobs';
+import { CLEANUP_JOBS, fmt, fmtBytes } from './cleanupJobs';
 
 const none: Summary = { count: 0, total: 0, avg: null, p50: null, p90: null, max: null };
 const some = (avg: number): Summary => ({ count: 2, total: avg * 2, avg, p50: avg, p90: avg, max: avg });
@@ -28,6 +28,20 @@ describe('fmt', () => {
   it('keeps 2 decimals below 10 and none above', () => {
     expect(fmt(0.354)).toBe('0.35');
     expect(fmt(1234.567)).toBe('1,235');
+  });
+});
+
+describe('fmtBytes', () => {
+  const plain = (s: string) => s.replace(/[\u2066\u2069]/g, '');
+  it('shows a dash for no value', () => {
+    expect(fmtBytes(undefined)).toBe('—');
+  });
+  it('steps up by 1024, with one decimal past bytes', () => {
+    expect(plain(fmtBytes(0))).toBe('0 B');
+    expect(plain(fmtBytes(1023))).toBe('1,023 B');
+    expect(plain(fmtBytes(1536))).toBe('1.5 KB');
+    expect(plain(fmtBytes(3.2 * 1024 * 1024))).toBe('3.2 MB');
+    expect(plain(fmtBytes(5 * 1024 ** 3))).toBe('5 GB');
   });
 });
 
@@ -63,6 +77,25 @@ describe('CleanupCards', () => {
     expect(screen.getByText(/too_many_orphans/)).toBeInTheDocument();
     expect(screen.getByText(/קריאות לאחסון: הצליחו: 2/)).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /^תמונות לתיקיית משפחה/ })).toHaveTextContent('4');
+  });
+
+  it('shows the space the sweep freed, and none for the other jobs', () => {
+    render(<CleanupCards cleanup={{
+      storage_sweep: report({
+        images: { found: 4, ok: 3, failed: 1, ms: none, per_user: none,
+                  bytes_found: 4 * 1024 * 1024, bytes_freed: 3 * 1024 * 1024 },
+      }),
+      story_cleanup: report(),
+    }} />);
+    const line = screen.getByText(/נפח שהתפנה/);
+    expect(line.textContent?.replace(/[\u2066\u2069]/g, '')).toBe(
+      'נפח שהתפנה מהתמונות שנמחקו: 3 MB (מתוך 4 MB שנמצאו)');
+    expect(screen.getAllByText(/נפח שהתפנה/)).toHaveLength(1);
+  });
+
+  it('shows a dash for the space when the backend sent none', () => {
+    render(<CleanupCards cleanup={{ storage_sweep: report() }} />);
+    expect(screen.getByText(/נפח שהתפנה/)).toHaveTextContent('נפח שהתפנה מהתמונות שנמחקו: — (מתוך — שנמצאו)');
   });
 
   it('shows no per-user table for a job that has none', () => {

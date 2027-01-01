@@ -1008,6 +1008,7 @@
         "refused": "refused",
         "skipped": "skipped"
       },
+      "spaceFreed": "Space freed by the deleted images: {{freed}} (of {{found}} found)",
       "storageCalls": "Storage calls",
       "imageTime": "An image's time is its batch's time divided by the images in the batch.",
       "jobs": {

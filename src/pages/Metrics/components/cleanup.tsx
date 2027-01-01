@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { CleanupEntity, CleanupJob, CleanupJobReport, Summary } from '../../../api/metrics';
 import { Card, STATUS } from './charts';
 import { ltr, utcTime } from './format';
-import { CLEANUP_JOBS, fmt, type JobView } from './cleanupJobs';
+import { CLEANUP_JOBS, fmt, fmtBytes, type JobView } from './cleanupJobs';
 
 /**
  * The cleanup topic of the operations page (41b): one card per job that deletes
@@ -22,7 +22,7 @@ const td = 'text-end tabular-nums px-2 py-1 whitespace-nowrap';
 const rowHead = 'text-start font-medium text-tzipur-brown px-2 py-1 whitespace-nowrap';
 
 function Failed({ n }: { n: number }) {
-  return <span className={n > 0 ? 'font-bold text-red-700' : undefined}>{fmt(n)}</span>;
+  return <span className={n > 0 ? 'font-bold text-chart-critical' : undefined}>{fmt(n)}</span>;
 }
 
 function TimeCells({ s }: { s: Summary }) {
@@ -127,6 +127,14 @@ export function CleanupJobCard({ view, report }: { view: JobView; report: Cleanu
             })}
           </tbody>
         </table>
+      )}
+      {view.spaceFreed && (
+        <p className="text-xs text-tzipur-brown mt-3">
+          {t('metrics.cleanup.spaceFreed', {
+            freed: fmtBytes(report.images.bytes_freed),
+            found: fmtBytes(report.images.bytes_found),
+          })}
+        </p>
       )}
       {view.storageCalls && (
         <p className="text-[11px] text-tzipur-muted mt-2">
